@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: MIT
+// Example only. Review the pins, panel orientation and backlight circuit first.
+#include "sdkconfig.h"
+#include "esp_lcd_panel_io.h"
+#include "esp_lcd_panel_ops.h"
+#include "esp_lcd_panel_vendor.h"
+#include "esp_log.h"
+#include "esp_system.h"
+#include "esp_lvgl_port.h"
+#include "driver/spi_master.h"
+#include "driver/gpio.h"
+#include "driver/i2c_master.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "shore_ui.h"
+
+#ifdef CONFIG_SHORE_PORTRAIT
+enum { WIDTH = 240, HEIGHT = 320, LANDSCAPE = 0 };
+#else
+enum { WIDTH = 320, HEIGHT = 240, LANDSCAPE = 1 };
+#endif
+enum { ROWS = 24 };
+static const char *TAG = "ShoreUI";
+
+#ifdef CONFIG_SHORE_TOUCH
+static i2c_master_dev_handle_t ft;
+static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
+{
+    // Ignore the rest of a contact after a bus fault or an invalid sample.
+    // A read error must never activate the previously pressed button.
+    static bool reject;
+    static lv_point_t last;
+    uint8_t reg = 2, data[5];
+    out->state = LV_INDEV_STATE_RELEASED;
+    out->point = last;
+    if (i2c_master_transmit_receive(ft, &reg, 1, data, 5, 10) != ESP_OK) {
+        shore_cancel_touch(lv_indev_get_user_data(dev));
+        reject = true;
+        return;
+    }
+    if (!(data[0] & 15)) {
+        reject = false;
+        return;
+    }
+    if (reject)
+        return;
+    int x = ((data[1] & 15) << 8) | data[2], y = ((data[3] & 15) << 8) | data[4];
+#ifdef CONFIG_SHORE_SWAP
+    int temp = x;
+    x = y;
+    y = temp;
+#endif
+#ifdef CONFIG_SHORE_FLIP_X
+    x = WIDTH - 1 - x;
+#endif
+#ifdef CONFIG_SHORE_FLIP_Y
+    y = HEIGHT - 1 - y;
+#endif
+    if ((unsigned)x >= WIDTH || (unsigned)y >= HEIGHT) {
+        shore_cancel_touch(lv_indev_get_user_data(dev));
+        reject = true;
+        return;
+    }
+    last = (lv_point_t){x, y};
+    out->point = last;
+    out->state = LV_INDEV_STATE_PRESSED;
+}
+static void add_touch(lv_display_t *display, shore_ui_t *ui)
+{
+    i2c_master_bus_handle_t bus;
+    i2c_master_bus_config_t cfg = {.i2c_port = I2C_NUM_0,
+                                   .sda_io_num = CONFIG_SHORE_SDA,
+                                   .scl_io_num = CONFIG_SHORE_SCL,
+                                   .clk_source = I2C_CLK_SRC_DEFAULT,
+                                   .glitch_ignore_cnt = 7,
+                                   .flags.enable_internal_pullup = true};
+    ESP_ERROR_CHECK(i2c_new_master_bus(&cfg, &bus));
+    if (i2c_master_probe(bus, 0x38, 30) != ESP_OK) {
+        ESP_LOGW(TAG, "No touch response at 0x38. Running automatic playback.");
+        ESP_ERROR_CHECK(i2c_del_master_bus(bus));
+        return;
+    }
+    i2c_device_config_t chip = {
+        .device_address = 0x38, .dev_addr_length = I2C_ADDR_BIT_LEN_7, .scl_speed_hz = 100000};
+    ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &chip, &ft));
+    lv_indev_t *pointer = lv_indev_create();
+    ESP_ERROR_CHECK(pointer ? ESP_OK : ESP_ERR_NO_MEM);
+    lv_indev_set_user_data(pointer, ui);
+    lv_indev_set_type(pointer, LV_INDEV_TYPE_POINTER);
+    lv_indev_set_display(pointer, display);
+    lv_indev_set_read_cb(pointer, pointer_read);
+}
+#endif
+
+void app_main(void)
+{
+    const spi_bus_config_t bus = {.sclk_io_num = CONFIG_SHORE_SCLK,
+                                  .mosi_io_num = CONFIG_SHORE_MOSI,
+                                  .miso_io_num = -1,
+                                  .quadwp_io_num = -1,
+                                  .quadhd_io_num = -1,
+                                  .max_transfer_sz = WIDTH * ROWS * 2};
+    ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO));
+    esp_lcd_panel_io_handle_t io;
+    const esp_lcd_panel_io_spi_config_t link = {.dc_gpio_num = CONFIG_SHORE_DC,
+                                                .cs_gpio_num = CONFIG_SHORE_CS,
+                                                .pclk_hz = 40000000,
+                                                .lcd_cmd_bits = 8,
+                                                .lcd_param_bits = 8,
+                                                .spi_mode = 0,
+                                                .trans_queue_depth = 6};
+    ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi(SPI2_HOST, &link, &io));
+    esp_lcd_panel_handle_t lcd;
+    esp_lcd_panel_dev_config_t panel = {.reset_gpio_num = CONFIG_SHORE_RST,
+                                        .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB,
+                                        .bits_per_pixel = 16};
+    ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(io, &panel, &lcd));
+    ESP_ERROR_CHECK(esp_lcd_panel_reset(lcd));
+    ESP_ERROR_CHECK(esp_lcd_panel_init(lcd));
+#ifdef CONFIG_SHORE_INVERT
+    ESP_ERROR_CHECK(esp_lcd_panel_invert_color(lcd, true));
+#endif
+    ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(lcd, true));
+    lvgl_port_cfg_t port = ESP_LVGL_PORT_INIT_CONFIG();
+    port.task_stack = 10240;
+    ESP_ERROR_CHECK(lvgl_port_init(&port)); // Starts the FreeRTOS LVGL task.
+    const lvgl_port_display_cfg_t cfg = {
+        .io_handle = io,
+        .panel_handle = lcd,
+        .buffer_size = WIDTH * ROWS,
+        .double_buffer = true,
+        .hres = WIDTH,
+        .vres = HEIGHT,
+        .color_format = LV_COLOR_FORMAT_RGB565,
+        .rotation = {.swap_xy = LANDSCAPE, .mirror_x = LANDSCAPE, .mirror_y = false},
+        .flags = {.buff_dma = true, .swap_bytes = true}};
+    lv_display_t *display = lvgl_port_add_disp(&cfg);
+    ESP_ERROR_CHECK(display ? ESP_OK : ESP_ERR_NO_MEM);
+    if (!lvgl_port_lock(0))
+        return;
+    shore_config_t start = SHORE_DEFAULT;
+    start.theme = (shore_theme_t)CONFIG_SHORE_THEME;
+    start.bay = CONFIG_SHORE_BAY;
+    start.speed = CONFIG_SHORE_SPEED;
+#ifdef CONFIG_SHORE_STILL
+    start.still = true;
+#endif
+#ifdef CONFIG_SHORE_PANORAMA
+    start.panorama = true;
+#endif
+    shore_ui_t *ui = shore_create(lv_display_get_screen_active(display), &start);
+    ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
+#ifdef CONFIG_SHORE_TOUCH
+    add_touch(display, ui);
+#endif
+    lvgl_port_unlock();
+#if CONFIG_SHORE_BL >= 0
+    ESP_ERROR_CHECK(gpio_set_direction(CONFIG_SHORE_BL, GPIO_MODE_OUTPUT));
+    ESP_ERROR_CHECK(gpio_set_level(CONFIG_SHORE_BL, 1));
+#endif
+    ESP_LOGI(TAG, "Ready: %dx%d, heap free %lu", WIDTH, HEIGHT,
+             (unsigned long)esp_get_free_heap_size());
+}
