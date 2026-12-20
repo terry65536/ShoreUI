@@ -12,6 +12,7 @@
 #include "shore_testcard.h"
 #include "shore_desk.h"
 #include "shore_feed.h"
+#include "shore_guide_view.h"
 #include <string.h>
 #define EXPORT(name) __attribute__((export_name(#name)))
 #define MAX_SIDE 1024
@@ -1266,6 +1267,70 @@ int scene_restore(uint32_t phase, uint32_t fraction, unsigned idle, unsigned hid
 {
     return ui && !meter && !light && !wizard && !card && !down &&
            shore_sim_restore(ui, phase, fraction, idle, hidden);
+}
+/* Used in an independent WASM instance so a guide never disturbs a replay. */
+static shore_guide_t guided;
+static lv_obj_t *guide_layer;
+static char guide_log[16384];
+static size_t guide_used;
+static bool collect_line(void *ctx, const char *line)
+{
+    (void)ctx;
+    size_t n = strlen(line);
+    if (guide_used + n + 2 > sizeof guide_log)
+        return false;
+    memcpy(guide_log + guide_used, line, n);
+    guide_used += n;
+    guide_log[guide_used++] = '\n';
+    guide_log[guide_used] = '\0';
+    return true;
+}
+EXPORT(guide_boot) uint16_t *guide_boot(int w, int h, int round)
+{
+    uint16_t *ptr = boot(w, h, round);
+    guide_layer = ptr ? shore_guide_mount(ui, &guided, 2, 24) : NULL;
+    if (!guide_layer)
+        return NULL;
+    lv_refr_now(display);
+    return ptr;
+}
+EXPORT(guide_feed) int guide_feed(unsigned t, int x, int y, int kind)
+{
+    if (!guide_layer)
+        return 0;
+    bool notify = false;
+    unsigned contact = guided.contact;
+    shore_guide_phase_t phase = guided.phase;
+    if (kind == 1)
+        shore_guide_press(&guided, t, x, y);
+    else if (kind == 3)
+        notify = shore_guide_stop(&guided);
+    else {
+        if (kind == 2)
+            shore_guide_abort(&guided);
+        notify = shore_guide_release(&guided, t);
+    }
+    if (guided.contact != contact || guided.phase != phase)
+        lv_obj_invalidate(guide_layer);
+    return notify;
+}
+EXPORT(guide_flush) const char *guide_flush(int ok)
+{
+    if (!guide_layer || guided.phase != SHORE_GUIDE_WRITING)
+        return NULL;
+    guide_used = 0;
+    bool success = ok && shore_guide_write(&guided, collect_line, NULL);
+    shore_guide_ack(&guided, success);
+    lv_obj_invalidate(guide_layer);
+    return success ? guide_log : NULL;
+}
+EXPORT(guide_info) int guide_info(int field)
+{
+    const shore_guide_t *g = &guided;
+    int fields[] = {g->phase, g->completed, g->cx, g->cy, g->radius, g->stop_x, g->stop_y,
+                    shore_guide_long(g->completed), g->retry, shore_guide_pressed(g),
+                    g->trace.count, sizeof guided};
+    return field >= 0 && (unsigned)field < sizeof fields/sizeof fields[0] ? fields[field] : -1;
 }
 EXPORT(get) int get(int i)
 {

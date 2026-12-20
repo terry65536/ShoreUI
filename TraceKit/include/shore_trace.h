@@ -39,6 +39,9 @@ bool shore_trace_release(shore_trace_t *t, uint32_t now_ms, bool cancelled);
  * Return false to stop. Serialize after release, outside the read callback. */
 typedef bool (*shore_trace_line_t)(void *ctx, const char *line);
 bool shore_trace_write(const shore_trace_t *t, shore_trace_line_t sink, void *ctx);
+/* Append an SG1 marker bound to the preceding ST1 CRC. Index starts at 1. */
+bool shore_trace_write_marked(const shore_trace_t *t, shore_trace_line_t sink, void *ctx,
+                              unsigned index, bool hold, bool check);
 
 #ifdef __cplusplus
 }

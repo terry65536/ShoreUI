@@ -209,12 +209,21 @@ typedef shore_ui_t app_view_t;
 _Static_assert(SHORE_PRESS_MS >= 150 && SHORE_PRESS_MS <= 1500,
                "TraceKit long press threshold must be 150..1500 ms");
 #endif
-#ifdef CONFIG_SHORE_TRACE_ONCE
+#if defined(CONFIG_SHORE_TRACE_ONCE) || defined(CONFIG_SHORE_GUIDE)
 #include "shore_trace.h"
 #include "esp_timer.h"
 #include "freertos/semphr.h"
 #include <stdio.h>
+#ifdef CONFIG_SHORE_GUIDE
+#if SHORE_LCD_TEST || defined(CONFIG_SHORE_TRACE_ONCE)
+#error "Guided sampling requires the normal coast view and single-trace mode off"
+#endif
+#include "shore_guide_view.h"
+static shore_guide_t guide;
+static lv_obj_t *guide_layer;
+#else
 static shore_trace_t trace;
+#endif
 static SemaphoreHandle_t trace_ready;
 static uint32_t trace_ms(void)
 {
@@ -235,6 +244,12 @@ static shore_touch_filter_t touch_filter;
 #endif
 static void cancel_view(lv_indev_t *dev)
 {
+#ifdef CONFIG_SHORE_GUIDE
+    unsigned contact = guide.contact;
+    shore_guide_abort(&guide);
+    if (contact != guide.contact)
+        lv_obj_invalidate(guide_layer);
+#endif
 #ifdef CONFIG_SHORE_TOUCH_FILTER
     shore_touch_filter_reset(&touch_filter);
 #endif
@@ -319,6 +334,14 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
         return;
     }
     if (!(data[0] & 15)) {
+#ifdef CONFIG_SHORE_GUIDE
+        if (guide.contact) {
+            bool notify = shore_guide_release(&guide, trace_ms());
+            lv_obj_invalidate(guide_layer);
+            if (notify)
+                xSemaphoreGive(trace_ready);
+        }
+#endif
         bool cancelled = false;
 #ifdef CONFIG_SHORE_TOUCH_FILTER
         cancelled = !shore_touch_filter_finish(&touch_filter);
@@ -381,7 +404,13 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
         return;
     }
 #endif
-#ifdef CONFIG_SHORE_TRACE_ONCE
+#ifdef CONFIG_SHORE_GUIDE
+    unsigned contact = guide.contact;
+    shore_guide_press(&guide, trace_ms(), x, y);
+    if (contact != guide.contact)
+        lv_obj_invalidate(guide_layer);
+    return; // Keep the underlying coast controls inactive throughout capture.
+#elif defined(CONFIG_SHORE_TRACE_ONCE)
     if (!trace.sealed)
         shore_trace_press(&trace, trace_ms(), x, y);
 #endif
@@ -421,14 +450,19 @@ static void add_touch(lv_display_t *display, app_view_t *ui)
 #endif
     ESP_ERROR_CHECK(shore_touch_filter_init(&touch_filter, &cfg_filter) ? ESP_OK : ESP_ERR_INVALID_ARG);
 #endif
-#ifdef CONFIG_SHORE_TRACE_ONCE
+#if defined(CONFIG_SHORE_TRACE_ONCE) || defined(CONFIG_SHORE_GUIDE)
     unsigned dead = 0, jump = 0;
 #ifdef CONFIG_SHORE_TOUCH_FILTER
     dead = cfg_filter.dead_px;
     jump = cfg_filter.jump_px;
 #endif
+#ifdef CONFIG_SHORE_GUIDE
+    guide_layer = shore_guide_mount(ui, &guide, dead, jump);
+    ESP_ERROR_CHECK(guide_layer ? ESP_OK : ESP_ERR_INVALID_ARG);
+#else
     ESP_ERROR_CHECK(shore_trace_init(&trace, WIDTH, HEIGHT, SHORE_LCD_ROUND, dead, jump)
                         ? ESP_OK : ESP_ERR_INVALID_ARG);
+#endif
     trace_ready = xSemaphoreCreateBinary();
     ESP_ERROR_CHECK(trace_ready ? ESP_OK : ESP_ERR_NO_MEM);
 #endif
@@ -663,6 +697,24 @@ void app_main(void)
     if (trace_ready && xSemaphoreTake(trace_ready, portMAX_DELAY) == pdTRUE) {
         if (!shore_trace_write(&trace, trace_print, NULL))
             ESP_LOGW(TAG, "Trace output incomplete");
+        vSemaphoreDelete(trace_ready);
+    }
+#elif defined(CONFIG_SHORE_TOUCH) && defined(CONFIG_SHORE_GUIDE)
+    if (trace_ready) {
+        for (unsigned step = 0; step < SHORE_GUIDE_COUNT; ++step) {
+            if (xSemaphoreTake(trace_ready, portMAX_DELAY) != pdTRUE ||
+                guide.phase != SHORE_GUIDE_WRITING)
+                break;
+            // No UART writes under the LVGL lock. Only one frame can be in flight.
+            bool ok = shore_guide_write(&guide, trace_print, NULL) && fflush(stdout) == 0;
+            if (!lvgl_port_lock(0))
+                return;
+            shore_guide_ack(&guide, ok);
+            lv_obj_invalidate(guide_layer);
+            lvgl_port_unlock();
+            if (!ok)
+                break;
+        }
         vSemaphoreDelete(trace_ready);
     }
 #endif

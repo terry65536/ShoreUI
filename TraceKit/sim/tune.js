@@ -28,6 +28,7 @@ const tuneView=(()=>{
     }
     function start(module){
         model=pressTrial(module);
+        guideView.start(module);
         by('batch').replaceChildren();
         setData('demo','合成样例',restoreLabels(sampleFile,readLog));
         by('batch').onchange=()=>{
@@ -68,7 +69,12 @@ const tuneView=(()=>{
     }
     function imported(records){
         if(!data)return;
-        setData('log','串口日志',{records,marks:records.map(()=>({intent:'',check:false}))});
+        setData('log','串口日志',{records,marks:records.map(r=>r.guide?{...r.guide}:{intent:'',check:false})});
+    }
+    function guided(records){
+        epoch++;
+        const n=datasets.filter(d=>d.id.startsWith('guided')).length+1;
+        setData('guided'+n,'引导采样 '+n,{records,marks:records.map(r=>({...r.guide}))});
     }
     function show(on){
         by('tunePage').hidden=by('suggestSave').hidden=!on;
@@ -279,5 +285,5 @@ const tuneView=(()=>{
         setText('observation',note);
         paint();fitPreview();
     }
-    return {start,show,imported};
+    return {start,show,imported,guided};
 })();

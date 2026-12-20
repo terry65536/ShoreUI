@@ -45,6 +45,14 @@ static bool shore_display_contains(int x, int y)
 
 #ifdef CONFIG_SHORE_TRACE_ONCE
 static shore_trace_t trace;
+#endif
+#ifdef CONFIG_SHORE_GUIDE
+#include "shore_guide.h"
+static shore_guide_t guide;
+static int guide_layer = 1, redraws;
+static void lv_obj_invalidate(int layer) { redraws += layer; }
+#endif
+#if defined(CONFIG_SHORE_TRACE_ONCE) || defined(CONFIG_SHORE_GUIDE)
 static int signals, trace_ready = 1;
 static void xSemaphoreGive(int handle) { signals += handle; }
 static uint32_t clock_ms;
@@ -59,7 +67,7 @@ static lv_indev_data_t read_packet(int n, unsigned x, unsigned y)
     packet[2] = x;
     packet[3] = y >> 8;
     packet[4] = y;
-#ifdef CONFIG_SHORE_TRACE_ONCE
+#if defined(CONFIG_SHORE_TRACE_ONCE) || defined(CONFIG_SHORE_GUIDE)
     clock_ms += 13;
 #endif
     lv_indev_data_t out = {0};
@@ -71,6 +79,14 @@ static lv_indev_data_t read_packet(int n, unsigned x, unsigned y)
 __attribute__((export_name("board_test"))) int board_test(void)
 {
     shore_filter_config_t cfg = SHORE_FILTER_PROJECT;
+#ifdef CONFIG_SHORE_GUIDE
+#ifdef CONFIG_SHORE_TOUCH_FILTER
+    unsigned dead = cfg.dead_px, threshold = cfg.jump_px;
+#else
+    unsigned dead = 0, threshold = 0;
+#endif
+    TEST(shore_guide_init(&guide, WIDTH, HEIGHT, false, dead, threshold, 120, 90, 25));
+#endif
 #ifdef CONFIG_SHORE_TRACE_ONCE
     TEST(shore_trace_init(&trace, WIDTH, HEIGHT, false, cfg.dead_px, cfg.jump_px));
 #endif
@@ -102,6 +118,41 @@ __attribute__((export_name("board_test"))) int board_test(void)
     const unsigned scale = 2;
 #else
     const unsigned scale = 1;
+#endif
+#ifdef CONFIG_SHORE_GUIDE
+    TEST(!signals && guide.phase == SHORE_GUIDE_IDLE);
+    TEST(!read_packet(1, 120 * scale, 90 * scale).state);
+    read_packet(0, 0, 0);
+    TEST(!signals && guide.phase == SHORE_GUIDE_READY && redraws >= 2);
+    for (int error = 0; error < 3; ++error) {
+        TEST(!read_packet(1, 120 * scale, 90 * scale).state);
+        io_error = error == 0;
+        TEST(!read_packet(error == 1 ? 2 : 1, error == 2 ? 3800 : 120 * scale, 90 * scale).state);
+        io_error = 0;
+        read_packet(1, 120 * scale, 90 * scale);
+        read_packet(0, 0, 0);
+        TEST(!signals && !guide.trace.count && guide.retry);
+    }
+    TEST(!read_packet(1, 120 * scale, 90 * scale).state);
+    TEST(!read_packet(1, 170 * scale, 90 * scale).state);
+    read_packet(0, 0, 0);
+    TEST(signals == 1 && guide.phase == SHORE_GUIDE_WRITING && !guide.completed);
+    TEST(guide.trace.count == 2 && guide.trace.duration == 26);
+    TEST(guide.trace.points[0].x == 120 && guide.trace.points[1].x == 170);
+    TEST(guide.trace.cancelled == (threshold != 0));
+    read_packet(1, 120 * scale, 90 * scale);
+    TEST(guide.trace.count == 2);
+    shore_guide_ack(&guide, true);
+    read_packet(1, 120 * scale, 90 * scale);
+    read_packet(0, 0, 0);
+    TEST(signals == 1 && guide.completed == 1 && !guide.trace.count);
+    read_packet(1, guide.stop_x * scale, guide.stop_y * scale);
+    read_packet(0, 0, 0);
+    TEST(guide.phase == SHORE_GUIDE_STOPPED && signals == 2);
+    TEST(!read_packet(1, 120 * scale, 90 * scale).state);
+    read_packet(0, 0, 0);
+    TEST(signals == 2);
+    return 0;
 #endif
     for (unsigned fault = 0; fault < 3; ++fault) {
 #ifdef CONFIG_SHORE_TRACE_ONCE

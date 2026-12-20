@@ -17,6 +17,18 @@ function parseST1(text,verifier){
     for(const raw of text.split(/\r\n?|\n/)){
         lineNumber++;
         const str=raw.replace(/\x1b\[[0-9;]*m/g,'').trimEnd();
+        const marker=str.indexOf('SG1,');
+        if(marker>=0){
+            const line=str.slice(marker),prev=list.at(-1);
+            const m=/^SG1,([1-9]|[12]\d|3[0-2]),(short|long),(fit|check),([A-F0-9]{8}),([A-F0-9]{8})$/.exec(line);
+            if(!m||item||!prev||prev.guide||+m[1]!==list.length||str.includes('ST1,'))
+                bad('引导标记缺失、重复或顺序不符');
+            if(!prev.block.endsWith('ST1,E,'+m[4]+'\n'))bad('引导标记与轨迹不匹配');
+            crc=-1;sum(line.slice(0,-9));
+            if(parseInt(m[5],16)!==((~crc)>>>0))bad('引导标记校验失败');
+            prev.guide={intent:m[2],check:m[3]==='check'};
+            continue;
+        }
         const offset=str.indexOf('ST1,');
         if(offset===-1)continue;
         const line=str.slice(offset);
@@ -56,6 +68,7 @@ function parseST1(text,verifier){
     }
     if(item)throw Error('缺少 ST1,E 结束行。');
     if(!list.length)throw Error('未找到完整的 ST1 记录。');
+    if(list.some(r=>r.guide)&&list.some(r=>!r.guide))throw Error('引导日志缺少标记，请每轮单独保存一个文件。');
     // Check the original release decision independently of the UI's editable parameters.
     // This uses only the WASM filter. No LVGL event is sent before the entire import passes.
     for(const record of list){

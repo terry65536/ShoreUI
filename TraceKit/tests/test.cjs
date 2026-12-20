@@ -51,6 +51,13 @@ for(const cal of [0,1])for(const filter of [0,1])for(const trace of [0,1]){
     assert.equal(driver.board_test(),0,'pointer_read assertion line for '+opts.join(','));
 }
 console.log('Production read callback: all 8 combinations of calibration, filtering and recording passed.');
+for(const cal of [0,1])for(const filter of [0,1]){
+    const opts=['GUIDE',cal&&'CALIBRATE',filter&&'TOUCH_FILTER'].filter(Boolean);
+    const driver=compile(['src/trace.c','src/guide.c','src/touch.c','src/touch_filter.c','tests/filter_driver.c'],
+        opts.map(v=>'-DCONFIG_SHORE_'+v+'=1'));
+    assert.equal(driver.board_test(),0,'guided pointer_read assertion line for '+opts.join(','));
+}
+console.log('Guided read callback: 4 combinations, bus errors, multitouch, delayed writer and stop passed.');
 write('sdkconfig.h','#define CONFIG_SHORE_DISPLAY_PROFILE 1\n');
 write('shore_display_local.h',read('examples/profiles/test-240x135.h')
     .replace('LCD_W 135','LCD_W 240').replace('LCD_X 40','LCD_X 0')

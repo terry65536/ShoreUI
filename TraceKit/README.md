@@ -1,8 +1,16 @@
-# ShoreUI TraceKit 1.2
+# ShoreUI TraceKit 1.3
 
 **ESP32-S3 触摸采样台**可以用一批有意图标注的手势比较 55 个长按阈值，找出误触或漏触的记录，再用两个 LVGL 实例复核。附带固件示例，单个 HTML 文件可复制到电脑或手机上离线使用。
 
 [打开采样台](TraceKit.html) · [ESP32-S3 接入](examples/esp32s3/README.md) · [手机预览](docs/tune-mobile.png) · [文件格式与测试](docs/FORMAT.md)
+
+## 引导采样
+
+![海岸采样向导正在等待第八步长按](docs/guide.png)
+
+在「批量标定」点「引导采样」，从 33 种屏幕中选一种。点播放图标后，按提示轻点或长按圆靶。采满 12 次或手动停止后，可下载日志或直接送入标定。模拟器按 20 ms 间隔重建触点。实机可开启 `SHORE_GUIDE`，一次启动采集整轮手势，再将串口日志导入网页。两端共用同一套 C 采样逻辑。
+
+[使用与移植](docs/GUIDE.md) · [手机圆屏](docs/guide-mobile.png) · [可直接导入的引导样例](examples/data/guided.log)
 
 ## 批量标定
 

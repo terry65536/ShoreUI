@@ -2,12 +2,11 @@
 #include "shore_trace.h"
 #include <stdio.h>
 
-bool shore_trace_init(shore_trace_t *t, unsigned w, unsigned h, bool round,
-                      unsigned dead, unsigned jump)
+bool shore_trace_init(shore_trace_t *t, unsigned w, unsigned h, bool round, unsigned dead,
+                      unsigned jump)
 {
-    if (!t || w < 128 || h < 128 || w > 1024 || h > 1024 || w * h > 655360 ||
-        (round && w != h) || w * 10 > h * 28 || h * 10 > w * 28 ||
-        dead > 12 || jump > 4095 || (jump && jump <= dead))
+    if (!t || w < 128 || h < 128 || w > 1024 || h > 1024 || w * h > 655360 || (round && w != h) ||
+        w * 10 > h * 28 || h * 10 > w * 28 || dead > 12 || jump > 4095 || (jump && jump <= dead))
         return false;
     // Avoid constructing the sample array on a small task stack.
     t->width = w;
@@ -80,26 +79,45 @@ static uint32_t update(uint32_t crc, const char *line)
     }
 }
 
-bool shore_trace_write(const shore_trace_t *t, shore_trace_line_t sink, void *ctx)
+static bool emit(const shore_trace_t *t, shore_trace_line_t sink, void *ctx, unsigned index,
+                 bool hold, bool check)
 {
     if (!t || !t->sealed || !sink || !t->count || t->count > SHORE_TRACE_LIMIT)
         return false;
     char line[80];
     uint32_t crc = UINT32_MAX;
-    int n = snprintf(line, sizeof line, "ST1,B,%u,%u,%u,%u,%u,%u,%lu,%u",
-                     (unsigned)t->width, (unsigned)t->height, (unsigned)t->round,
-                     (unsigned)t->dead, (unsigned)t->jump, (unsigned)t->count,
-                     (unsigned long)t->duration, (unsigned)t->cancelled);
-    for (unsigned i = 0; ; i++) {
+    int n = snprintf(line, sizeof line, "ST1,B,%u,%u,%u,%u,%u,%u,%lu,%u", (unsigned)t->width,
+                     (unsigned)t->height, (unsigned)t->round, (unsigned)t->dead, (unsigned)t->jump,
+                     (unsigned)t->count, (unsigned long)t->duration, (unsigned)t->cancelled);
+    for (unsigned i = 0;; i++) {
         if (n < 0 || (size_t)n >= sizeof line || !sink(ctx, line))
             return false;
         crc = update(crc, line);
         if (i == t->count)
             break;
         const shore_trace_point_t *p = &t->points[i];
-        n = snprintf(line, sizeof line, "ST1,P,%u,%lu,%u,%u", i,
-                     (unsigned long)p->ms, (unsigned)p->x, (unsigned)p->y);
+        n = snprintf(line, sizeof line, "ST1,P,%u,%lu,%u,%u", i, (unsigned long)p->ms,
+                     (unsigned)p->x, (unsigned)p->y);
     }
     n = snprintf(line, sizeof line, "ST1,E,%08lX", (unsigned long)~crc);
-    return n > 0 && (size_t)n < sizeof line && sink(ctx, line);
+    if (n <= 0 || (size_t)n >= sizeof line || !sink(ctx, line))
+        return false;
+    if (!index)
+        return true;
+    n = snprintf(line, sizeof line, "SG1,%u,%s,%s,%08lX", index, hold ? "long" : "short",
+                 check ? "check" : "fit", (unsigned long)~crc);
+    if (n <= 0 || (size_t)n + 10 > sizeof line)
+        return false;
+    crc = update(UINT32_MAX, line);
+    return snprintf(line + n, sizeof line - n, ",%08lX", (unsigned long)~crc) == 9 &&
+           sink(ctx, line);
+}
+bool shore_trace_write(const shore_trace_t *t, shore_trace_line_t sink, void *ctx)
+{
+    return emit(t, sink, ctx, 0, false, false);
+}
+bool shore_trace_write_marked(const shore_trace_t *t, shore_trace_line_t sink, void *ctx,
+                              unsigned index, bool hold, bool check)
+{
+    return index && index <= 32 && emit(t, sink, ctx, index, hold, check);
 }

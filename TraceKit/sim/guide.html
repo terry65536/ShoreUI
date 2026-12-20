@@ -1,0 +1,20 @@
+<dialog id="guideDialog" aria-labelledby="guideTitle">
+ <div class="row gTop">
+  <div><h2 id="guideTitle">引导采样</h2><span>LVGL · 离线模拟</span></div>
+  <button id="guideClose" aria-label="关闭引导采样" autofocus><svg viewBox="0 0 18 18"><path d="M4 4l10 10M4 14L14 4"/></svg></button>
+ </div>
+ <div class="gLayout">
+  <div class="gPreview">
+   <div class="gStage"><canvas id="guideCanvas" aria-label="触屏模拟器，点击圆靶开始，按屏幕提示操作"></canvas></div>
+   <div class="row"><select id="guideSize" aria-label="选择采样屏幕"></select><button id="guideStop">停止采样</button><button id="guideReset" hidden>新一轮</button></div>
+  </div>
+  <div class="gPlan">
+   <div class="row"><span id="guideGroup"></span><span>已采 <b id="guideCount"></b></span></div>
+   <div id="guideSteps" aria-hidden="true"></div>
+   <div id="guideLive" role="status"><h3 id="guidePrompt"></h3><p id="guideHint"></p></div>
+   <div class="row gResult"><span>上一条</span><b id="guideLast">尚未采集</b></div>
+   <div class="row gExport"><button id="guideDownload">下载日志</button><button class="primary" id="guideApply">送入标定</button></div>
+  </div>
+ </div>
+ <p class="gFoot">按自然习惯操作。模拟器每 20 ms 重建触点，实机标定请导入板端日志。关闭后停止采样，本页保留已完成记录。</p>
+</dialog>
