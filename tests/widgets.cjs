@@ -17,6 +17,11 @@ function pixels(first,last){
     e.redraw();
     return new Uint16Array(e.memory.buffer,addr,320*240).slice(first*320,last*320);
 }
+check(e.check_rulers(0));e.redraw();
+e.touch(118,149,1);e.touch(118,149,0);
+e.touch(259,144,1);check(e.check_rulers(1));e.touch(259,144,0);
+check(e.check_rulers(2));
+console.log('Two offset rulers, single event, atomic config, resize during press and teardown passed.');
 check(e.check_feed_queue());
 console.log('FreeRTOS adapter passed with a host FIFO: budget, overflow, gap repair and teardown.');
 check(e.check_touch_core());

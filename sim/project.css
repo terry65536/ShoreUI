@@ -30,6 +30,12 @@
 #projectSave:hover{background:#d5f3ec}
 #projectExports #projectDesk{background:#fff6e7;color:#70451e;border-color:#efd5b4}
 #projectExports #projectDesk:hover{background:#ffedcd}
+#projectExports #projectRuler{background:#e3f6ef;color:#085343;border-color:#bde6d6}
+#projectExports #projectRuler:hover{background:#d4f1e6}
+#rulerDialog{background:#0c2030;padding:0;border:none;width:min(1350px,100vw);height:min(935px,100svh);max-height:none;max-width:none;overflow:hidden}
+#rulerDialog[open]{display:flex;flex-direction:column}
+#closeRuler{align-self:flex-end;color:#a7f7e2;background:transparent;border:none;padding:10px 20px}
+#rulerFrame{display:block;flex:1;width:100%;border:0;min-height:0}
 #projectDesk svg{color:#bd6623}
 #deskPreview{padding:0;width:min(1100px,97vw);height:min(920px,97svh);max-width:none;max-height:none;background:#0b202e;color:#ecfafb}
 #deskPreview[open]{display:flex;flex-direction:column}

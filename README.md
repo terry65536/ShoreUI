@@ -12,6 +12,14 @@
 
 **数据说明**　白屿湾、松岬港、月牙岛和潮汐数据均为虚构。一天内有两次高低潮，按 24 小时循环。适用于交互演示，不能用于出海、赶海或通行判断。
 
+## 触摸刻度尺
+
+打开[刻度尺编辑器](examples/demos/ruler.html)，拖动刻度细调数值，滑动底栏快速定位，点减号或加号移动一步。试试[圆屏增益](examples/demos/ruler-gain.html)，每格 0.05 dB。配置好范围、步长与当前值后，可保存独立 HTML 或导出板端 C 头文件。
+
+![触摸刻度尺，横屏温度预览与配置面板](docs/ruler.png)
+
+[交互与接入](docs/RULER.md) · [C 接口](include/shore_ruler.h) · [转速示例](examples/demos/ruler-rpm.html) · [ESP32-S3 示例配置](examples/profiles/ruler.h)
+
 ## 一条游标，对齐三种读数
 
 打开[横屏同刻对照](examples/demos/compare.html)，拖到 07:50，看看湿度缺测时的温度和电压。再试试[圆屏跨日记录](examples/demos/compare-overnight.html)，点顶部箭头逐个查看错开的采样时刻，点时间回到最新。也可在三项总览长按卡片进入。

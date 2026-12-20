@@ -281,6 +281,15 @@ function initProjects(){
     ticket++;
     try{openDesk(projectCheck(readProject(name.value)))}catch(err){notice(err.message,true)}
  };
+ $('projectRuler').onclick=()=>{
+    const d=$('rulerDialog'),frame=$('rulerFrame');
+    const initial={screen:[w,h,+(shape===3)],theme:e.get(5),mode:0,lo:160,hi:320,step:5,value:235,decimals:1};
+    frame.srcdoc=rulerSource.replace('__RULER_INIT__',JSON.stringify(initial))
+       .replace('__RULER_BYTES__',bytes64(projectBytes)).replace('__RULER_LEGAL__',bytes64(new TextEncoder().encode($('legal').textContent)));
+    $('closeRuler').onclick=()=>d.close();
+    d.onclose=()=>{if(!d.open)frame.removeAttribute('srcdoc')};
+    d.showModal();
+ };
  $('projectSave').onclick=()=>save(false);
  $('projectDemo').onclick=()=>save(true);
 }

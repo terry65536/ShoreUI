@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>ShoreUI · 触摸刻度尺</title>
+<style>@@STYLE@@</style>
+<script type="application/json" id="initial">__RULER_INIT__</script>
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="11" fill="#1b4052"/><circle cx="24" cy="14" r="7" fill="#ffae6c"/><path d="M5 22Q12 15 20 21T35 20M5 29Q12 22 20 28T35 27" stroke="#70ebd3" stroke-width="3"/></svg><strong>ShoreUI</strong><h1>触摸刻度尺</h1></div>
+ <div class="actions">
+  <button id="reset" title="恢复打开页面时的设置" aria-label="还原"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6"/></svg><span>还原</span></button>
+  <button id="exportDemo">保存演示</button>
+  <button id="exportC" class="primary"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></svg>导出 C 头文件</button>
+ </div>
+</header>
+<main>
+ <section aria-label="LVGL 实时预览">
+  <div class="previewTitle"><i></i><span id="caption"></span><span>RGB565</span></div>
+  <div id="stage"><div id="device"><canvas id="screen" role="slider" tabindex="0" aria-describedby="tip"></canvas></div></div>
+  <p id="tip">拖动刻度精调，底栏快调，点 − 或 + 移动一步。</p>
+  <div class="keys"><kbd>←</kbd><kbd>→</kbd> 微调 <b></b><kbd>Home</kbd><kbd>End</kbd> 直达两端</div>
+ </section>
+ <aside>
+  <div class="split"><h2>刻度设置</h2><output id="live" aria-live="polite"></output></div>
+  <nav id="modes" aria-label="应用示例">
+   <button>温度</button><button>转速</button><button>增益</button><button>比例</button><button>数值</button>
+  </nav>
+  <form id="params" novalidate>
+   <div class="fields">
+    <label>最小值<input id="lo" inputmode="decimal" maxlength="10" autocomplete="off"></label>
+    <label>最大值<input id="hi" inputmode="decimal" maxlength="10" autocomplete="off"></label>
+    <label>步长<input id="step" inputmode="decimal" maxlength="10" autocomplete="off"></label>
+    <label>当前值<input id="value" inputmode="decimal" maxlength="10" autocomplete="off"></label>
+   </div>
+   <label class="precision">小数位数<select id="decimals"><option value="0">整数</option><option value="1">1 位</option><option value="2">2 位</option></select></label>
+   <div id="notice" role="status"></div>
+   <button id="apply" type="submit">应用刻度</button>
+  </form>
+  <div class="line"></div>
+  <label>屏幕尺寸<select id="size"></select></label>
+  <div id="themes" role="group" aria-label="主题"><button><i></i>深海</button><button><i></i>浅沙</button><button><i></i>纯黑</button></div>
+ </aside>
+</main>
+<footer><span>LVGL · 本地模拟，未连接设备</span><button id="license">开源许可</button></footer>
+<dialog id="legal"><div class="split"><strong>关于与许可</strong><button id="close">关闭</button></div><pre id="licenseText"></pre></dialog>
+<p id="error" hidden role="alert"></p>
+<script>@@SCRIPT@@</script>
+</body></html>

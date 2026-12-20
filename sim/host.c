@@ -3,6 +3,7 @@
 #include "shore_calibration.h"
 #include "shore_meter.h"
 #include "shore_light.h"
+#include "shore_ruler.h"
 #include "shore_testcard.h"
 #include "shore_desk.h"
 #include "shore_feed.h"
@@ -26,6 +27,8 @@ static shore_feed_t feed;
 static unsigned page_events;
 static shore_meter_t *meter;
 static shore_light_t *light;
+static shore_ruler_t *ruler;
+static unsigned ruler_events;
 static unsigned light_events;
 static int light_theme;
 static shore_testcard_t *card;
@@ -139,7 +142,7 @@ EXPORT(light_close) void light_close(void)
 }
 EXPORT(light_set) int light_set(int level, int kelvin, int on, int theme)
 {
-    if (!ui || desk || wizard || meter || card || down || level < 1 || level > 100 ||
+    if (!ui || ruler || desk || wizard || meter || card || down || level < 1 || level > 100 ||
         kelvin < 2700 || kelvin > 6500 || kelvin % 100 || (unsigned)on > 1 ||
         (unsigned)theme > SHORE_OLED)
         return 0;
@@ -196,7 +199,7 @@ EXPORT(meter_data) int16_t *meter_data(void)
 // Replace the active view only after the entire new history validates.
 static int open_history(int kind, int theme, int first, int interval, int n, bool gaps)
 {
-    if (!ui || desk || wizard || card || light || down || (unsigned)kind > SHORE_VOLTAGE ||
+    if (!ui || ruler || desk || wizard || card || light || down || (unsigned)kind > SHORE_VOLTAGE ||
         (unsigned)theme > SHORE_OLED || (unsigned)first >= 1440 || interval < 1 || interval > 15 ||
         n < 1 || n > SHORE_METER_CAPACITY)
         return 0;
@@ -301,6 +304,77 @@ EXPORT(meter_info) int meter_info(int field)
         return -1;
     }
 }
+static void on_ruler_change(lv_event_t *e)
+{
+    (void)e;
+    ruler_events++;
+}
+EXPORT(ruler_mount)
+int ruler_mount(int theme, int mode, int lo, int hi, int step, int value, int decimals)
+{
+    if (!ui || down || desk || light || card || wizard || meter || (unsigned)decimals > 2 ||
+        (unsigned)theme > SHORE_OLED || (unsigned)mode > SHORE_RULER_NUMBER)
+        return 0;
+    shore_config_t pause = shore_get(ui);
+    shore_ruler_config_t c = {
+        pause.shape, (shore_theme_t)theme, (shore_ruler_mode_t)mode, lo, hi, step,
+        value,       (uint8_t)decimals};
+    if (ruler)
+        return shore_ruler_configure(ruler, &c);
+    ruler = shore_ruler_create(lv_screen_active(), &c);
+    if (!ruler)
+        return 0;
+    ruler_events = 0;
+    lv_obj_add_event_cb(shore_ruler_object(ruler), on_ruler_change, LV_EVENT_VALUE_CHANGED, NULL);
+    pause.playing = false;
+    shore_set(ui, pause);
+    lv_obj_set_hidden(shore_object(ui), true);
+    return 1;
+}
+EXPORT(ruler_info) int ruler_info(int i)
+{
+    shore_ruler_config_t c;
+    if (!shore_ruler_read(ruler, &c))
+        return INT32_MIN;
+    switch (i) {
+    case 0:
+        return c.value;
+    case 1:
+        return (int)ruler_events;
+    case 2:
+        return c.minimum;
+    case 3:
+        return c.maximum;
+    case 4:
+        return c.step;
+    case 5:
+        return c.decimals;
+    case 6:
+        return (int)c.mode;
+    case 7:
+        return (int)c.theme;
+    default:
+        return INT32_MIN;
+    }
+}
+EXPORT(ruler_set) int ruler_set(int v)
+{
+    return shore_ruler_set(ruler, v);
+}
+EXPORT(ruler_nudge) int ruler_nudge(int n)
+{
+    return shore_ruler_nudge(ruler, n);
+}
+EXPORT(ruler_key) int ruler_key(int index)
+{
+    static const uint32_t keys[] = {LV_KEY_LEFT, LV_KEY_RIGHT, LV_KEY_DOWN,
+                                    LV_KEY_UP,   LV_KEY_HOME,  LV_KEY_END};
+    if (!ruler || down || (unsigned)index >= sizeof keys / sizeof keys[0])
+        return 0;
+    uint32_t key = keys[index];
+    lv_obj_send_event(shore_ruler_object(ruler), LV_EVENT_KEY, &key);
+    return 1;
+}
 EXPORT(boot) uint16_t *boot(int w, int h, int round)
 {
     if (w < 128 || h < 128 || w > MAX_SIDE || h > MAX_SIDE || w * h > MAX_PIXELS)
@@ -319,6 +393,11 @@ EXPORT(boot) uint16_t *boot(int w, int h, int round)
         lv_indev_set_mode(mouse, LV_INDEV_MODE_EVENT);
     } else {
         remove_wizard();
+        if (ruler) {
+            shore_ruler_cancel_touch(ruler);
+            lv_obj_delete(shore_ruler_object(ruler));
+            ruler = NULL;
+        }
         if (card) {
             shore_testcard_cancel_touch(card);
             lv_obj_delete(shore_testcard_object(card));
@@ -432,7 +511,7 @@ static void send_pointer(int x, int y, int pressed)
 void cancel(void);
 EXPORT(cal_begin) int cal_begin(void)
 {
-    if (!ui || desk || wizard || card)
+    if (!ui || desk || ruler || wizard || card)
         return 0;
     cancel();
     saved = shore_get(ui);
@@ -531,6 +610,7 @@ EXPORT(touch) void touch(int x, int y, int pressed)
 }
 EXPORT(cancel) void cancel(void)
 {
+    shore_ruler_cancel_touch(ruler);
     shore_desk_cancel_touch(desk);
     if (wizard)
         shore_calibration_cancel(wizard);
@@ -553,7 +633,7 @@ EXPORT(desk_open)
 int desk_open(int kind, int theme, int first, int interval, int count, int index, int detail,
               int level, int kelvin, int on, int lamp_theme)
 {
-    if (!ui || wizard || card || meter || light || desk || down || (unsigned)kind > 2 ||
+    if (!ui || wizard || ruler || card || meter || light || desk || down || (unsigned)kind > 2 ||
         (unsigned)theme > 2 || (unsigned)lamp_theme > 2 || (unsigned)first >= 1440 ||
         interval < 1 || interval > 15 || count < 1 || count > SHORE_METER_CAPACITY || index < 0 ||
         index >= count || (unsigned)detail > 1 || (unsigned)on > 1 || level < 1 || level > 100 ||

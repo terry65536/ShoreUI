@@ -91,16 +91,26 @@ config SHORE_FEED_DEMO
         Send a finite set of packets through a FreeRTOS queue. Return from
         a sensor detail page to apply the next three packets on the LVGL
         thread. The example uses no external sensors or additional tasks.
+config SHORE_RULER_DEMO
+    bool "Show the touch ruler"
+    depends on !SHORE_DESK_DEMO
+    default n
+    help
+        A signed fixed-point scale. User changes go to the log only.
+config SHORE_RULER_LOCAL
+    bool "Use main/shore_ruler_local.h from the ruler editor"
+    depends on SHORE_RULER_DEMO
+    default n
 config SHORE_LIGHT_DEMO
     bool "Show the touch light controller"
-    depends on !SHORE_DESK_DEMO
+    depends on !SHORE_DESK_DEMO && !SHORE_RULER_DEMO
     default n
     help
         Preview brightness and white temperature. Reports relative channel
         levels to the serial log. No PWM outputs or lamp wiring required.
 config SHORE_METER_DEMO
     bool "Show the sensor history demo instead of the coast"
-    depends on !SHORE_LIGHT_DEMO && !SHORE_DESK_DEMO
+    depends on !SHORE_LIGHT_DEMO && !SHORE_DESK_DEMO && !SHORE_RULER_DEMO
     default n
     help
         The example uses a synthetic temperature series. One sample every

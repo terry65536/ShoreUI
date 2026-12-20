@@ -4,6 +4,7 @@
 #include "shore_touch.h"
 #include "shore_meter.h"
 #include "shore_light.h"
+#include "shore_ruler.h"
 #include "shore_desk.h"
 #include "shore_feed_freertos.h"
 #include "shore_testcard.h"
@@ -15,6 +16,51 @@
         if (!(condition))                                                                          \
             return __LINE__;                                                                       \
     } while (0)
+
+static shore_ruler_t *ra, *rb;
+static unsigned ruler_edits;
+static void edit_ruler(lv_event_t *ev)
+{
+    (void)ev;
+    ++ruler_edits;
+}
+EXPORT(check_rulers) int check_rulers(int stage)
+{
+    shore_ruler_config_t c = SHORE_RULER_DEFAULT;
+    if (!stage) {
+        CHECK(!shore_ruler_valid(NULL) && !shore_ruler_create(NULL, &c));
+        CHECK(!shore_ruler_read(NULL, &c) && !shore_ruler_nudge(NULL, 1));
+        ra = shore_ruler_create(lv_screen_active(), NULL);
+        c.step = 3;
+        CHECK(!shore_ruler_create(lv_screen_active(), &c));
+        CHECK(!shore_ruler_configure(ra, &c));
+        c.step = 5;
+        c.shape = SHORE_ROUND;
+        c.value = 200;
+        rb = shore_ruler_create(lv_screen_active(), &c);
+        CHECK(ra && rb);
+        lv_obj_t *a = shore_ruler_object(ra), *b = shore_ruler_object(rb);
+        lv_obj_set_pos(a, 10, 42);
+        lv_obj_set_size(a, 128, 128);
+        lv_obj_set_pos(b, 168, 42);
+        lv_obj_set_size(b, 128, 128);
+        lv_obj_add_event_cb(a, edit_ruler, LV_EVENT_VALUE_CHANGED, NULL);
+        lv_obj_add_event_cb(b, edit_ruler, LV_EVENT_VALUE_CHANGED, NULL);
+        lv_obj_update_layout(lv_screen_active());
+    } else if (stage == 1) {
+        CHECK(shore_ruler_read(ra, &c) && c.value == 240 && ruler_edits == 1);
+        CHECK(shore_ruler_read(rb, &c) && c.value == 200);
+        lv_obj_set_size(shore_ruler_object(rb), 140, 140);
+        lv_obj_update_layout(lv_screen_active());
+    } else {
+        CHECK(shore_ruler_read(rb, &c) && c.value == 200 && ruler_edits == 1);
+        lv_obj_delete(shore_ruler_object(ra));
+        CHECK(shore_ruler_nudge(rb, 2) && shore_ruler_read(rb, &c) && c.value == 210);
+        CHECK(ruler_edits == 1);
+        lv_obj_delete(shore_ruler_object(rb));
+    }
+    return 0;
+}
 
 EXPORT(check_feed_queue) int check_feed_queue(void)
 {

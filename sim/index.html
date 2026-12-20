@@ -494,7 +494,7 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4m12-8 4 4-4 4"/></svg>左右滑动海面跳到相邻潮次</p>
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 </div>
-<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.16.0 · 许可</button></div>
+<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.17.0 · 许可</button></div>
 </aside>
 </main>
 <dialog id="repairDialog" aria-labelledby="repairTitle"><form id="repairForm">
@@ -568,6 +568,7 @@ aside{padding-top:22px}
    <button id="projectSave"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></svg><span>保存可编辑方案<small>JSON · 包含三类传感器的全部记录</small></span></button>
    <button id="projectDemo"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg><span>导出互动演示<small id="projectScope"></small></span></button>
    <button id="projectDesk"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 12h20M12 12v9"/></svg><span>体验触屏桌面<small id="deskScope"></small></span></button>
+   <button id="projectRuler"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 5v5m4-5v3m4-3v5m4-5v3"/></svg><span>触摸刻度尺<small>沿用当前屏幕 · 独立设置范围与步长</small></span></button>
   </div>
   <div id="projectConfirm" hidden>
    <p id="projectWarning"></p>
@@ -576,6 +577,10 @@ aside{padding-top:22px}
  </div>
 </div>
 <div class="line pjFoot"><span id="projectNotice" role="status"></span><button id="projectUndo" hidden>撤销上次载入</button></div>
+</dialog>
+<dialog id="rulerDialog" aria-label="触摸刻度尺">
+ <button id="closeRuler">返回方案</button>
+ <iframe id="rulerFrame" title="触摸刻度尺" sandbox="allow-scripts allow-downloads"></iframe>
 </dialog>
 <dialog id="deskPreview" aria-label="触屏桌面">
  <div class="line deskHead">
@@ -711,6 +716,7 @@ let coastPlaying=true,projectBytes,panelAccess;
 @@MULTISCREEN@@
 @@DEVICE@@
 const playerSource=@@PLAYER@@;
+const rulerSource=@@RULER@@;
 @@DESK@@
 @@PROJECT@@
 function thumbnails(bay){

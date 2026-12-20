@@ -114,6 +114,18 @@ static shore_desk_t *default_desk(lv_obj_t *parent)
     return desk;
 }
 #endif
+#elif defined(CONFIG_SHORE_RULER_DEMO)
+#include "shore_ruler.h"
+#ifdef CONFIG_SHORE_RULER_LOCAL
+#include "shore_ruler_local.h"
+#endif
+typedef shore_ruler_t app_view_t;
+static void ruler_changed(lv_event_t *e)
+{
+    shore_ruler_config_t c;
+    if (shore_ruler_read(lv_event_get_user_data(e), &c))
+        ESP_LOGI(TAG, "Ruler raw value %ld, decimals %u", (long)c.value, (unsigned)c.decimals);
+}
 #elif defined(CONFIG_SHORE_LIGHT_DEMO)
 #include "shore_light.h"
 typedef shore_light_t app_view_t;
@@ -162,6 +174,8 @@ static void cancel_view(lv_indev_t *dev)
     shore_testcard_cancel_touch(lv_indev_get_user_data(dev));
 #elif defined(CONFIG_SHORE_DESK_DEMO)
     shore_desk_cancel_touch(lv_indev_get_user_data(dev));
+#elif defined(CONFIG_SHORE_RULER_DEMO)
+    shore_ruler_cancel_touch(lv_indev_get_user_data(dev));
 #elif defined(CONFIG_SHORE_LIGHT_DEMO)
     shore_light_cancel_touch(lv_indev_get_user_data(dev));
 #elif defined(CONFIG_SHORE_METER_DEMO)
@@ -174,7 +188,8 @@ static i2c_master_dev_handle_t ft;
 #ifdef CONFIG_SHORE_CALIBRATE
 static shore_calibration_t *wizard;
 static shore_touch_map_t map;
-#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO)
+#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO) &&   \
+    !defined(CONFIG_SHORE_RULER_DEMO)
 static shore_config_t before;
 static shore_ui_t *clock_view(app_view_t *view)
 {
@@ -194,7 +209,8 @@ static void read_calibration(lv_indev_t *dev, bool down, shore_xy_t raw)
         return;
     lv_obj_delete(shore_calibration_object(wizard));
     wizard = NULL;
-#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO)
+#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO) &&   \
+    !defined(CONFIG_SHORE_RULER_DEMO)
     shore_set(clock_view(lv_indev_get_user_data(dev)), before);
 #else
     (void)dev;
@@ -312,7 +328,8 @@ static void add_touch(lv_display_t *display, app_view_t *ui)
         wizard = shore_calibration_create(lv_display_get_screen_active(display), WIDTH, HEIGHT,
                                           SHORE_LCD_ROUND);
         ESP_ERROR_CHECK(wizard ? ESP_OK : ESP_ERR_NO_MEM);
-#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO)
+#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO) &&   \
+    !defined(CONFIG_SHORE_RULER_DEMO)
         before = shore_get(clock_view(ui));
         shore_config_t paused = before;
         paused.playing = false;
@@ -393,6 +410,17 @@ void app_main(void)
 #ifdef CONFIG_SHORE_FEED_DEMO
     prepare_samples(ui);
 #endif
+#elif defined(CONFIG_SHORE_RULER_DEMO)
+#ifdef CONFIG_SHORE_RULER_LOCAL
+    app_view_t *ui = shore_ruler_from_project(lv_display_get_screen_active(display), FACE);
+#else
+    shore_ruler_config_t scale = SHORE_RULER_DEFAULT;
+    scale.shape = FACE;
+    scale.theme = (shore_theme_t)CONFIG_SHORE_THEME;
+    app_view_t *ui = shore_ruler_create(lv_display_get_screen_active(display), &scale);
+#endif
+    ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
+    lv_obj_add_event_cb(shore_ruler_object(ui), ruler_changed, LV_EVENT_VALUE_CHANGED, ui);
 #elif defined(CONFIG_SHORE_LIGHT_DEMO)
     shore_light_config_t lamp = SHORE_LIGHT_DEFAULT;
     lamp.shape = FACE;

@@ -28,6 +28,8 @@ idf.py build
 | 选项 | 取值 |
 | --- | --- |
 | `SHORE_DISPLAY_PROFILE` | 位于接线菜单，默认关闭。启用后从 `main/shore_display_local.h` 读取显示配置，优先于原有的横竖屏和反色菜单 |
+| `SHORE_RULER_DEMO` | 默认关闭。桌面关闭时可选，显示[触摸刻度尺](../../docs/RULER.md)，用户调值后写入串口日志 |
+| `SHORE_RULER_LOCAL` | 启用刻度尺后可选，从 `main/shore_ruler_local.h` 读取导出的配置 |
 | `SHORE_LIGHT_DEMO` | 默认关闭。启用[灯光调节器](../../docs/LIGHT.md)，在串口日志中显示暖光、冷光通道的 10 位相对数值。保留触控校准和配色。独立验屏优先 |
 | `SHORE_METER_DEMO` | 默认关闭。关闭灯光演示后可选。打开后显示传感器仪表，使用合成温度序列，保留配色和触控配置 |
 | `SHORE_METER_GAPS` | 启用仪表后可选，默认关闭。开机显示 4 个缺测时刻，后续每 24 次模拟采样连续漏采 2 次 |
@@ -49,6 +51,12 @@ idf.py build
 | 触控 SDA / SCL | 5 / 6 | I²C 0，100 kHz，设备地址 0x38 |
 
 触摸示例轮询第一触点。出现 I²C 读失败或坐标越界时会取消在途点按，等触点全部抬起后再接收新操作。默认横屏交换坐标并镜像 X 轴。若触摸方向不符，先确认面板旋转，再调 `SHORE_SWAP`、`SHORE_FLIP_X`、`SHORE_FLIP_Y`。模块需要的复位和电源使能由实际板子决定。显示偏移或色序不同的模组需在 `main/main.c` 的面板初始化处修改。
+
+## 触摸刻度尺
+
+关闭 `SHORE_DESK_DEMO` 后打开 `SHORE_RULER_DEMO`，可用默认温度刻度。若需要自定义范围，从[编辑器](../demos/ruler.html)导出头文件，保留已有同名文件后放到 `main/shore_ruler_local.h`，再打开 `SHORE_RULER_LOCAL`。也可使用[转速](../profiles/ruler-rpm.h)或[增益](../profiles/ruler-gain.h)配置。
+
+屏幕形状使用开发板配置，导出的头文件提供配色、单位与范围。触摸产生变化时，串口日志输出整数与小数位数，例如 235 和 1 表示 23.5。示例仅显示和记录数值，没有外设控制逻辑。验屏模式仍优先。
 
 ## 触屏桌面
 

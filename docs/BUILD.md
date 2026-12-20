@@ -46,6 +46,20 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.17.0 触摸刻度尺验证
+
+```sh
+node tests/ruler.cjs
+python tests/ruler.py
+node tests/widgets.cjs build
+node tests/ruler_export.cjs build
+```
+
+- 第一条使用离线模拟器内的 LVGL，覆盖 33 种预设、6 种边界尺寸、3 个主题与 5 个用途。比较两种缓冲下的原生像素，检查数值、事件、触摸取消、越界、键盘输入和空闲重绘。
+- 第二条需要 Python Playwright 和 Chromium。可传入模拟器路径与新的样本目录，保存从网页导出的头文件、演示和截图。用上文的构建命令可同时生成 `build/ShoreUI.html` 和 `build/ruler.html`。后者对应随库提供的 [ruler.html](../examples/demos/ruler.html)。
+- 后两条使用 Zig 构建目录。分别运行多实例与生命周期测试、编译三套可信的本地配置并核对 198 帧 C 与 HTML 画面。新字体子集已随包提供。需要时可在前文的字体临时目录下运行 `tools/ruler_fonts.py` 重建。
+- 使用本地 ESP-IDF 5.5 缓存交叉编译 60 种示例配置，链接 12 份 ESP32-S3 ELF，其中包括内置刻度尺和两份导出配置。未烧录实机。
+
 ## 0.16.0 同刻对照验证
 
 ```sh
