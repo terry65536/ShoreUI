@@ -275,6 +275,107 @@ button.reachLine:is(:hover,[aria-pressed=true]){background:#e5f8f1;border-color:
  .reachFoot{font-size:12px}
 }
 @media(max-width:375px){#reach .brand svg{display:none}#reachSize{min-width:0}}
+
+/* SPDX-License-Identifier: MIT */
+#zoneScale,#reachScale{color:#06685d;border-color:#b0ddd3;background:#ebf9f4}
+#zoneScale{width:100%;margin-bottom:7px;font-size:13px}
+#reachScale::before,#zoneScale::before{content:"";width:17px;height:9px;border:1.5px solid currentColor;border-radius:2px;background:repeating-linear-gradient(90deg,transparent 0 3px,currentColor 3px 4px) left top/100% 4px no-repeat;transform:rotate(-28deg)}
+#scale{width:min(96vw,1130px);background:#f4f8fa;color:var(--deep);border-radius:20px;overscroll-behavior:contain}
+#scale .top{border-bottom:1px solid var(--edge);padding:15px 24px}
+#scaleTitle{font-size:20px}
+.scaleName{gap:18px}
+#scaleCaption{font-size:14px;color:var(--muted);padding-left:16px;border-left:1px solid var(--edge)}
+.scaleBody{padding:20px 24px}
+.scaleControls{display:grid;grid-template-columns:minmax(240px,300px) 145px 1fr;gap:20px;align-items:center;margin-bottom:18px}
+.scaleControls label{display:block;margin-bottom:6px;font-size:13px;color:#375565;font-weight:600}
+.scaleControls .row{background:white;border:1px solid #c7d8df;border-radius:10px;gap:0}
+.scaleControls .row:focus-within{box-shadow:0 0 0 2px #349d8d}
+.scaleControls .row:has([aria-invalid=true]){border-color:#b94e1e;box-shadow:0 0 0 1px #b94e1e}
+.scaleControls input{display:block;min-width:0;width:100%;font:600 17px/1.3 "Segoe UI",sans-serif;color:var(--deep);padding:10px 13px;border:none;outline:none;background:none}
+.scaleControls select,.scaleGoalField span{font-size:14px;border:none;border-left:1px solid var(--edge);border-radius:0;min-height:20px;padding:0 12px;flex-shrink:0;color:#47636f;font-weight:500}
+.scaleControls select{padding-right:5px}
+#scaleFacts{justify-self:end;color:var(--muted);text-align:right}
+#scaleFacts b{display:block;font-size:18px;color:#056958;margin-bottom:5px}
+#scaleTip{font-size:13px}
+#scaleFacts.invalid,#scaleFacts.invalid b,#scale .low{color:#b54b10}
+.scaleGrid{display:grid;gap:15px;grid-template-columns:minmax(0,1fr) minmax(277px,28%)}
+#scaleCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+#scale.single #scaleCards{grid-template-columns:minmax(0,1fr)}
+.physicalCard,.scaleList{border-radius:15px;background:white;border:1px solid var(--edge);overflow:hidden}
+.physicalCard{display:grid;grid-template-rows:auto 1fr auto}
+.physicalCard .row{padding:15px 17px;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:13px;color:var(--muted)}
+.physicalCard strong{font-size:16px;color:var(--deep)}
+.physicalCard b{font-size:20px;line-height:1.25;color:var(--mint)}
+.physicalCard .row:first-child span{font-size:12px;background:#ecf3f7;border-radius:7px;padding:5px 9px;color:#455f70}
+.physicalCard:last-child .row:first-child span{background:#dcf7ee;color:#00604f}
+.physicalPad{position:relative;container-type:size;display:grid;place-items:center;min-height:clamp(240px,31svh,345px);background:#122634 radial-gradient(#314855 1px,transparent 1px);background-size:14px 14px}
+.physicalPad canvas{position:absolute;cursor:crosshair;max-width:86%;max-height:84%;height:auto;width:min(86%,calc(var(--image-width)*.84));border-radius:5px;box-shadow:0 0 0 5px #08121e,0 0 0 6px #546873,0 9px 20px 6px #06111990}
+.scaleList{padding:15px}
+.scaleListHead{justify-content:space-between;margin-bottom:8px}
+.scaleListHead b{font-size:16px}
+.scaleListHead span,#scaleColumns{font-size:12px;color:var(--muted)}
+.measureLine{display:grid;grid-template-columns:minmax(0,1fr) 26% 27%;gap:4px;width:100%;text-align:right;padding:7px 9px;font-variant-numeric:tabular-nums}
+#scale.single .measureLine{grid-template-columns:1fr 1fr}
+.measureLine span:first-child{text-align:left}
+#scaleColumns{padding:0;display:block}
+#scaleRows .measureLine{margin-top:5px;min-height:41px;border:1px solid transparent;background:#f2f6f8;font-size:14px;border-radius:8px}
+#scaleRows .measureLine span:not(:first-child){font-weight:650}
+#scaleRows .measureLine:hover,#scaleRows .measureLine[aria-pressed=true]{border-color:#469f91;background:#e8f8f3}
+#scaleConclusion{margin-top:14px;border:1px solid #bce1d8;border-radius:12px;background:#e6f6f1;color:#00574e;padding:13px 16px;font-weight:600}
+.scaleBottom{margin-top:17px;justify-content:space-between}
+.scaleBottom p{font-size:13px;color:var(--muted);line-height:1.75}
+@media(max-width:940px){
+ .scaleGrid{grid-template-columns:1fr}
+ .physicalPad{min-height:clamp(195px,35vw,300px)}
+ .scaleBottom{flex-wrap:wrap}
+ .scaleControls{grid-template-columns:minmax(180px,1fr) 116px minmax(240px,1fr);gap:12px}
+ #scaleFacts b{font-size:15px}
+ #scaleTip{font-size:12px}
+ .scaleList{padding:10px 14px}
+ .scaleListHead{margin-bottom:1px}
+}
+@media(max-width:705px){
+ .scaleControls{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:9px;margin-bottom:10px}
+ #scaleFacts{grid-column:1/-1;justify-self:start;text-align:left}
+ #scaleFacts b{margin-bottom:1px}
+ #scale .top,.scaleBody{padding:12px}
+ .scaleName{gap:10px}
+ #scaleTitle{font-size:17px}
+ #scaleCaption{font-size:12px;padding-left:9px}
+ .scaleControls input{padding:9px 8px;font-size:16px}
+ .scaleControls select,.scaleGoalField span{font-size:12px;padding-inline:6px}
+ #scaleCards,.scaleGrid{gap:7px}
+ .physicalCard .row{padding:8px 9px;flex-direction:column;align-items:flex-start;font-size:12px}
+ .physicalCard strong{font-size:14px}
+ .physicalCard b{font-size:16px}
+ .physicalCard .row:first-child span{padding:2px 5px;font-size:11px}
+ .physicalPad{min-height:42vw}
+ .physicalPad canvas{box-shadow:0 0 0 3px #08121e,0 0 0 4px #546873}
+ #scale.single .physicalPad{min-height:58vw}
+ #scaleRows .measureLine{margin-top:3px;min-height:38px;font-size:13px}
+ #scaleConclusion{padding:10px;font-size:13px;margin-top:10px}
+ .scaleBottom{margin-top:10px}
+ .scaleBottom .row{width:100%}
+ .scaleBottom button{flex:1;padding:7px;font-size:13px}
+ .scaleBottom p{font-size:12px}
+}
+@media(max-width:640px){
+ .jump{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:7px}
+ #reachSize{width:100%;min-width:0;padding-left:4px}
+ #reachScale{grid-area:2/1/3/4;min-height:36px;font-size:13px}
+}
+@media(max-width:370px){
+ #scale .top,.scaleBody{padding:9px}
+ .scaleControls{grid-template-columns:minmax(0,1.88fr) minmax(0,1fr)}
+ .scaleControls select{padding-inline:2px}
+ #scaleCaption{font-size:11px}
+ .scaleControls input{padding-inline:5px}
+}
+@media(max-width:440px){
+ #scale:not(.roundPanel) .scaleControls{grid-template-columns:minmax(0,1fr)}
+ #scale:not(.roundPanel) .scaleControls>div:not(#scaleFacts){display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center}
+ #scale:not(.roundPanel) label{margin:0}
+}
 </style>
 </head>
 <body>
@@ -326,6 +427,7 @@ button.reachLine:is(:hover,[aria-pressed=true]){background:#e5f8f1;border-color:
         <select id="threshold"><option value="16">16 px</option><option value="24">24 px</option><option selected value="32">32 px</option><option value="44">44 px</option><option value="48">48 px</option><option value="64">64 px</option></select></div>
      <div id="zoneList" role="group" aria-label="各热区内最大正方形边长"></div>
      <div id="zoneRead" role="status"></div>
+     <button id="zoneScale">按实物尺寸检查</button>
      <button id="zoneCsv"><svg><use href="#download"/></svg><span>导出本页热区 CSV</span></button>
      <small>边长取热区内最大的正方形。阈值仅供比较。点击只查询位置，不触发操作。</small>
    </aside>
@@ -348,6 +450,7 @@ button.reachLine:is(:hover,[aria-pressed=true]){background:#e5f8f1;border-color:
   <div class="row reachLead">
    <div><div class="eyebrow"><i></i>LVGL 9.6 <span>/</span> ESP32-S3</div><h2 id="reachTitle">同一块屏，两种布局</h2></div>
    <div class="row jump">
+    <button id="reachScale">实物尺寸</button>
     <button class="icon" id="reachPrev" aria-label="上一种尺寸"><svg><use href="#back"/></svg></button>
     <select id="reachSize" aria-label="对照屏幕尺寸"></select>
     <button class="icon" id="reachNext" aria-label="下一种尺寸"><svg><use href="#forward"/></svg></button>
@@ -389,6 +492,41 @@ button.reachLine:is(:hover,[aria-pressed=true]){background:#e5f8f1;border-color:
   <div class="row reachFoot"><span id="reachScope"></span><button id="reachLegal">关于与许可</button></div>
  </div>
 </section>
+
+<dialog id="scale" aria-labelledby="scaleTitle">
+ <div class="row top">
+  <div class="row scaleName"><h3 id="scaleTitle">实物尺寸</h3><span id="scaleCaption"></span></div>
+  <button class="icon" id="scaleClose" aria-label="返回预览"><svg><use href="#cross"/></svg></button>
+ </div>
+ <div class="scaleBody">
+  <div class="scaleControls">
+   <div><label id="scaleLabel" for="scaleSpan">有效显示直径</label>
+    <div class="row"><input id="scaleSpan" type="text" inputmode="decimal" maxlength="14" autocomplete="off" aria-describedby="scaleTip">
+     <select id="scaleUnit" aria-label="有效尺寸单位"></select></div>
+   </div>
+   <div><label for="scaleGoal">参考边长</label>
+    <div class="row scaleGoalField"><input id="scaleGoal" type="text" inputmode="decimal" maxlength="10" autocomplete="off" aria-describedby="scaleTip"><span>mm</span></div>
+   </div>
+   <div id="scaleFacts"><b id="scaleDensity"></b><span id="scaleTip" role="status"></span></div>
+  </div>
+  <div id="scaleResults">
+   <div class="scaleGrid">
+    <div id="scaleCards"></div>
+    <div class="scaleList">
+     <div class="row scaleListHead"><b>触区边长</b><span>单位 mm</span></div>
+     <div id="scaleColumns" class="measureLine"></div>
+     <div id="scaleRows" role="group" aria-label="选择触摸区域"></div>
+    </div>
+   </div>
+   <div id="scaleConclusion" aria-live="polite"></div>
+  </div>
+  <div class="scaleBottom row">
+   <p>虚线标出热区内最大正方形。橙色数字低于参考值，按未取整边长判断。<br>预览随窗口缩放。打印 SVG 时使用 100% 比例，并核对 50 mm 标尺。</p>
+   <div class="row"><button id="scaleCsv">导出毫米表</button>
+    <button id="scaleSvg" class="primary"><svg><use href="#download"/></svg>原尺寸 SVG</button></div>
+  </div>
+ </div>
+</dialog>
 
 <script>
 'use strict';
@@ -658,6 +796,10 @@ async function targetsCsv(){
     }
 }
 function initTargets(){
+    $('zoneScale').onclick=()=>{
+        if(!targetData)return;
+        showScale(items[selected],[{label:scene.title,data:targetData,canvas:$('native')}],highlight);
+    };
     $('showTargets').onclick=()=>{
         const on=$('zones').hidden;
         setTargets(on);
@@ -677,6 +819,255 @@ function initTargets(){
         }
         highlight=map[y*w+x];probe={x,y};paintTargets();
     };
+}
+
+// SPDX-License-Identifier: MIT
+// Physical estimates use the active display area and square pixels. The
+// per-size inputs live in this window only. No CSS pixel-to-mm assumption.
+const scaleSettings=new Map();
+let scaleView=null,scaleReference=6;
+function panelNumber(value){
+    const raw=value.trim().replace(',','.');
+    return /^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/.test(raw)?Number(raw):NaN;
+}
+function scaleFactor(screen,unit){
+    if(unit==='mm')return 1;
+    return 25.4*(screen.round?1:screen.w/Math.hypot(screen.w,screen.h));
+}
+function panelScale(d,width,goal){
+    const pitch=width/d.w,diagonal=Math.hypot(d.w,d.h)*pitch;
+    // Only allow for floating-point error at exact pixel boundaries.
+    const required=Math.ceil(goal/pitch-1e-10);
+    return {width,height:pitch*d.h,pitch,goal,required,ppi:25.4/pitch,
+        inches:(d.round?width:diagonal)/25.4};
+}
+function scaleStats(data,s){
+    const smallest=Math.min(...data.zones.map(z=>z.size));
+    return {smallest,matched:data.zones.filter(z=>z.size>=s.required).length,
+        minimum:s.goal*data.w/smallest};
+}
+function minimumText(data,s){
+    // A lower bound should never be rounded down to a smaller panel.
+    return (Math.ceil(scaleStats(data,s).minimum*100-1e-8)/100).toFixed(2)+' mm';
+}
+function measureCsv(d,parts,s,example){
+    const rows=['shape,width_px,height_px,example,width_mm,height_mm,ppi,view,target_id,target,square_x,square_y,side_px,side_mm,threshold_mm,required_px,below_threshold'];
+    for(const [i,part] of parts.entries()){
+        for(const z of part.data.zones){
+            rows.push([tags[d.group],d.w,d.h,+example,s.width.toFixed(6),s.height.toFixed(6),s.ppi.toFixed(6),
+                parts.length===1?'current':i?'large':'standard',z.id,zoneKinds[z.id][0],z.x,z.y,z.size,
+                (z.size*s.pitch).toFixed(6),s.goal,s.required,+(z.size<s.required)].join(','));
+        }
+    }
+    return rows.join('\r\n')+'\r\n';
+}
+// Keep physical units in the root viewBox. The graphic contains only
+// trusted labels, numeric geometry and local PNGs, never saved project text.
+function measureSvg(d,parts,s,id,example){
+    const W=s.width,H=s.height,n=parts.length;
+    const stacked=n===2&&W>72;
+    const width=Math.max(180,W+24),step=H+27;
+    const rows=parts[0].data.zones;
+    const tableY=47+step*(stacked?2:1),height=tableY+8*rows.length+43;
+    const round=x=>Number(x.toFixed(6));
+    const safe=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    const navy='#112e40',teal='#006e60',muted='#466274';
+    const text=(x,y,t,size=3.7,color=navy,weight=500,anchor='start')=>
+        '<text x="'+round(x)+'" y="'+round(y)+'" font-size="'+size+'" text-anchor="'+anchor+'" font-weight="'+weight+'" fill="'+color+'">'+safe(t)+'</text>';
+    const rule=y=>'<path d="M10 '+round(y)+' H'+round(width-10)+'" stroke="#d4e3e7" stroke-width=".3"/>';
+    const out=['<svg xmlns="http://www.w3.org/2000/svg" width="'+round(width)+'mm" height="'+round(height)+'mm" viewBox="0 0 '+round(width)+' '+round(height)+'" font-family="Segoe UI,Microsoft YaHei,sans-serif">',
+        '<title>ShoreUI · 触区实物尺寸</title><rect width="100%" height="100%" fill="#fff"/>',
+        text(10,14,'ShoreUI',6,teal,750),text(39,14,'触区实物尺寸',5,navy,650),
+        text(width-10,14,screenCaption(d)+' px',4,navy,600,'end'),
+        text(10,23,(example?'示例尺寸  ·  ':'')+W.toFixed(2)+' × '+H.toFixed(2)+' mm   /   '+s.ppi.toFixed(1)+' PPI   /   参考边长 '+s.goal+' mm',3.6,muted),
+        rule(28)];
+    for(const [i,p] of parts.entries()){
+        const cx=stacked?width/2:(i+.5)*width/n;
+        const x=cx-W/2,y=42+(stacked?i*step:0);
+        const z=p.data.zones.find(z=>z.id===id),clip='active'+i;
+        const mask=d.round?'<circle cx="'+round(cx)+'" cy="'+round(y+H/2)+'" r="'+round(W/2)+'"/>':
+            '<rect x="'+round(x)+'" y="'+round(y)+'" width="'+round(W)+'" height="'+round(H)+'"/>';
+        out.push(text(cx,y-5,p.label,4.2,navy,650,'middle'),
+            '<defs><clipPath id="'+clip+'">'+mask+'</clipPath></defs>',
+            '<image x="'+round(x)+'" y="'+round(y)+'" width="'+round(W)+'" height="'+round(H)+'" preserveAspectRatio="none" clip-path="url(#'+clip+')" href="'+p.canvas.toDataURL('image/png')+'"/>');
+        if(z){
+            const side=round(z.size*s.pitch);
+            const rect='<rect class="hit" x="'+round(x+z.x*s.pitch)+'" y="'+round(y+z.y*s.pitch)+'" width="'+side+'" height="'+side+'" fill="none"';
+            out.push(rect+' stroke="#071c29" stroke-width=".45"/>',rect+' stroke="white" stroke-width=".28" stroke-dasharray=".95 .54"/>',
+                text(cx,y+H+6,zoneKinds[id][1]+'   '+(z.size*s.pitch).toFixed(2)+' mm',3.5,teal,600,'middle'));
+        }
+        out.push(text(cx,y+H+13,scaleStats(p.data,s).matched+' / '+p.data.zones.length+' 达到参考值   ·   最小'+(d.round?'直径':'宽度')+' '+minimumText(p.data,s),3.25,muted,500,'middle'));
+    }
+    const col=i=>width-10-43*(n-1-i);
+    out.push(rule(tableY-6),text(10,tableY,'最大内接正方形',3.6,muted,600));
+    parts.forEach((p,i)=>out.push(text(col(i),tableY,p.label,3.6,muted,600,'end')));
+    for(const [i,row] of rows.entries()){
+        const y=tableY+8*(i+1);
+        if(row.id===id)out.push('<rect x="8" y="'+round(y-5.4)+'" width="'+round(width-16)+'" height="7.5" rx="1" fill="#e6f6f1"/>');
+        out.push(text(10,y,zoneKinds[row.id][1]));
+        parts.forEach((p,j)=>{
+            const z=p.data.zones.find(z=>z.id===row.id);
+            if(z)out.push(text(col(j),y,z.size+' px  /  '+(z.size*s.pitch).toFixed(2)+' mm',3.6,z.size<s.required?'#ae4706':teal,600,'end'));
+        });
+    }
+    const y=round(height-24);
+    out.push(rule(height-35),'<path id="ruler50" d="M10 '+y+' h50" stroke="'+navy+'" stroke-width=".32"/>');
+    for(let i=0;i<=50;i++)out.push('<path d="M'+(10+i)+' '+y+' v-'+(i%10===0?4:i%5===0?3:1.6)+'" stroke="'+navy+'" stroke-width=".22"/>');
+    out.push(text(10,y+5,'0',3.1),text(60,y+5,'50 mm',3.1,navy,600,'end'),
+        text(72,y,'打印比例 100%  ·  用直尺核对左侧标尺',3.9,teal,600),
+        text(10,height-9,'按有效显示区与方形像素估算。橙色数字低于参考值。请在实际面板上复核。',3.5,muted),'</svg>');
+    return out.join('\n');
+}
+
+function chooseScale(id){
+    const v=scaleView;
+    if(!v||!v.metrics)return;
+    v.id=id;
+    for(const button of $('scaleRows').children)button.setAttribute('aria-pressed',+button.dataset.id===id);
+    for(const p of v.parts){
+        const {w,h,zones}=p.data,z=zones.find(z=>z.id===id);
+        const c=p.preview.getContext('2d');
+        c.clearRect(0,0,w,h);c.drawImage(p.canvas,0,0);
+        if(!z)continue;
+        const line=Math.max(1,Math.min(w,h)/165);
+        c.save();
+        c.fillStyle='#00182675';
+        c.beginPath();c.rect(0,0,w,h);c.rect(z.x,z.y,z.size,z.size);c.fill('evenodd');
+        const box=()=>c.strokeRect(z.x,z.y,z.size,z.size);
+        c.lineWidth=1.8*line;c.strokeStyle='#091927';box();
+        c.lineWidth=line;c.strokeStyle='white';c.setLineDash([3*line,2*line]);box();
+        c.restore();
+        const mm=z.size*v.metrics.pitch;
+        p.output.textContent=zoneKinds[id][1]+' · '+z.size+' px';
+        p.value.textContent=mm.toFixed(2)+' mm';
+        p.value.classList.toggle('low',z.size<v.metrics.required);
+        p.preview.setAttribute('aria-label',p.label+'，'+p.output.textContent+'，'+p.value.textContent);
+    }
+}
+function makeScaleCard(p){
+    const {w,h,round,map}=p.data;
+    const card=document.createElement('section'),top=document.createElement('div'),pad=document.createElement('div');
+    const foot=document.createElement('div'),name=document.createElement('strong');
+    card.className='physicalCard';top.className=foot.className='row';pad.className='physicalPad';
+    p.preview=document.createElement('canvas');
+    p.preview.width=w;p.preview.height=h;
+    p.preview.style.aspectRatio=w+'/'+h;
+    p.preview.style.setProperty('--image-width',Math.round(1000*w/h)/10+'cqh');
+    if(round)p.preview.style.borderRadius='50%';
+    p.preview.onclick=ev=>{
+        const r=p.preview.getBoundingClientRect();
+        const x=Math.floor((ev.clientX-r.left)*w/r.width),y=Math.floor((ev.clientY-r.top)*h/r.height);
+        if(x>=0&&y>=0&&x<w&&y<h&&map[y*w+x])chooseScale(map[y*w+x]);
+    };
+    name.textContent=p.label;
+    p.count=document.createElement('span');
+    p.value=document.createElement('b');p.output=document.createElement('span');
+    top.append(name,p.count);pad.append(p.preview);foot.append(p.output,p.value);
+    card.append(top,pad,foot);return card;
+}
+function scaleLine(parent,values,tag='div'){
+    const row=document.createElement(tag);
+    row.className='measureLine';
+    for(const value of values){
+        const cell=document.createElement('span');cell.textContent=value;row.append(cell);
+    }
+    parent.append(row);return row;
+}
+function updateScale(){
+    const v=scaleView;
+    if(!v)return;
+    const {d,parts,width,example}=v,goal=panelNumber($('scaleGoal').value);
+    const validWidth=width>=5&&width<=400,validGoal=goal>=1&&goal<=30;
+    const ok=validWidth&&validGoal;
+    $('scaleSpan').setAttribute('aria-invalid',!validWidth);
+    $('scaleGoal').setAttribute('aria-invalid',!validGoal);
+    $('scaleCsv').disabled=$('scaleSvg').disabled=$('scaleResults').hidden=!ok;
+    $('scaleFacts').classList.toggle('invalid',!ok);
+    if(!ok){
+        v.metrics=null;
+        $('scaleDensity').textContent='请检查输入';
+        $('scaleTip').textContent=!validWidth?'换算后的有效'+(d.round?'直径':'宽度')+'须在 5 至 400 mm 之间。':'参考边长须在 1 至 30 mm 之间。';
+        return;
+    }
+    const s=v.metrics=panelScale(d,width,goal);
+    scaleSettings.set(fileStem(d),{width,example,unit:$('scaleUnit').value});
+    scaleReference=goal;
+    $('scaleDensity').textContent=s.width.toFixed(2)+' × '+s.height.toFixed(2)+' mm   ·   '+s.ppi.toFixed(1)+' PPI';
+    $('scaleTip').textContent=(example?'示例尺寸，请按面板修改。':'按方形像素估算。')+'每边至少 '+s.required+' px';
+    const rows=$('scaleRows');
+    rows.replaceChildren();
+    for(const z of parts[0].data.zones){
+        const matches=parts.map(p=>p.data.zones.find(q=>q.id===z.id));
+        const b=scaleLine(rows,[zoneKinds[z.id][1],...matches.map(q=>q?(q.size*s.pitch).toFixed(2):'—')],'button');
+        b.dataset.id=z.id;b.onclick=()=>chooseScale(z.id);
+        matches.forEach((q,j)=>{
+            if(!q)return;
+            const cell=b.children[j+1],small=q.size<s.required;
+            cell.classList.toggle('low',small);
+            cell.setAttribute('aria-label',parts[j].label+' '+cell.textContent+' 毫米'+(small?'，低于参考值':'，达到参考值'));
+        });
+    }
+    const limits=[];
+    for(const p of parts){
+        const {matched}=scaleStats(p.data,s);
+        p.count.textContent=matched+' / '+p.data.zones.length+' 达到参考值';
+        limits.push(p.label+'至少需要 '+minimumText(p.data,s));
+    }
+    $('scaleConclusion').textContent='要让所有触区边长达到 '+goal+' mm，'+limits.join('，')+'（有效显示'+(d.round?'直径':'宽度')+'）。';
+    chooseScale(v.id);
+}
+function spanText(width,d,unit){
+    return String(+((width/scaleFactor(d,unit)).toFixed(6)));
+}
+function showScale(d,parts,id){
+    const unit=$('scaleUnit');
+    const settings=scaleSettings.get(fileStem(d))||{width:d.round?32:48,unit:'mm',example:true};
+    if(!parts[0].data.zones.length)return;
+    if(!parts[0].data.zones.some(z=>z.id===id))id=parts[0].data.zones[0].id;
+    scaleView={d,parts,id,...settings};
+    $('scaleCaption').textContent=screenCaption(d)+' px';
+    unit.replaceChildren(new Option('mm','mm'),new Option(d.round?'英寸':'对角线英寸','in'));
+    unit.value=settings.unit;
+    $('scaleLabel').textContent=d.round?'有效显示直径':unit.value==='mm'?'有效显示宽度':'有效显示对角线';
+    $('scaleSpan').value=spanText(settings.width,d,unit.value);
+    $('scaleGoal').value=String(scaleReference);
+    $('scale').classList.toggle('single',parts.length===1);
+    $('scale').classList.toggle('roundPanel',d.round);
+    $('scaleCards').replaceChildren(...parts.map(makeScaleCard));
+    $('scaleColumns').replaceChildren();
+    scaleLine($('scaleColumns'),['点选查看',...parts.map(p=>p.label)]);
+    updateScale();
+    $('scale').showModal();
+    $('scale').scrollTop=0;
+}
+function initScale(){
+    const dialog=$('scale'),input=$('scaleSpan'),unit=$('scaleUnit');
+    $('scaleClose').onclick=()=>dialog.close();
+    dialog.onclose=()=>{
+        if(dialog.open)return;
+        $('scaleCards').replaceChildren();$('scaleRows').replaceChildren();scaleView=null;
+    };
+    input.oninput=()=>{
+        scaleView.width=panelNumber(input.value)*scaleFactor(scaleView.d,unit.value);
+        scaleView.example=false;updateScale();
+    };
+    unit.onchange=()=>{
+        const {width,d}=scaleView;
+        $('scaleLabel').textContent=d.round?'有效显示直径':unit.value==='mm'?'有效显示宽度':'有效显示对角线';
+        // Reformat the input only. Repeated switches never round the geometry.
+        input.value=Number.isFinite(width)?spanText(width,d,unit.value):'';
+        updateScale();
+    };
+    $('scaleGoal').oninput=updateScale;
+    function save(svg){
+        if(!scaleView?.metrics||!dialog.open)return;
+        const {d,parts,id,metrics:s,example}=scaleView;
+        const name='ShoreUI-'+fileStem(d)+(parts.length===1?'-zones':'-layouts');
+        if(svg)download(name+'-1to1.svg',new Blob([measureSvg(d,parts,s,id,example)],{type:'image/svg+xml;charset=utf-8'}));
+        else download(name+'-mm.csv',new Blob([measureCsv(d,parts,s,example)],{type:'text/csv;charset=utf-8'}));
+    }
+    $('scaleCsv').onclick=()=>save(false);
+    $('scaleSvg').onclick=()=>save(true);
 }
 
 // SPDX-License-Identifier: MIT
@@ -730,7 +1121,7 @@ function initReach(engine){
     }
     function animate(t){
         frame=0;
-        if(root.hidden||mapping||document.hidden)return;
+        if(root.hidden||mapping||document.hidden||$('scale').open)return;
         let run=false;
         const dt=Math.max(0,Math.min(90,Math.round(t-last)));last=t;
         for(const u of units){
@@ -742,7 +1133,7 @@ function initReach(engine){
         if(run)frame=requestAnimationFrame(animate);
     }
     function resume(){
-        if(!frame&&!root.hidden&&!mapping&&!document.hidden){
+        if(!frame&&!root.hidden&&!mapping&&!document.hidden&&!$('scale').open){
             last=performance.now();frame=requestAnimationFrame(animate);
         }
     }
@@ -910,6 +1301,20 @@ function initReach(engine){
         $('reachOpen').focus();
     }
     $('reachOpen').onclick=open;$('reachBack').onclick=close;
+    $('reachScale').onclick=()=>{
+        stop();
+        // Mount a fresh pair at the reference time. Never use a tinted
+        // canvas, a running trial clock or a partially edited wheel.
+        const pair=units.map(u=>{
+            const canvas=document.createElement('canvas');
+            canvas.width=d.w;canvas.height=d.h;
+            const device=mount(api,d,u.large).device;
+            blitDevice(canvas,device);
+            return {label:u.name,canvas,data:u.targets};
+        });
+        showScale(d,pair,focusId||2);
+    };
+    $('scale').addEventListener('close',resume);
     function apply(large){
         if(seed.source==='main')parent.postMessage({type:'atlas-layout',large},'*');
     }
@@ -928,19 +1333,21 @@ function initReach(engine){
     window.addEventListener('focus',resume);
     document.addEventListener('visibilitychange',()=>document.hidden?stop():resume());
     document.addEventListener('keydown',ev=>{
+        if($('scale').open)return;
         if(ev.key==='Escape'&&!root.hidden&&!$('license').open){
             if(ev.target.tagName==='CANVAS'&&units.some(u=>u.canvas===ev.target&&u.api.wheel_info(0)>=0))return;
             ev.preventDefault();ev.stopImmediatePropagation();close();
         }
     },true);
     if(seed.reach)open();
+    if(seed.measure)$('reachScale').click();
 }
 
 // SPDX-License-Identifier: MIT
 const $=id=>document.getElementById(id);
 const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const text=s=>new TextDecoder().decode(decode(s));
-const seed=JSON.parse(text('eyJzY2VuZXMiOiBbeyJ2aWV3IjogImNvYXN0IiwgInN0YXRlIjogeyJtaW51dGUiOiAxMDYyLCAic3BlZWQiOiA2MCwgImJheSI6IDAsICJwbGF5aW5nIjogZmFsc2UsICJ0aGVtZSI6IDAsICJwYW5vcmFtYSI6IGZhbHNlLCAic3RpbGwiOiBmYWxzZSwgInBoYXNlIjogMCwgImZyYWN0aW9uIjogMCwgImlkbGUiOiAwLCAiaGlkZGVuIjogZmFsc2V9LCAidGl0bGUiOiAiXHU2ZjZlXHU2YzUwXHU0ZWVhXHU4ODY4In0sIHsidmlldyI6ICJtZXRlciIsICJzdGF0ZSI6IHsiZmlyc3QiOiA0MjAsICJzdGVwIjogNSwgImRhdGEiOiBbMTk2LCAxOTQsIDE5MiwgMTk3LCAyMDYsIDIxMSwgMjE2LCAyMjEsIDIxNywgMjE1LCAyMTIsIDIxNCwgMjE4LCAyMzAsIDIzOCwgMjQwLCAyMzQsIDIyOSwgMjI1LCAyMzEsIDIzNiwgMjQzLCAyNDksIDI1MSwgMjQ3XSwgInNlbGVjdGVkIjogMjQsICJkZXRhaWwiOiBmYWxzZSwgImtpbmQiOiAwLCAidGhlbWUiOiAwfSwgInBhbGV0dGUiOiBbMjE2ODExOCwgMTY3NzQxMjEsIDE2NzUzMDMxLCA4MzE3OTEzXSwgInRpdGxlIjogIlx1NmUyOVx1NWVhNlx1NjZmMlx1N2ViZiJ9LCB7InZpZXciOiAibGlnaHQiLCAic3RhdGUiOiB7ImxldmVsIjogNjgsICJrZWx2aW4iOiA0MDAwLCAib24iOiB0cnVlLCAidGhlbWUiOiAwfSwgInRpdGxlIjogIlx1NzA2Zlx1NTE0OVx1OGMwM1x1ODI4MiJ9LCB7InZpZXciOiAiY29hc3QiLCAic3RhdGUiOiB7Im1pbnV0ZSI6IDEzMjAsICJzcGVlZCI6IDYwLCAiYmF5IjogMSwgInBsYXlpbmciOiBmYWxzZSwgInRoZW1lIjogMCwgInBhbm9yYW1hIjogdHJ1ZSwgInN0aWxsIjogZmFsc2UsICJwaGFzZSI6IDAsICJmcmFjdGlvbiI6IDAsICJpZGxlIjogMCwgImhpZGRlbiI6IGZhbHNlfSwgInRpdGxlIjogIlx1NTE2OFx1NjY2Zlx1NjVmNlx1OTQ5ZiJ9LCB7InZpZXciOiAiY29hc3QiLCAic3RhdGUiOiB7Im1pbnV0ZSI6IDEwNjIsICJzcGVlZCI6IDYwLCAiYmF5IjogMCwgInBsYXlpbmciOiBmYWxzZSwgInRoZW1lIjogMCwgInBhbm9yYW1hIjogZmFsc2UsICJzdGlsbCI6IGZhbHNlLCAicGhhc2UiOiAwLCAiZnJhY3Rpb24iOiAwLCAiaWRsZSI6IDAsICJoaWRkZW4iOiBmYWxzZX0sICJlZGl0VGltZSI6IHRydWUsICJwYWxldHRlIjogWzIxNjgxMTgsIDE2Nzc0MTIxLCAxNjc1MzAzMSwgODMxNzkxM10sICJ0aXRsZSI6ICJcdTZlZGFcdThmNmVcdThjMDNcdTY1ZjYifV0sICJzaXplcyI6IFtbWzQ4MCwgMzIwXSwgWzE2MCwgMTI4XSwgWzI0MCwgMTM1XSwgWzI4MCwgMTQwXSwgWzMyMCwgMTcwXSwgWzMyMCwgMjQwXSwgWzQ4MCwgMjcyXSwgWzUzNiwgMjQwXSwgWzgwMCwgNDgwXSwgWzEwMjQsIDYwMF1dLCBbWzMyMCwgNDgwXSwgWzEyOCwgMTYwXSwgWzEzNSwgMjQwXSwgWzE3MCwgMzIwXSwgWzI0MCwgMjgwXSwgWzI0MCwgMzIwXSwgWzI0MCwgNTM2XSwgWzMyMCwgNTM2XSwgWzM2OCwgNDQ4XSwgWzQxMCwgNTAyXSwgWzQ4MCwgODAwXV0sIFtbMjQwLCAyNDBdLCBbMTI4LCAxMjhdLCBbMTYwLCAxNjBdLCBbMzIwLCAzMjBdLCBbMzYwLCAzNjBdLCBbNDgwLCA0ODBdXSwgW1s0NjYsIDQ2Nl0sIFsxNjAsIDE2MF0sIFsyNDAsIDI0MF0sIFszNjAsIDM2MF0sIFs0MTIsIDQxMl0sIFs0ODAsIDQ4MF1dXSwgImRlZmF1bHRzIjogWzEwLCAxMSwgNiwgNl0sICJyZWFjaCI6IHRydWV9'));
+const seed=JSON.parse(text('eyJzY2VuZXMiOiBbeyJ2aWV3IjogImNvYXN0IiwgInN0YXRlIjogeyJtaW51dGUiOiAxMDYyLCAic3BlZWQiOiA2MCwgImJheSI6IDAsICJwbGF5aW5nIjogZmFsc2UsICJ0aGVtZSI6IDAsICJwYW5vcmFtYSI6IGZhbHNlLCAic3RpbGwiOiBmYWxzZSwgInBoYXNlIjogMCwgImZyYWN0aW9uIjogMCwgImlkbGUiOiAwLCAiaGlkZGVuIjogZmFsc2V9LCAidGl0bGUiOiAiXHU2ZjZlXHU2YzUwXHU0ZWVhXHU4ODY4In0sIHsidmlldyI6ICJtZXRlciIsICJzdGF0ZSI6IHsiZmlyc3QiOiA0MjAsICJzdGVwIjogNSwgImRhdGEiOiBbMTk2LCAxOTQsIDE5MiwgMTk3LCAyMDYsIDIxMSwgMjE2LCAyMjEsIDIxNywgMjE1LCAyMTIsIDIxNCwgMjE4LCAyMzAsIDIzOCwgMjQwLCAyMzQsIDIyOSwgMjI1LCAyMzEsIDIzNiwgMjQzLCAyNDksIDI1MSwgMjQ3XSwgInNlbGVjdGVkIjogMjQsICJkZXRhaWwiOiBmYWxzZSwgImtpbmQiOiAwLCAidGhlbWUiOiAwfSwgInBhbGV0dGUiOiBbMjE2ODExOCwgMTY3NzQxMjEsIDE2NzUzMDMxLCA4MzE3OTEzXSwgInRpdGxlIjogIlx1NmUyOVx1NWVhNlx1NjZmMlx1N2ViZiJ9LCB7InZpZXciOiAibGlnaHQiLCAic3RhdGUiOiB7ImxldmVsIjogNjgsICJrZWx2aW4iOiA0MDAwLCAib24iOiB0cnVlLCAidGhlbWUiOiAwfSwgInRpdGxlIjogIlx1NzA2Zlx1NTE0OVx1OGMwM1x1ODI4MiJ9LCB7InZpZXciOiAiY29hc3QiLCAic3RhdGUiOiB7Im1pbnV0ZSI6IDEzMjAsICJzcGVlZCI6IDYwLCAiYmF5IjogMSwgInBsYXlpbmciOiBmYWxzZSwgInRoZW1lIjogMCwgInBhbm9yYW1hIjogdHJ1ZSwgInN0aWxsIjogZmFsc2UsICJwaGFzZSI6IDAsICJmcmFjdGlvbiI6IDAsICJpZGxlIjogMCwgImhpZGRlbiI6IGZhbHNlfSwgInRpdGxlIjogIlx1NTE2OFx1NjY2Zlx1NjVmNlx1OTQ5ZiJ9LCB7InZpZXciOiAiY29hc3QiLCAic3RhdGUiOiB7Im1pbnV0ZSI6IDEwNjIsICJzcGVlZCI6IDYwLCAiYmF5IjogMCwgInBsYXlpbmciOiBmYWxzZSwgInRoZW1lIjogMCwgInBhbm9yYW1hIjogZmFsc2UsICJzdGlsbCI6IGZhbHNlLCAicGhhc2UiOiAwLCAiZnJhY3Rpb24iOiAwLCAiaWRsZSI6IDAsICJoaWRkZW4iOiBmYWxzZX0sICJlZGl0VGltZSI6IHRydWUsICJwYWxldHRlIjogWzIxNjgxMTgsIDE2Nzc0MTIxLCAxNjc1MzAzMSwgODMxNzkxM10sICJ0aXRsZSI6ICJcdTZlZGFcdThmNmVcdThjMDNcdTY1ZjYifV0sICJzaXplcyI6IFtbWzQ4MCwgMzIwXSwgWzE2MCwgMTI4XSwgWzI0MCwgMTM1XSwgWzI4MCwgMTQwXSwgWzMyMCwgMTcwXSwgWzMyMCwgMjQwXSwgWzQ4MCwgMjcyXSwgWzUzNiwgMjQwXSwgWzgwMCwgNDgwXSwgWzEwMjQsIDYwMF1dLCBbWzMyMCwgNDgwXSwgWzEyOCwgMTYwXSwgWzEzNSwgMjQwXSwgWzE3MCwgMzIwXSwgWzI0MCwgMjgwXSwgWzI0MCwgMzIwXSwgWzI0MCwgNTM2XSwgWzMyMCwgNTM2XSwgWzM2OCwgNDQ4XSwgWzQxMCwgNTAyXSwgWzQ4MCwgODAwXV0sIFtbMjQwLCAyNDBdLCBbMTI4LCAxMjhdLCBbMTYwLCAxNjBdLCBbMzIwLCAzMjBdLCBbMzYwLCAzNjBdLCBbNDgwLCA0ODBdXSwgW1s0NjYsIDQ2Nl0sIFsxNjAsIDE2MF0sIFsyNDAsIDI0MF0sIFszNjAsIDM2MF0sIFs0MTIsIDQxMl0sIFs0ODAsIDQ4MF1dXSwgImRlZmF1bHRzIjogWzEwLCAxMSwgNiwgNl0sICJyZWFjaCI6IHRydWUsICJtZWFzdXJlIjogZmFsc2V9'));
 const kinds=['横屏','竖屏','方屏','圆屏'],tags=['wide','tall','square','round'];
 const pageSize=36;
 const all=[];
@@ -1269,6 +1676,7 @@ async function exportPage(make){
     }
 }
 function init(){
+    initScale();
     initTargets();
     $('close').hidden=$('use').hidden=!seed.source;
     $('close').onclick=()=>parent.postMessage({type:'atlas-close'},'*');
@@ -1291,6 +1699,7 @@ function init(){
         if(!$('detail').open){releaseTargets();setTargets(false);raw=null;$('native').width=0}
     };
     document.addEventListener('keydown',ev=>{
+        if($('scale').open)return;
         if($('detail').open){
            if(ev.target.tagName!=='SELECT'&&['ArrowLeft','ArrowRight'].includes(ev.key)){
               ev.preventDefault();$(ev.key==='ArrowLeft'?'prevTile':'nextTile').click();

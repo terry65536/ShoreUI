@@ -49,7 +49,7 @@ function initReach(engine){
     }
     function animate(t){
         frame=0;
-        if(root.hidden||mapping||document.hidden)return;
+        if(root.hidden||mapping||document.hidden||$('scale').open)return;
         let run=false;
         const dt=Math.max(0,Math.min(90,Math.round(t-last)));last=t;
         for(const u of units){
@@ -61,7 +61,7 @@ function initReach(engine){
         if(run)frame=requestAnimationFrame(animate);
     }
     function resume(){
-        if(!frame&&!root.hidden&&!mapping&&!document.hidden){
+        if(!frame&&!root.hidden&&!mapping&&!document.hidden&&!$('scale').open){
             last=performance.now();frame=requestAnimationFrame(animate);
         }
     }
@@ -229,6 +229,20 @@ function initReach(engine){
         $('reachOpen').focus();
     }
     $('reachOpen').onclick=open;$('reachBack').onclick=close;
+    $('reachScale').onclick=()=>{
+        stop();
+        // Mount a fresh pair at the reference time. Never use a tinted
+        // canvas, a running trial clock or a partially edited wheel.
+        const pair=units.map(u=>{
+            const canvas=document.createElement('canvas');
+            canvas.width=d.w;canvas.height=d.h;
+            const device=mount(api,d,u.large).device;
+            blitDevice(canvas,device);
+            return {label:u.name,canvas,data:u.targets};
+        });
+        showScale(d,pair,focusId||2);
+    };
+    $('scale').addEventListener('close',resume);
     function apply(large){
         if(seed.source==='main')parent.postMessage({type:'atlas-layout',large},'*');
     }
@@ -247,10 +261,12 @@ function initReach(engine){
     window.addEventListener('focus',resume);
     document.addEventListener('visibilitychange',()=>document.hidden?stop():resume());
     document.addEventListener('keydown',ev=>{
+        if($('scale').open)return;
         if(ev.key==='Escape'&&!root.hidden&&!$('license').open){
             if(ev.target.tagName==='CANVAS'&&units.some(u=>u.canvas===ev.target&&u.api.wheel_info(0)>=0))return;
             ev.preventDefault();ev.stopImmediatePropagation();close();
         }
     },true);
     if(seed.reach)open();
+    if(seed.measure)$('reachScale').click();
 }

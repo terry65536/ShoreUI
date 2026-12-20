@@ -63,8 +63,10 @@ page = page.replace('@@PANEL@@',(sim/'panel.js').read_text(encoding='utf8'))
 page = page.replace('@@MULTISCREEN@@',(sim/'multiscreen.js').read_text(encoding='utf8'))
 page = page.replace('@@MULTISCREEN_CSS@@',(sim/'multiscreen.css').read_text(encoding='utf8'))
 atlas = (sim/'atlas.html.in').read_text(encoding='utf8')
-atlas = atlas.replace('@@STYLE@@',(sim/'atlas.css').read_text(encoding='utf8')+'\n'+(sim/'reach.css').read_text(encoding='utf8'))
+atlas = atlas.replace('@@STYLE@@','\n'.join((sim/f).read_text(encoding='utf8') for f in ('atlas.css','reach.css','scale.css')))
 atlas = atlas.replace('@@REACH_PAGE@@',(sim/'reach.html.in').read_text(encoding='utf8'))
+atlas = atlas.replace('@@SCALE_PAGE@@',(sim/'scale.html.in').read_text(encoding='utf8'))
+atlas = atlas.replace('@@SCALE_JS@@',(sim/'scale.js').read_text(encoding='utf8'))
 atlas = atlas.replace('@@REACH_JS@@',(sim/'reach.js').read_text(encoding='utf8'))
 atlas = atlas.replace('@@SCRIPT@@',(sim/'atlas.js').read_text(encoding='utf8'))
 atlas = atlas.replace('@@DEVICE@@',device)
@@ -101,10 +103,12 @@ for i,scene in enumerate(scene_list):
 catalog=dict(scenes=scene_list,sizes=presets,defaults=list(map(len,presets)))
 atlas=atlas.replace('__ATLAS_WASM__',base64.b64encode(wasm).decode())
 atlas=atlas.replace('__ATLAS_LEGAL__',base64.b64encode(licenses.encode()).decode())
-for name in ('atlas','reach'):
-    seed = base64.b64encode(json.dumps(dict(catalog,reach=name=='reach')).encode()).decode()
+for name in ('atlas','reach','scale'):
+    seed = base64.b64encode(json.dumps(dict(catalog,reach=name!='atlas',measure=name=='scale')).encode()).decode()
     demo = atlas.replace('__ATLAS_SEED__',seed)
     if name=='reach':
         demo=demo.replace('<title>ShoreUI · 屏型总览</title>', '<title>ShoreUI · 大触区对照</title>')
+    if name=='scale':
+        demo=demo.replace('<title>ShoreUI · 屏型总览</title>', '<title>ShoreUI · 实物尺寸</title>')
     (build/(name+'.html')).write_text(demo,encoding='utf8')
 print(f'{len(wasm):,} bytes of WebAssembly -> {build/"ShoreUI.html"}')

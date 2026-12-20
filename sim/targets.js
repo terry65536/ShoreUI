@@ -163,6 +163,10 @@ async function targetsCsv(){
     }
 }
 function initTargets(){
+    $('zoneScale').onclick=()=>{
+        if(!targetData)return;
+        showScale(items[selected],[{label:scene.title,data:targetData,canvas:$('native')}],highlight);
+    };
     $('showTargets').onclick=()=>{
         const on=$('zones').hidden;
         setTargets(on);

@@ -1,0 +1,34 @@
+<dialog id="scale" aria-labelledby="scaleTitle">
+ <div class="row top">
+  <div class="row scaleName"><h3 id="scaleTitle">实物尺寸</h3><span id="scaleCaption"></span></div>
+  <button class="icon" id="scaleClose" aria-label="返回预览"><svg><use href="#cross"/></svg></button>
+ </div>
+ <div class="scaleBody">
+  <div class="scaleControls">
+   <div><label id="scaleLabel" for="scaleSpan">有效显示直径</label>
+    <div class="row"><input id="scaleSpan" type="text" inputmode="decimal" maxlength="14" autocomplete="off" aria-describedby="scaleTip">
+     <select id="scaleUnit" aria-label="有效尺寸单位"></select></div>
+   </div>
+   <div><label for="scaleGoal">参考边长</label>
+    <div class="row scaleGoalField"><input id="scaleGoal" type="text" inputmode="decimal" maxlength="10" autocomplete="off" aria-describedby="scaleTip"><span>mm</span></div>
+   </div>
+   <div id="scaleFacts"><b id="scaleDensity"></b><span id="scaleTip" role="status"></span></div>
+  </div>
+  <div id="scaleResults">
+   <div class="scaleGrid">
+    <div id="scaleCards"></div>
+    <div class="scaleList">
+     <div class="row scaleListHead"><b>触区边长</b><span>单位 mm</span></div>
+     <div id="scaleColumns" class="measureLine"></div>
+     <div id="scaleRows" role="group" aria-label="选择触摸区域"></div>
+    </div>
+   </div>
+   <div id="scaleConclusion" aria-live="polite"></div>
+  </div>
+  <div class="scaleBottom row">
+   <p>虚线标出热区内最大正方形。橙色数字低于参考值，按未取整边长判断。<br>预览随窗口缩放。打印 SVG 时使用 100% 比例，并核对 50 mm 标尺。</p>
+   <div class="row"><button id="scaleCsv">导出毫米表</button>
+    <button id="scaleSvg" class="primary"><svg><use href="#download"/></svg>原尺寸 SVG</button></div>
+  </div>
+ </div>
+</dialog>

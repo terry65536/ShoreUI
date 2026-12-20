@@ -46,6 +46,17 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.27.0 实物尺寸验证
+
+执行模拟器构建后，`build/scale.html` 可独立打开。下列命令在项目根目录运行。
+
+```sh
+node tests/scale.cjs
+python tests/scale.py build/ShoreUI.html build/scale-samples
+```
+
+Node 测试使用已有的触区数据独立检查 33 种规格的毫米、英寸、像素密度，以及恰好达到和略低于参考值的情况。Python 测试使用离线 Playwright Chromium，检查五个视图、键盘与触摸、移动布局、选点保留、异常输入、下载内容和 SVG 尺寸。对照 [SVG 样例](../examples/data/scale-round.svg) 的纸面长度时，务必检查实物标尺。测试不会驱动打印机或连接设备。[完整说明](SCALE.md)
+
 ## 0.26.0 触摸布局与方案验证
 
 完成上方模拟器构建后，在项目根目录运行。Python 测试使用 Playwright 的无界面 Chromium。Node 测试使用构建目录的 `cc.rsp` 和 Zig。请只编译本地测试生成的源码。

@@ -12,6 +12,14 @@
 
 **数据说明**　白屿湾、松岬港、月牙岛和潮汐数据均为虚构。一天内有两次高低潮，按 24 小时循环。适用于交互演示，不能用于出海、赶海或通行判断。
 
+## 选面板前，看看手指能按到多大
+
+打开[实物尺寸工具](examples/demos/scale.html)，把圆屏直径从 32 mm 改成 24 mm。点「潮汐曲线」比较两种布局。大触区的曲线仍能容纳 32 × 32 像素的正方形，实际边长却从 6.4 mm 变成了 4.8 mm。也可以按自己的目标边长反推需要多大的显示区。
+
+![同一块圆屏两种布局的触区毫米对照与面板直径建议](docs/scale.png)
+
+[使用与计算方法](docs/SCALE.md) · [原尺寸 SVG](examples/data/scale-round.svg) · [毫米数据 CSV](examples/data/scale-round.csv) · [灯光示例](docs/scale-light.png)
+
 ## 把试好的触摸布局带到设备上
 
 打开[暮潮圆屏](examples/demos/harbor-ui.html)，拖动底部潮线，长按顶部的倍速调时。要换屏幕，在[模拟器](sim/ShoreUI.html)点「方案」→「载入 JSON」，选择[暮潮方案](examples/projects/harbor.shore.json)。点「试触对照」并选「应用大触区」，或直接在右侧切换布局。点「接入代码」即可下载当前页面的 C 文件。

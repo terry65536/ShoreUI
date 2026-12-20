@@ -8,6 +8,7 @@
   <div class="row reachLead">
    <div><div class="eyebrow"><i></i>LVGL 9.6 <span>/</span> ESP32-S3</div><h2 id="reachTitle">同一块屏，两种布局</h2></div>
    <div class="row jump">
+    <button id="reachScale">实物尺寸</button>
     <button class="icon" id="reachPrev" aria-label="上一种尺寸"><svg><use href="#back"/></svg></button>
     <select id="reachSize" aria-label="对照屏幕尺寸"></select>
     <button class="icon" id="reachNext" aria-label="下一种尺寸"><svg><use href="#forward"/></svg></button>

@@ -56,6 +56,7 @@
         <select id="threshold"><option value="16">16 px</option><option value="24">24 px</option><option selected value="32">32 px</option><option value="44">44 px</option><option value="48">48 px</option><option value="64">64 px</option></select></div>
      <div id="zoneList" role="group" aria-label="各热区内最大正方形边长"></div>
      <div id="zoneRead" role="status"></div>
+     <button id="zoneScale">按实物尺寸检查</button>
      <button id="zoneCsv"><svg><use href="#download"/></svg><span>导出本页热区 CSV</span></button>
      <small>边长取热区内最大的正方形。阈值仅供比较。点击只查询位置，不触发操作。</small>
    </aside>
@@ -69,10 +70,12 @@
 </dialog>
 <dialog id="license" aria-label="开源许可"><div class="row top"><h3>开源许可</h3><button id="done">关闭</button></div><pre></pre></dialog>
 @@REACH_PAGE@@
+@@SCALE_PAGE@@
 <script>
 'use strict';
 @@DEVICE@@
 @@TARGETS@@
+@@SCALE_JS@@
 @@REACH_JS@@
 @@SCRIPT@@
 </script>

@@ -331,6 +331,7 @@ async function exportPage(make){
     }
 }
 function init(){
+    initScale();
     initTargets();
     $('close').hidden=$('use').hidden=!seed.source;
     $('close').onclick=()=>parent.postMessage({type:'atlas-close'},'*');
@@ -353,6 +354,7 @@ function init(){
         if(!$('detail').open){releaseTargets();setTargets(false);raw=null;$('native').width=0}
     };
     document.addEventListener('keydown',ev=>{
+        if($('scale').open)return;
         if($('detail').open){
            if(ev.target.tagName!=='SELECT'&&['ArrowLeft','ArrowRight'].includes(ev.key)){
               ev.preventDefault();$(ev.key==='ArrowLeft'?'prevTile':'nextTile').click();
