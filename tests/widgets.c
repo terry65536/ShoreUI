@@ -2,6 +2,7 @@
 // Linked into a separate test build. Only public ShoreUI / LVGL APIs are used.
 #include "shore_ui.h"
 #include "shore_touch.h"
+#include "shore_meter.h"
 #include <stddef.h>
 
 #define EXPORT(name) __attribute__((export_name(#name)))
@@ -129,6 +130,58 @@ EXPORT(place_art) void place_art(int w, int h, int full)
 EXPORT(animate_art) void animate_art(unsigned minute, unsigned bay, unsigned phase)
 {
     shore_scene_set(scene, minute, 531, bay, phase);
+}
+static int meter_events;
+static void meter_changed(lv_event_t *e)
+{
+    shore_reading_t r;
+    if (shore_meter_read(lv_event_get_user_data(e), &r) && r.count == 3)
+        ++meter_events;
+}
+EXPORT(meter_callbacks) int meter_callbacks(void)
+{
+    return meter_events;
+}
+EXPORT(meter_pair) int meter_pair(void)
+{
+    shore_meter_config_t c = SHORE_METER_DEFAULT;
+    shore_reading_t r;
+    CHECK(!shore_meter_create(NULL, &c));
+    c.interval = 0;
+    CHECK(!shore_meter_create(lv_screen_active(), &c));
+    c.interval = 15;
+    c.first_minute = 1435;
+    panel = lv_obj_create(lv_screen_active());
+    CHECK(panel);
+    lv_obj_remove_style_all(panel);
+    lv_obj_set_size(panel, 320, 240);
+    lv_obj_set_scrollable(panel, false);
+    shore_meter_t *a = shore_meter_create(panel, &c);
+    shore_meter_t *b = shore_meter_create(panel, NULL);
+    CHECK(a && b);
+    for (unsigned i = 0; i < 2; i++) {
+        lv_obj_t *o = shore_meter_object(i ? b : a);
+        lv_obj_set_size(o, 150, 180);
+        lv_obj_set_pos(o, 5 + 160 * i, 25);
+    }
+    CHECK(!shore_meter_read(a, &r) && !shore_meter_read(b, &r));
+    lv_obj_add_event_cb(shore_meter_object(a), meter_changed, LV_EVENT_VALUE_CHANGED, a);
+    CHECK(!shore_meter_load(a, 0, NULL, 1));
+    CHECK(shore_meter_push(a, -5) && shore_meter_push(a, 10) && shore_meter_push(a, 31));
+    CHECK(shore_meter_read(a, &r) && r.minute == 25 && r.index == 2 && r.mean == 12);
+    CHECK(shore_meter_select(a, 1) && shore_meter_read(a, &r) && r.minute == 10);
+    shore_meter_latest(a);
+    CHECK(shore_meter_read(a, &r) && r.latest);
+    CHECK(shore_meter_push(b, 177) && shore_meter_read(b, &r) && r.count == 1);
+    shore_meter_theme(b, SHORE_SAND);
+    CHECK(!meter_events);
+    return 0;
+}
+EXPORT(destroy_pair) void destroy_pair(void)
+{
+    lv_obj_delete(panel);
+    lv_tick_inc(200);
+    lv_timer_handler();
 }
 EXPORT(test_lifetimes) int test_lifetimes(void)
 {

@@ -46,6 +46,14 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.6.0 验证记录
+
+- 在项目根目录运行 `node tests/meter.cjs` 检查随包模拟器。测试重建版本时传入 `build/ShoreUI.html`。共 33 种屏幕 × 3 种读数 × 3 种配色，验证曲线定位、取消手势、回到最新值和原海岸状态恢复。
+- 128 像素圆屏逐个选中 96 个样本，另验证 1,000 次连续追加、回看样本移出、跨午夜、负数舍入、非法输入不改变原记录、CSV 往返和三份示例文件。独立控件测试另检查双实例隔离、事件和删除。
+- 通过独立无窗口 Chromium 加载本地文件，测试 CSV 文件导入、错误回退、导出和代码生成，以及触摸校准、窄屏和键盘操作。生成的跨午夜温度示例函数通过 ESP32-S3 交叉编译。与 0.5.0 对照的 5,518 帧海岸画面逐像素一致。
+- ESP-IDF 5.5 完整构建为 ESP32-S3、320 × 240、FT6x36、开机校准和传感器演示，应用镜像 782,320 字节。另分别编译海岸和传感器模式的 12 种 `main.c` 配置分支。没有烧录，也未测量实际传感器和触摸硬件。
+- `sim/build.py` 还会把 `sim/meter.js` 嵌入页面。新增标签和单位由 `tools/meter_fonts.py` 生成，沿用上面的字体目录与依赖。在相同临时目录执行 `python /path/to/ShoreUI/tools/meter_fonts.py` 即可重新生成 `src/fonts/shore_u*.c`。负号由控件绘制。
+
 ## 0.5.0 验证记录
 
 - [局部刷新与实测方法](REFRESH.md) 给出了整块场景与局部刷新的逐帧对照和倍速测试表。在项目根目录运行 `node tests/refresh.cjs` 测试默认模拟器缓冲，`node tests/refresh.cjs --panel` 测试按屏宽计算的 24 行缓冲。
@@ -102,6 +110,7 @@ python /path/to/ShoreUI/tools/fonts.py
 | 位置 | 内容 |
 | --- | --- |
 | `include/shore_ui.h` | 外部接口和句柄生命周期 |
+| `include/shore_meter.h`、`src/meter.c` | 传感器仪表、数据窗口、统计值和触摸回看 |
 | `include/shore_touch.h`、`src/touch.c` | 不依赖 LVGL 的五点校准与坐标映射 |
 | `include/shore_calibration.h`、`src/calibration.c` | LVGL 向导、触点采集与验证 |
 | `src/model.c` | 演示用水位函数和相邻潮次 |

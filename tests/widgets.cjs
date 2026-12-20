@@ -61,4 +61,15 @@ for(const [w,h] of [[293,133],[303,171],[335,251],[37,27],[31,23]]){
 assert(smaller>count/3);
 console.log(count+' offset scene frames match, including clipped edges, jumps and phase wrap.');
 check(e.test_lifetimes());
+check(e.meter_pair());
+e.redraw();
+assert.equal(e.meter_callbacks(),0);
+e.touch(190,125,1);e.touch(190,125,0);e.redraw();
+assert.equal(e.meter_callbacks(),0,'cross-instance event');
+e.touch(16,128,1);e.touch(16,128,0);e.redraw();
+assert.equal(e.meter_callbacks(),1,'a tap should only select once');
+e.touch(76,68,1);e.touch(76,68,0);e.redraw();
+assert.equal(e.meter_callbacks(),2,'return to latest');
+e.destroy_pair();
+console.log('Empty meters, nonzero offsets, midnight, isolated callbacks and teardown passed.');
 console.log('Independent widgets, data ownership, drag events, resize, instance isolation and deletion passed.');

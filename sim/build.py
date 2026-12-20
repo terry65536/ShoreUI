@@ -25,6 +25,7 @@ rsp.write_text('\n'.join('"'+a.replace('\\','/')+'"' for a in args),encoding='ut
 subprocess.run(['zig','cc','@cc.rsp'], cwd=build,check=True)
 wasm = (build/'shore.wasm').read_bytes()
 page = (sim/'index.html').read_text(encoding='utf8')
+page = page.replace('@@METER@@',(sim/'meter.js').read_text(encoding='utf8'))
 licenses = '\n\n'.join(f.read_text(encoding='utf8') for f in sorted((root/'licenses').glob('*.txt'))+[root/'LICENSE'])
 html = page.replace('@@WASM@@',base64.b64encode(wasm).decode()).replace('@@LICENSES@@',markup.escape(licenses))
 (build/'ShoreUI.html').write_text(html, encoding='utf8')

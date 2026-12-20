@@ -2,7 +2,7 @@
 
 面向 ESP32-S3 的 LVGL 9.6 触屏组件库，使用 C 编写。拖动潮汐曲线，看潮水从白屿湾的灯塔下退去，露出一条沙洲。点海湾名可以去松岬港看风车，也可以去月牙岛看入夜的楼阁。长按海面，整块屏幕就变成一座海岸时钟。
 
-[离线模拟器](sim/ShoreUI.html) · [局部刷新与测试表](docs/REFRESH.md) · [五点触摸校准](docs/TOUCH.md) · [固件示例](examples/esp32s3/README.md) · [C 接口](include/shore_ui.h) · [版本记录](CHANGELOG.md)
+[离线模拟器](sim/ShoreUI.html) · [传感器仪表](docs/METER.md) · [局部刷新与测试表](docs/REFRESH.md) · [五点触摸校准](docs/TOUCH.md) · [固件示例](examples/esp32s3/README.md) · [C 接口](include/shore_ui.h) · [版本记录](CHANGELOG.md)
 
 ![在 480×320 的 LVGL 界面拖动潮线，再长按进入全景时钟](docs/touch.webp)
 
@@ -11,6 +11,16 @@
 **先体验**　打开 `sim/ShoreUI.html`，无需联网、安装工具或连接串口。浏览器运行与固件共用的 C 代码和 LVGL 软件渲染器。选择屏幕和时刻后，点「接入代码」可生成对应的初始化函数。点「保存截图」预览原始分辨率的 PNG，圆屏保留透明边角。若浏览器未响应下载按钮，可右键或长按预览图另存。
 
 **数据说明**　白屿湾、松岬港、月牙岛和潮汐数据均为虚构。一天内有两次高低潮，按 24 小时循环。适用于交互演示，不能用于出海、赶海或通行判断。
+
+## 把自己的数据放上屏幕
+
+点模拟器下方的「传感器」，切换温度、湿度或电压，导入两列 CSV。拖动曲线回看，轻触读数区返回最新。点「接入代码」即可取得包含当前数据的 C 函数。数据仅保存在当前页面，需要留存时请导出 CSV。
+
+![温度回看及追加样本，湿度和电压示例](docs/meter.webp)
+
+独立控件使用 96 条读数的环形缓冲。可以不创建海岸场景，直接在已有 LVGL 页面中调用 `shore_meter_create`。ESP32-S3 示例提供 `SHORE_METER_DEMO` 开关。
+
+[用法与示例文件](docs/METER.md) · [C 接口](include/shore_meter.h) · [跨午夜温度 CSV](examples/data/temperature.csv)
 
 ## 哪些像素需要重发
 

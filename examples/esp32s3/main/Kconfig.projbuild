@@ -54,6 +54,13 @@ endif
 endmenu
 
 menu "ShoreUI startup"
+config SHORE_METER_DEMO
+    bool "Show the sensor history demo instead of the coast"
+    default n
+    help
+        The example uses a synthetic temperature series. One sample every
+        3 seconds stands for 5 minutes. No sensor wiring is required.
+        Calibration, touch orientation and the selected theme still apply.
 config SHORE_BAY
     int "Bay (0 lighthouse, 1 windmill, 2 pavilion)"
     range 0 2

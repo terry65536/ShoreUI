@@ -26,12 +26,41 @@ enum { WIDTH = 320, HEIGHT = 240, LANDSCAPE = 1 };
 enum { ROWS = 24 };
 static const char *TAG = "ShoreUI";
 
+#ifdef CONFIG_SHORE_METER_DEMO
+#include "shore_meter.h"
+typedef shore_meter_t app_view_t;
+// Synthetic data only. The timer runs on LVGL's own FreeRTOS task.
+static const int16_t temperatures[] = {
+    183, 185, 188, 191, 190, 189, 191, 195, 201, 206, 208, 205, 201, 199, 198, 199, 202, 207,
+    210, 214, 215, 219, 225, 233, 242, 246, 247, 245, 241, 240, 239, 241, 243, 242, 238, 234,
+    232, 234, 237, 240, 241, 239, 236, 232, 231, 233, 236, 238, 236, 235, 231, 227, 224, 219,
+    216, 211, 209, 206, 204, 203, 200, 197, 194, 193, 191, 189, 188, 186, 183, 181, 180, 182};
+static void next_reading(lv_timer_t *timer)
+{
+    static unsigned index = 48;
+    shore_meter_push(lv_timer_get_user_data(timer), temperatures[index]);
+    index = (index + 1) % (sizeof temperatures / sizeof temperatures[0]);
+}
+#else
+typedef shore_ui_t app_view_t;
+#endif
+
 #ifdef CONFIG_SHORE_TOUCH
+static void cancel_view(lv_indev_t *dev)
+{
+#ifdef CONFIG_SHORE_METER_DEMO
+    shore_meter_cancel_touch(lv_indev_get_user_data(dev));
+#else
+    shore_cancel_touch(lv_indev_get_user_data(dev));
+#endif
+}
 static i2c_master_dev_handle_t ft;
 #ifdef CONFIG_SHORE_CALIBRATE
 static shore_calibration_t *wizard;
 static shore_touch_map_t map;
+#ifndef CONFIG_SHORE_METER_DEMO
 static shore_config_t before;
+#endif
 static void read_calibration(lv_indev_t *dev, bool down, shore_xy_t raw)
 {
     if (shore_calibration_feed(wizard, down, raw) != SHORE_CAL_DONE)
@@ -41,7 +70,11 @@ static void read_calibration(lv_indev_t *dev, bool down, shore_xy_t raw)
         return;
     lv_obj_delete(shore_calibration_object(wizard));
     wizard = NULL;
+#ifndef CONFIG_SHORE_METER_DEMO
     shore_set(lv_indev_get_user_data(dev), before);
+#else
+    (void)dev;
+#endif
     ESP_LOGI(TAG, "Calibrated %ux%u, check error %u px (RAM only)", (unsigned)p.width,
              (unsigned)p.height, (unsigned)map.error_px);
     ESP_LOGI(
@@ -66,7 +99,7 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
         if (wizard)
             shore_calibration_cancel(wizard);
 #endif
-        shore_cancel_touch(lv_indev_get_user_data(dev));
+        cancel_view(dev);
         reject = true;
         return;
     }
@@ -88,7 +121,7 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
         return;
     }
     if (!shore_touch_map(&map, raw, &mapped)) {
-        shore_cancel_touch(lv_indev_get_user_data(dev));
+        cancel_view(dev);
         reject = true;
         return;
     }
@@ -107,7 +140,7 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
     y = HEIGHT - 1 - y;
 #endif
     if ((unsigned)x >= WIDTH || (unsigned)y >= HEIGHT) {
-        shore_cancel_touch(lv_indev_get_user_data(dev));
+        cancel_view(dev);
         reject = true;
         return;
     }
@@ -116,7 +149,7 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
     out->point = last;
     out->state = LV_INDEV_STATE_PRESSED;
 }
-static void add_touch(lv_display_t *display, shore_ui_t *ui)
+static void add_touch(lv_display_t *display, app_view_t *ui)
 {
     i2c_master_bus_handle_t bus;
     i2c_master_bus_config_t cfg = {.i2c_port = I2C_NUM_0,
@@ -151,10 +184,12 @@ static void add_touch(lv_display_t *display, shore_ui_t *ui)
         wizard =
             shore_calibration_create(lv_display_get_screen_active(display), WIDTH, HEIGHT, false);
         ESP_ERROR_CHECK(wizard ? ESP_OK : ESP_ERR_NO_MEM);
+#ifndef CONFIG_SHORE_METER_DEMO
         before = shore_get(ui);
         shore_config_t paused = before;
         paused.playing = false;
         shore_set(ui, paused);
+#endif
     }
 #endif
     lv_indev_set_user_data(pointer, ui);
@@ -210,6 +245,15 @@ void app_main(void)
     ESP_ERROR_CHECK(display ? ESP_OK : ESP_ERR_NO_MEM);
     if (!lvgl_port_lock(0))
         return;
+#ifdef CONFIG_SHORE_METER_DEMO
+    shore_meter_config_t cfg_meter = SHORE_METER_DEFAULT;
+    cfg_meter.theme = (shore_theme_t)CONFIG_SHORE_THEME;
+    app_view_t *ui = shore_meter_create(lv_display_get_screen_active(display), &cfg_meter);
+    ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
+    ESP_ERROR_CHECK(shore_meter_load(ui, 8 * 60, temperatures, 48) ? ESP_OK : ESP_ERR_INVALID_ARG);
+    ESP_ERROR_CHECK(lv_timer_create(next_reading, 3000, ui) ? ESP_OK : ESP_ERR_NO_MEM);
+    ESP_LOGI(TAG, "Simulated temperature history. 3 real seconds per 5-minute sample.");
+#else
     shore_config_t start = SHORE_DEFAULT;
     start.theme = (shore_theme_t)CONFIG_SHORE_THEME;
     start.bay = CONFIG_SHORE_BAY;
@@ -224,6 +268,7 @@ void app_main(void)
     ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
 #ifdef CONFIG_SHORE_WHOLE_SCENE
     shore_set_partial(ui, false);
+#endif
 #endif
 #ifdef CONFIG_SHORE_TOUCH
     add_touch(display, ui);

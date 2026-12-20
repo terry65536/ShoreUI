@@ -238,6 +238,35 @@ aside{padding-top:22px}
  .mat canvas{max-height:22svh;width:min(100%,calc(22svh * var(--ratio)))}
  .kpi{gap:6px}#savingLabel{font-size:12px}
 }
+#meterTab{padding:9px 12px;border-radius:10px;font-size:13px;color:#05675e;border:1px solid #a6ccc4;background:#f6fffc;font-weight:600}
+#meterTab[aria-pressed=true]{color:white;background:#087568;border-color:#087568}
+#sensorPanel{display:none}
+.meter #sensorPanel{display:block}
+.meter #compare,.meter #coastPanel,.meter .switchline,.meter .note{display:none}
+#quantity{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
+#quantity button{font-size:13px;border:1px solid #d3dfe1;padding:8px 3px}
+#quantity button[aria-pressed=true]{background:#e8f7f2;color:#006a5d;border-color:#078777;font-weight:600}
+#sensorPanel .textlink,#csvDialog .textlink{font-size:13px;color:var(--teal);font-weight:600;padding:4px 6px}
+.reading{border-radius:13px;padding:13px 14px;background:#eff4f4;margin:10px 0}
+#reading{font:600 21px var(--mono);letter-spacing:-.5px}
+#readTime{font:13px var(--mono);color:#476570}
+#record{font-size:12px;color:#536a78;margin:6px 0 0}
+#appendForm .line{margin:6px 0}
+#readingInput{border-radius:9px;padding:9px 10px;border:1px solid #cddade;font:16px var(--mono);width:100%;min-width:0}
+#appendForm button{flex:none;padding:8px 15px}
+#meterGuide,#csvDialog p,#csvDialog small{font-size:12px;color:#566e7b;line-height:1.75}
+#meterGuide{margin:9px 0}
+#meterError,#csvError{font-size:12px;color:#ad371f}
+#csvData{display:block;resize:vertical;padding:12px;border-radius:9px;border:1px solid #c6d6da;min-height:145px;width:100%;font:15px/1.6 var(--mono);margin:8px 0}
+#csvError{min-height:24px}
+#csvFile{max-width:100%;font-size:13px;margin-top:6px}
+#csvDialog{max-width:min(475px,95vw)}
+#csvDialog label{display:block}
+#csvDialog label.line{display:flex;align-items:center;margin-top:12px}
+#hint{font-size:12px}
+@media(max-width:1120px){.viewbar{gap:6px}.viewbar #mode button{padding:7px 9px}#meterTab,#compare{padding:9px}}
+@media(max-width:600px){#meterTab{font-size:12px;padding:8px}.viewbar svg{display:none}}
+@media(max-width:370px){.viewbar #mode button{padding:6px 5px}#meterTab,#compare{padding:8px 5px}.viewbar{gap:4px}}
 </style>
 </head>
 <body>
@@ -263,6 +292,7 @@ aside{padding-top:22px}
 <div id="stage"><div id="fit"><div id="device"><canvas id="lcd" tabindex="0" aria-label="潮间模拟器。空格播放暂停，左右箭头调整时间"></canvas></div></div><p hidden id="error"></p></div>
 <div id="calStep" role="status" aria-live="polite"><span id="calTitle"></span><small id="calDetail"></small></div>
 <div class="viewbar"><div id="mode" role="group" aria-label="选择视图"><button><svg viewBox="0 0 24 24"><path d="M2 8c4-6 6 6 11 0s6 6 9 0M2 16c4-6 6 6 11 0s6 6 9 0"/></svg>潮汐仪表</button><button><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>全景时钟</button></div>
+<button id="meterTab" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 13h4l3-8 5 14 3-9 2 3h3"/></svg>传感器</button>
 <button id="compare" title="比较同一秒内两种刷新方式的像素传输量"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 16v-3m5 3V8m5 8v-6"/></svg>刷新对比</button></div>
 <div class="foot"><div class="line"><svg><use href="#i-touch"/></svg><span id="touchHint">轻触海面暂停，长按切换视图</span></div><span id="memory"></span></div>
 </section>
@@ -277,7 +307,16 @@ aside{padding-top:22px}
 <div id="themes" role="group" aria-label="仪表配色">
 <button><i style="--a:#0b1b2d;--b:#54e1ce"></i>深海</button><button><i style="--a:#ffefce;--b:#00776c"></i>浅沙</button><button><i style="--a:#000;--b:#b7f95b"></i>纯黑</button></div>
 </div>
-<div class="group">
+<div id="sensorPanel" class="group">
+<div class="line"><h2>传感器记录</h2><button id="openCsv" class="textlink">导入 CSV</button></div>
+<div id="quantity" role="group" aria-label="读数类型"><button>温度</button><button>湿度</button><button>电压</button></div>
+<div class="reading"><div class="line"><output id="reading"></output><span id="readTime"></span></div><div id="record"></div></div>
+<div class="line"><button class="textlink" id="latest">回到最新</button><button class="textlink" id="exportCsv">导出 CSV</button></div>
+<form id="appendForm"><label id="appendLabel" for="readingInput">追加读数</label><div class="line"><input id="readingInput" required maxlength="9" inputmode="decimal" autocomplete="off"><button class="solid" type="submit">追加</button></div></form>
+<div id="meterError" role="alert"></div>
+<div id="meterGuide">拖动曲线回看，轻触读数区回到最新。最多保留 96 条，追加时移除最早的一条。数据仅在当前页面中保留。</div>
+</div>
+<div class="group" id="coastPanel">
 <div class="line"><h2>海岸场景</h2><select id="bay" aria-label="切换海湾"><option>白屿湾</option><option>松岬港</option><option>月牙岛</option></select></div>
 <div class="four" id="times"></div>
 <div class="control">
@@ -295,9 +334,19 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4m12-8 4 4-4 4"/></svg>左右滑动海面跳到相邻潮次</p>
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 </div>
-<div class="meta">虚构潮汐 · 仅供演示<button id="about">v0.5.0 · 许可</button></div>
+<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.6.0 · 许可</button></div>
 </aside>
 </main>
+<dialog id="csvDialog" aria-labelledby="csvTitle"><form id="csvForm">
+<div class="line"><h1 id="csvTitle">导入传感器记录</h1><button type="button" id="closeCsv" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+<p id="csvSpec"></p>
+<label for="csvFile">选择本地 CSV 文件，或直接编辑下方数据</label>
+<input id="csvFile" type="file" accept=".csv,text/csv">
+<label class="line" for="csvData">时间与读数<button id="csvExample" class="textlink" type="button">填入示例</button></label>
+<textarea id="csvData" spellcheck="false" rows="7" maxlength="16384"></textarea>
+<small>按时间顺序填写 2 至 96 行，采样间隔固定为 1 至 15 分钟，可跨午夜。首行 time,value 可省略。新数据只替换当前类型的记录。</small>
+<div id="csvError" role="alert"></div><div class="line"><button id="csvCancel" type="button">取消</button><button id="csvApply" type="submit" class="solid">应用记录</button></div>
+</form></dialog>
 <dialog id="report" aria-labelledby="reportTitle">
 <div class="line"><h1 id="reportTitle">刷新对比</h1><button id="closeReport" aria-label="关闭刷新对比"><svg><use href="#i-close"/></svg></button></div>
 <div class="sampleSetup"><p id="reportContext"></p>
@@ -355,6 +404,7 @@ const profiles=[[[480,320],[160,128],[240,135],[280,140],[320,170],[320,240],[48
 const presets=[['晨曦',365],['晴昼',740],['暮色',1062],['星夜',1320]];
 let engine,e,ptr,w,h,img,shape=0,seq=-1,active=null,previous='',last=0;
 let lastBay=-1;
+@@METER@@
 function thumbnails(bay){
     [...$('times').children].forEach((button,i)=>{
        const k=button.firstChild.getContext('2d'),d=k.createImageData(128,76);
@@ -396,6 +446,7 @@ function render(dt=0){
  e.take_regions();
  if(seq===n)return;
  seq=n;image565(img,ptr);ctx.putImageData(img,0,0);
+ if(meterMode){meterPanel();return}
  const state=[0,1,2,3,5,6,7,8,10].map(i=>e.get(i)).concat(e.cal_info(0),e.cal_info(1)), [minute,speed,bay,playing,theme,panorama,still,bytes,visible]=state;
  if(String(state)===previous)return;
  previous=String(state);
@@ -424,8 +475,10 @@ function resize(){
  canvas.style.height=Math.max(1,Math.floor(h*scale))+'px';
 }
 function display(){
+ if(meterMode)currentSeries().selected=e.meter_info(1);
  [w,h]=profiles[shape][$('resolution').selectedIndex];
  active=null;ptr=e.boot(w,h,shape===3);if(!ptr)throw Error('分辨率超出缓冲区');
+ if(meterMode)loadSeries(kind,currentSeries());
  canvas.width=w;canvas.height=h;img=ctx.createImageData(w,h);
  $('device').classList.toggle('circle',shape===3);
  $('dimensions').textContent=w+' × '+h+' px';
@@ -569,6 +622,7 @@ function showComparison(speed){
  }
 }
 function init(){
+ initMeter();
  $('compare').onclick=()=>showComparison(1);
  $('standard').onclick=()=>showComparison(1);
  $('selectedRate').onclick=()=>showComparison(e.get(1));
@@ -586,8 +640,8 @@ function init(){
  }
  [...$('shapes').children].forEach((b,i)=>b.onclick=()=>choose(i));
  $('resolution').onchange=display;
- [...$('mode').children].forEach((b,i)=>b.onclick=()=>{e.style(e.get(5),i,e.get(7));render()});
- [...$('themes').children].forEach((b,i)=>b.onclick=()=>{e.style(i,e.get(6),e.get(7));render()});
+ [...$('mode').children].forEach((b,i)=>b.onclick=()=>{if(meterMode)closeMeter();e.style(e.get(5),i,e.get(7));render()});
+ [...$('themes').children].forEach((b,i)=>b.onclick=()=>{if(meterMode){meterTheme=i;e.meter_style(i)}else e.style(i,e.get(6),e.get(7));render()});
  $('still').onchange=ev=>{e.style(e.get(5),e.get(6),ev.target.checked);render()};
  const sx=$('pixelsX'),sy=$('pixelsY');
  function matchCircle(){sy.readOnly=$('circle').checked;if(sy.readOnly)sy.value=sx.value}
@@ -621,7 +675,7 @@ function init(){
  $('rate').onchange=ev=>set(undefined,+ev.target.value);
  $('bay').onchange=ev=>set(undefined,undefined,ev.target.selectedIndex);
  $('play').onclick=()=>action(0);$('prev').onclick=()=>action(2);$('next').onclick=()=>action(3);
- $('reset').onclick=()=>{e.style(0,0,0);choose(0);set(1062,60,0,1)};
+ $('reset').onclick=()=>{if(meterMode)closeMeter();e.style(0,0,0);choose(0);set(1062,60,0,1)};
  $('focus').onclick=focusMode;
  $('calibrate').onclick=()=>{
     cancelPointer();
@@ -649,6 +703,7 @@ function init(){
     }
     if(ev.key==='Escape'&&document.body.classList.contains('focus'))focusMode();
     if(ev.target.closest('button,select,input'))return;
+    if(meterMode){meterKey(ev);return}
     if(ev.shiftKey&&(ev.key==='ArrowLeft'||ev.key==='ArrowRight')){
        ev.preventDefault();set((e.get(0)+(ev.key==='ArrowLeft'?1439:1))%1440,undefined,undefined,0);return
     }
@@ -661,6 +716,7 @@ function init(){
     if(shape===3){k.beginPath();k.arc(w/2,h/2,w/2,0,Math.PI*2);k.clip()}
     k.drawImage(canvas,0,0);
     const link=$('download');link.download='ShoreUI-'+w+'x'+h+'-'+$('clock').textContent.replace(':','')+'.png';
+    if(meterMode)link.download='ShoreUI-'+sensors[kind].id+'-'+w+'x'+h+'.png';
     link.href=$('shot').src=c.toDataURL('image/png');
     link.textContent='下载 PNG · '+w+' × '+h;
     $('snapshot').showModal()
@@ -672,6 +728,7 @@ function init(){
     $('snippet').hidden=legal;$('licenses').hidden=!legal;
     $('hint').textContent=w+' × '+h+' · '+(shape===3?'圆屏':'矩形显示区');
     $('sample').textContent='#include "shore_ui.h"\n\nvoid show_shore(lv_obj_t *parent)\n{\n    shore_config_t cfg = SHORE_DEFAULT;\n    cfg.minute = '+e.get(0)+';\n    cfg.speed = '+e.get(1)+';\n    cfg.playing = '+(e.get(3)?'true':'false')+';\n    cfg.bay = '+e.get(2)+';\n    cfg.shape = '+(shape===3?'SHORE_ROUND':'SHORE_RECT')+';\n    cfg.theme = '+['SHORE_DEEP','SHORE_SAND','SHORE_OLED'][e.get(5)]+';\n    cfg.panorama = '+(e.get(6)?'true':'false')+';\n    cfg.still = '+(e.get(7)?'true':'false')+';\n    shore_create(parent, &cfg);\n}';
+    if(meterMode&&!legal){$('sample').textContent=meterCode();$('title').textContent='接入传感器仪表';$('hint').textContent='已包含当前 '+currentSeries().data.length+' 条读数'}
     $('copy').textContent='复制代码';$('modal').showModal()
  }
  $('code').onclick=()=>modal(false);$('about').onclick=()=>modal(true);

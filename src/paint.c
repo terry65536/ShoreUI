@@ -58,16 +58,24 @@ paint_t shore_paint(lv_event_t *e)
     lv_obj_get_coords(o, &a);
     return (paint_t){lv_event_get_layer(e), a.x1, a.y1, lv_obj_get_width(o), lv_obj_get_height(o)};
 }
-int shore_twidth(int size, const char *s)
+int shore_font_width(const lv_font_t *font, const char *s)
 {
     lv_point_t sz;
-    lv_text_get_size(&sz, s, shore_sfont(size), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    lv_text_get_size(&sz, s, font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
     return sz.x;
+}
+int shore_twidth(int size, const char *s)
+{
+    return shore_font_width(shore_sfont(size), s);
 }
 void shore_label(paint_t p, int x, int y, int size, int align, uint32_t color, const char *s)
 {
-    const lv_font_t *f = shore_sfont(size);
-    int w = shore_twidth(size, s);
+    shore_font_label(p, x, y, shore_sfont(size), align, color, s);
+}
+void shore_font_label(paint_t p, int x, int y, const lv_font_t *f, int align, uint32_t color,
+                      const char *s)
+{
+    int w = shore_font_width(f, s);
     x += p.x - (align > 0 ? w : align == 0 ? w / 2 : 0);
     y += p.y - f->line_height / 2;
     lv_draw_label_dsc_t d;

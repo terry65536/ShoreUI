@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "internal.h"
 #include "shore_calibration.h"
+#include "shore_meter.h"
 #include <string.h>
 #define EXPORT(name) __attribute__((export_name(#name)))
 #define MAX_SIDE 1024
@@ -16,6 +17,9 @@ static shore_touch_map_t mapping;
 static bool calibrated, rejected;
 static uint16_t frame[MAX_PIXELS], buffer[MAX_SIDE * 24];
 static shore_ui_t *ui;
+static shore_meter_t *meter;
+static shore_config_t coast;
+static int16_t samples[SHORE_METER_CAPACITY];
 static unsigned sequence;
 static uint32_t transferred;
 static bool whole_scene;
@@ -94,6 +98,90 @@ static void remove_wizard(void)
         shore_set(ui, saved);
     }
 }
+static void leave_meter(void)
+{
+    if (!meter)
+        return;
+    lv_obj_delete(shore_meter_object(meter));
+    meter = NULL;
+    lv_obj_set_hidden(shore_object(ui), false);
+    shore_set(ui, coast);
+}
+EXPORT(meter_data) int16_t *meter_data(void)
+{
+    return samples;
+}
+// Replace the active view only after the entire new history validates.
+EXPORT(meter_open) int meter_open(int kind, int theme, int first, int interval, int n)
+{
+    if (!ui || wizard || down || (unsigned)kind > SHORE_VOLTAGE || (unsigned)theme > SHORE_OLED ||
+        (unsigned)first >= 1440 || interval < 1 || interval > 15 || n < 1 ||
+        n > SHORE_METER_CAPACITY)
+        return 0;
+    shore_meter_config_t cfg = {(shore_quantity_t)kind, shore_get(ui).shape, (shore_theme_t)theme,
+                                (uint16_t)first, (uint8_t)interval};
+    shore_meter_t *next = shore_meter_create(lv_screen_active(), &cfg);
+    if (!next)
+        return 0;
+    if (!shore_meter_load(next, first, samples, n)) {
+        lv_obj_delete(shore_meter_object(next));
+        return 0;
+    }
+    if (meter)
+        lv_obj_delete(shore_meter_object(meter));
+    else {
+        coast = shore_get(ui);
+        shore_config_t pause = coast;
+        pause.playing = false;
+        shore_set(ui, pause);
+        lv_obj_set_hidden(shore_object(ui), true);
+    }
+    meter = next;
+    return 1;
+}
+EXPORT(meter_close) void meter_close(void)
+{
+    if (!wizard && !down)
+        leave_meter();
+}
+EXPORT(meter_push) int meter_push(int value)
+{
+    return !wizard && shore_meter_push(meter, value);
+}
+EXPORT(meter_pick) int meter_pick(int index)
+{
+    return !wizard && shore_meter_select(meter, index);
+}
+EXPORT(meter_style) void meter_style(int theme)
+{
+    shore_meter_theme(meter, (shore_theme_t)theme);
+}
+EXPORT(meter_info) int meter_info(int field)
+{
+    shore_reading_t r;
+    if (!shore_meter_read(meter, &r))
+        return -1;
+    switch (field) {
+    case 0:
+        return r.count;
+    case 1:
+        return r.index;
+    case 2:
+        return r.minute;
+    case 3:
+        return r.value;
+    case 4:
+        return r.minimum;
+    case 5:
+        return r.mean;
+    case 6:
+        return r.maximum;
+    case 7:
+        return r.latest;
+    default:
+        return -1;
+    }
+}
 EXPORT(boot) uint16_t *boot(int w, int h, int round)
 {
     if (w < 128 || h < 128 || w > MAX_SIDE || h > MAX_SIDE || w * h > MAX_PIXELS)
@@ -112,6 +200,8 @@ EXPORT(boot) uint16_t *boot(int w, int h, int round)
         lv_indev_set_mode(mouse, LV_INDEV_MODE_EVENT);
     } else {
         remove_wizard();
+        shore_meter_cancel_touch(meter);
+        leave_meter();
         shore_cancel_touch(ui);
         down = false;
         lv_indev_read(mouse);
@@ -266,6 +356,7 @@ EXPORT(cancel) void cancel(void)
     if (wizard)
         shore_calibration_cancel(wizard);
     rejected = false;
+    shore_meter_cancel_touch(meter);
     shore_cancel_touch(ui);
     down = false;
     lv_indev_reset(mouse, NULL);

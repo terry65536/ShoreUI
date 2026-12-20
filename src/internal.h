@@ -32,6 +32,9 @@ lv_obj_t *shore_base(lv_obj_t *parent);
 paint_t shore_paint(lv_event_t *e);
 const lv_font_t *shore_sfont(int size);
 int shore_twidth(int size, const char *s);
+int shore_font_width(const lv_font_t *font, const char *text);
+void shore_font_label(paint_t p, int x, int y, const lv_font_t *font, int align, uint32_t color,
+                      const char *text);
 void shore_label(paint_t p, int x, int y, int size, int align, uint32_t color, const char *s);
 void shore_box(paint_t p, int x, int y, int w, int h, int r, uint32_t rgb, int opa);
 void shore_stroke(paint_t p, int x, int y, int xx, int yy, int width, uint32_t rgb, int opa);
