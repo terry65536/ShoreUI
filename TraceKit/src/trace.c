@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "shore_trace.h"
+#include "line_crc.h"
 #include <stdio.h>
 
 bool shore_trace_init(shore_trace_t *t, unsigned w, unsigned h, bool round, unsigned dead,
@@ -68,17 +69,6 @@ bool shore_trace_release(shore_trace_t *t, uint32_t now, bool cancelled)
     return true;
 }
 
-static uint32_t update(uint32_t crc, const char *line)
-{
-    for (;;) {
-        crc ^= *line ? (uint8_t)*line : '\n';
-        for (int bit = 0; bit < 8; bit++)
-            crc = (crc >> 1) ^ ((crc & 1) ? UINT32_C(0xedb88320) : 0);
-        if (!*line++)
-            return crc;
-    }
-}
-
 static bool emit(const shore_trace_t *t, shore_trace_line_t sink, void *ctx, unsigned index,
                  bool hold, bool check)
 {
@@ -92,7 +82,7 @@ static bool emit(const shore_trace_t *t, shore_trace_line_t sink, void *ctx, uns
     for (unsigned i = 0;; i++) {
         if (n < 0 || (size_t)n >= sizeof line || !sink(ctx, line))
             return false;
-        crc = update(crc, line);
+        crc = shore_line_crc(crc, line);
         if (i == t->count)
             break;
         const shore_trace_point_t *p = &t->points[i];
@@ -108,7 +98,7 @@ static bool emit(const shore_trace_t *t, shore_trace_line_t sink, void *ctx, uns
                  check ? "check" : "fit", (unsigned long)~crc);
     if (n <= 0 || (size_t)n + 10 > sizeof line)
         return false;
-    crc = update(UINT32_MAX, line);
+    crc = shore_line_crc(UINT32_MAX, line);
     return snprintf(line + n, sizeof line - n, ",%08lX", (unsigned long)~crc) == 9 &&
            sink(ctx, line);
 }

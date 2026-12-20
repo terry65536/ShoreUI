@@ -11,13 +11,16 @@ def inline(value):
 def b64(data):
     return base64.b64encode(data).decode('ascii')
 def assemble(wasm):
-    css='\n'.join(read(sim/s) for s in ('filter.css','trace.css','press.css','tune.css','guide.css'))
-    code='\n'.join(read(sim/s) for s in ('filter.js','protocol.js','trial.js','score.js','press.js','tune.js','guide.js','trace.js'))
+    css='\n'.join(read(sim/s) for s in ('filter.css','trace.css','press.css','tune.css','guide.css','sweep.css'))
+    code='\n'.join(read(sim/s) for s in ('filter.js','protocol.js','trial.js','score.js','press.js','tune.js',
+                                       'guide.js','sweep-model.js','sweep.js','trace.js'))
     licenses='\n\n'.join(read(p) for p in sorted((root/'licenses').glob('*.txt'))+[root/'LICENSE'])
     page=read(sim/'filter.html')
     fields={'@@TUNE_VIEW@@':read(sim/'tune.html'),'@@PRESS_VIEW@@':read(sim/'press.html'),
             '@@GUIDE_VIEW@@':read(sim/'guide.html'),
+            '@@SWEEP_VIEW@@':read(sim/'sweep.html'),
             '@@STYLE@@':css,'@@SCRIPT@@':code,'@@PIXELS@@':read(sim/'pixels.js'),
+            '@@SWEEP_DEMO@@':inline(read(root/'examples/data/sweep.log')),
             '@@MARKS@@':inline(read(root/'examples/data/calibration.json')),
             '@@SIZES@@':inline(json.loads(read(sim/'sizes.json'))),
             '__FILTER_INIT__':inline(dict(screen=[240,240,1],theme=0)),

@@ -209,12 +209,19 @@ typedef shore_ui_t app_view_t;
 _Static_assert(SHORE_PRESS_MS >= 150 && SHORE_PRESS_MS <= 1500,
                "TraceKit long press threshold must be 150..1500 ms");
 #endif
-#if defined(CONFIG_SHORE_TRACE_ONCE) || defined(CONFIG_SHORE_GUIDE)
+#if defined(CONFIG_SHORE_TRACE_ONCE) || defined(CONFIG_SHORE_GUIDE) || defined(CONFIG_SHORE_SWEEP)
 #include "shore_trace.h"
 #include "esp_timer.h"
 #include "freertos/semphr.h"
 #include <stdio.h>
-#ifdef CONFIG_SHORE_GUIDE
+#ifdef CONFIG_SHORE_SWEEP
+#if SHORE_LCD_TEST || defined(CONFIG_SHORE_TRACE_ONCE) || defined(CONFIG_SHORE_GUIDE)
+#error "Coverage test requires the normal coast view with other recorders off"
+#endif
+#include "shore_sweep_view.h"
+static shore_sweep_t sweep;
+static lv_obj_t *sweep_layer;
+#elif defined(CONFIG_SHORE_GUIDE)
 #if SHORE_LCD_TEST || defined(CONFIG_SHORE_TRACE_ONCE)
 #error "Guided sampling requires the normal coast view and single-trace mode off"
 #endif
@@ -244,6 +251,10 @@ static shore_touch_filter_t touch_filter;
 #endif
 static void cancel_view(lv_indev_t *dev)
 {
+#ifdef CONFIG_SHORE_SWEEP
+    if (shore_sweep_abort(&sweep))
+        shore_sweep_refresh(sweep_layer, &sweep);
+#endif
 #ifdef CONFIG_SHORE_GUIDE
     unsigned contact = guide.contact;
     shore_guide_abort(&guide);
@@ -334,6 +345,13 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
         return;
     }
     if (!(data[0] & 15)) {
+#ifdef CONFIG_SHORE_SWEEP
+        if (sweep.contact && shore_sweep_release(&sweep, trace_ms())) {
+            shore_sweep_refresh(sweep_layer, &sweep);
+            if (sweep.phase == SHORE_SWEEP_DONE)
+                xSemaphoreGive(trace_ready);
+        }
+#endif
 #ifdef CONFIG_SHORE_GUIDE
         if (guide.contact) {
             bool notify = shore_guide_release(&guide, trace_ms());
@@ -404,7 +422,11 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
         return;
     }
 #endif
-#ifdef CONFIG_SHORE_GUIDE
+#ifdef CONFIG_SHORE_SWEEP
+    if (shore_sweep_press(&sweep, trace_ms(), x, y))
+        shore_sweep_refresh(sweep_layer, &sweep);
+    return;
+#elif defined(CONFIG_SHORE_GUIDE)
     unsigned contact = guide.contact;
     shore_guide_press(&guide, trace_ms(), x, y);
     if (contact != guide.contact)
@@ -450,7 +472,12 @@ static void add_touch(lv_display_t *display, app_view_t *ui)
 #endif
     ESP_ERROR_CHECK(shore_touch_filter_init(&touch_filter, &cfg_filter) ? ESP_OK : ESP_ERR_INVALID_ARG);
 #endif
-#if defined(CONFIG_SHORE_TRACE_ONCE) || defined(CONFIG_SHORE_GUIDE)
+#ifdef CONFIG_SHORE_SWEEP
+    sweep_layer = shore_sweep_mount(ui, &sweep);
+    ESP_ERROR_CHECK(sweep_layer ? ESP_OK : ESP_ERR_INVALID_ARG);
+    trace_ready = xSemaphoreCreateBinary();
+    ESP_ERROR_CHECK(trace_ready ? ESP_OK : ESP_ERR_NO_MEM);
+#elif defined(CONFIG_SHORE_TRACE_ONCE) || defined(CONFIG_SHORE_GUIDE)
     unsigned dead = 0, jump = 0;
 #ifdef CONFIG_SHORE_TOUCH_FILTER
     dead = cfg_filter.dead_px;
@@ -697,6 +724,13 @@ void app_main(void)
     if (trace_ready && xSemaphoreTake(trace_ready, portMAX_DELAY) == pdTRUE) {
         if (!shore_trace_write(&trace, trace_print, NULL))
             ESP_LOGW(TAG, "Trace output incomplete");
+        vSemaphoreDelete(trace_ready);
+    }
+#elif defined(CONFIG_SHORE_TOUCH) && defined(CONFIG_SHORE_SWEEP)
+    if (trace_ready && xSemaphoreTake(trace_ready, portMAX_DELAY) == pdTRUE) {
+        char line[SHORE_SWEEP_LINE];
+        if (!shore_sweep_report(&sweep, line) || !trace_print(NULL, line) || fflush(stdout))
+            ESP_LOGW(TAG, "Coverage report incomplete");
         vSemaphoreDelete(trace_ready);
     }
 #elif defined(CONFIG_SHORE_TOUCH) && defined(CONFIG_SHORE_GUIDE)

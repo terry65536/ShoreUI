@@ -29,6 +29,7 @@ const tuneView=(()=>{
     function start(module){
         model=pressTrial(module);
         guideView.start(module);
+        sweepView.start(module);
         by('batch').replaceChildren();
         setData('demo','合成样例',restoreLabels(sampleFile,readLog));
         by('batch').onchange=()=>{

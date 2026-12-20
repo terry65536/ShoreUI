@@ -1,8 +1,16 @@
-# ShoreUI TraceKit 1.3
+# ShoreUI TraceKit 1.4
 
 **ESP32-S3 触摸采样台**可以用一批有意图标注的手势比较 55 个长按阈值，找出误触或漏触的记录，再用两个 LVGL 实例复核。附带固件示例，单个 HTML 文件可复制到电脑或手机上离线使用。
 
 [打开采样台](TraceKit.html) · [ESP32-S3 接入](examples/esp32s3/README.md) · [手机预览](docs/tune-mobile.png) · [文件格式与测试](docs/FORMAT.md)
+
+## 全屏触控巡检
+
+![圆屏覆盖率与未触达区域定位](docs/sweep.png)
+
+在「批量标定」点「触屏巡检」，选择屏幕并轻点开始。沿边缘和内部滑动，松手确认。可单独查看最外圈覆盖数、定位未触达区域、导出 SC1 报告和逐区 CSV。也可打开已有 ST1 轨迹或板端生成的 SC1 报告。点「圆屏样例」可以直接体验。
+
+[使用与 C 接口](docs/SWEEP.md) · [手机预览](docs/sweep-mobile.png) · [矩形屏预览](docs/sweep-grid.png) · [合成报告](examples/data/sweep.log)
 
 ## 引导采样
 

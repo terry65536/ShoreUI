@@ -7,7 +7,7 @@ from fontTools import subset
 from fontTools.varLib.instancer import instantiateVariableFont
 
 out=Path(__file__).resolve().parents[1]/'src/fonts'
-labels='点击开始轻长按停止已完成写入中重试失败0123456789/ '
+labels='点击开始轻长按停止已完成写入中重试失败心触屏巡检0123456789/ '
 font=TTFont('notosanssc.ttf')
 assert not set(map(ord,labels))-font.getBestCmap().keys()
 s=subset.Subsetter()

@@ -58,6 +58,13 @@ for(const cal of [0,1])for(const filter of [0,1]){
     assert.equal(driver.board_test(),0,'guided pointer_read assertion line for '+opts.join(','));
 }
 console.log('Guided read callback: 4 combinations, bus errors, multitouch, delayed writer and stop passed.');
+for(const cal of [0,1])for(const filter of [0,1]){
+    const opts=['SWEEP',cal&&'CALIBRATE',filter&&'TOUCH_FILTER'].filter(Boolean);
+    const driver=compile(['src/sweep.c','src/touch.c','src/touch_filter.c','tests/filter_driver.c'],
+        opts.map(v=>'-DCONFIG_SHORE_'+v+'=1'));
+    assert.equal(driver.board_test(),0,'sweep pointer_read assertion line for '+opts.join(','));
+}
+console.log('Coverage read callback: 4 combinations, discarded contacts, no interpolation, completion signalled once.');
 write('sdkconfig.h','#define CONFIG_SHORE_DISPLAY_PROFILE 1\n');
 write('shore_display_local.h',read('examples/profiles/test-240x135.h')
     .replace('LCD_W 135','LCD_W 240').replace('LCD_X 40','LCD_X 0')

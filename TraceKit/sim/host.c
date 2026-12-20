@@ -13,6 +13,7 @@
 #include "shore_desk.h"
 #include "shore_feed.h"
 #include "shore_guide_view.h"
+#include "shore_sweep_view.h"
 #include <string.h>
 #define EXPORT(name) __attribute__((export_name(#name)))
 #define MAX_SIDE 1024
@@ -1331,6 +1332,59 @@ EXPORT(guide_info) int guide_info(int field)
                     shore_guide_long(g->completed), g->retry, shore_guide_pressed(g),
                     g->trace.count, sizeof guided};
     return field >= 0 && (unsigned)field < sizeof fields/sizeof fields[0] ? fields[field] : -1;
+}
+/* Dedicated instance for the touch coverage test. */
+static shore_sweep_t sweep;
+static lv_obj_t *sweep_layer;
+EXPORT(sweep_boot) uint16_t *sweep_boot(int w, int h, int round)
+{
+    uint16_t *ptr = boot(w, h, round);
+    sweep_layer = ptr ? shore_sweep_mount(ui, &sweep) : NULL;
+    if (!sweep_layer)
+        return NULL;
+    lv_refr_now(display);
+    return ptr;
+}
+EXPORT(sweep_feed) int sweep_feed(unsigned t, int x, int y, int kind)
+{
+    if (!sweep_layer)
+        return 0;
+    bool dirty = false;
+    switch (kind) {
+    case 0: dirty = shore_sweep_release(&sweep, t); break;
+    case 1: dirty = shore_sweep_press(&sweep, t, x, y); break;
+    case 2:
+        dirty = shore_sweep_abort(&sweep);
+        shore_sweep_release(&sweep, t);
+        break;
+    case 3: dirty = shore_sweep_stop(&sweep); break;
+    }
+    if (dirty)
+        shore_sweep_refresh(sweep_layer, &sweep);
+    return dirty;
+}
+EXPORT(sweep_info) int sweep_info(int field)
+{
+    int fields[] = {sweep.phase, sweep.count, sweep.total, sweep.rim_count, sweep.rim_total,
+                    sweep.cols, sweep.rows, sweep.rings, sweep.last, sizeof sweep};
+    return field >= 0 && (unsigned)field < sizeof fields / sizeof fields[0] ? fields[field] : -1;
+}
+EXPORT(sweep_cell) int sweep_cell(unsigned id, int field)
+{
+    int x, y;
+    if (!shore_sweep_center(&sweep, id, &x, &y))
+        return -1;
+    int fields[] = {x, y, shore_sweep_rim(&sweep, id), shore_sweep_status(&sweep, id)};
+    return field >= 0 && field < 4 ? fields[field] : -1;
+}
+EXPORT(sweep_zone) int sweep_zone(int x, int y)
+{
+    return shore_sweep_zone(&sweep, x, y);
+}
+EXPORT(sweep_report) const char *sweep_report(void)
+{
+    static char line[SHORE_SWEEP_LINE];
+    return shore_sweep_report(&sweep, line) ? line : NULL;
 }
 EXPORT(get) int get(int i)
 {

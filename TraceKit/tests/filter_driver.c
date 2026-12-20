@@ -52,7 +52,16 @@ static shore_guide_t guide;
 static int guide_layer = 1, redraws;
 static void lv_obj_invalidate(int layer) { redraws += layer; }
 #endif
-#if defined(CONFIG_SHORE_TRACE_ONCE) || defined(CONFIG_SHORE_GUIDE)
+#ifdef CONFIG_SHORE_SWEEP
+#include "shore_sweep.h"
+static shore_sweep_t sweep;
+static int sweep_layer = 1, sweep_draws;
+static void shore_sweep_refresh(int layer, const shore_sweep_t *s)
+{
+    if (s == &sweep) sweep_draws += layer;
+}
+#endif
+#if defined(CONFIG_SHORE_TRACE_ONCE) || defined(CONFIG_SHORE_GUIDE) || defined(CONFIG_SHORE_SWEEP)
 static int signals, trace_ready = 1;
 static void xSemaphoreGive(int handle) { signals += handle; }
 static uint32_t clock_ms;
@@ -67,7 +76,7 @@ static lv_indev_data_t read_packet(int n, unsigned x, unsigned y)
     packet[2] = x;
     packet[3] = y >> 8;
     packet[4] = y;
-#if defined(CONFIG_SHORE_TRACE_ONCE) || defined(CONFIG_SHORE_GUIDE)
+#if defined(CONFIG_SHORE_TRACE_ONCE) || defined(CONFIG_SHORE_GUIDE) || defined(CONFIG_SHORE_SWEEP)
     clock_ms += 13;
 #endif
     lv_indev_data_t out = {0};
@@ -79,6 +88,9 @@ static lv_indev_data_t read_packet(int n, unsigned x, unsigned y)
 __attribute__((export_name("board_test"))) int board_test(void)
 {
     shore_filter_config_t cfg = SHORE_FILTER_PROJECT;
+#ifdef CONFIG_SHORE_SWEEP
+    TEST(shore_sweep_init(&sweep, WIDTH, HEIGHT, false));
+#endif
 #ifdef CONFIG_SHORE_GUIDE
 #ifdef CONFIG_SHORE_TOUCH_FILTER
     unsigned dead = cfg.dead_px, threshold = cfg.jump_px;
@@ -118,6 +130,34 @@ __attribute__((export_name("board_test"))) int board_test(void)
     const unsigned scale = 2;
 #else
     const unsigned scale = 1;
+#endif
+#ifdef CONFIG_SHORE_SWEEP
+    TEST(!signals && sweep.phase == SHORE_SWEEP_IDLE);
+    TEST(!read_packet(1, 80 * scale, 80 * scale).state);
+    read_packet(0, 0, 0);
+    TEST(sweep.phase == SHORE_SWEEP_ACTIVE && !sweep.count && sweep_draws >= 2);
+    for (int error = 0; error < 3; ++error) {
+        TEST(!read_packet(1, 80 * scale, 80 * scale).state);
+        io_error = error == 0;
+        read_packet(error == 1 ? 2 : 1, error == 2 ? 3800 : 80 * scale, 80 * scale);
+        io_error = 0;
+        read_packet(1, 220 * scale, 220 * scale);
+        read_packet(0, 0, 0);
+        TEST(!signals && !sweep.count && !sweep.contact);
+    }
+    read_packet(1, 10 * scale, 10 * scale);
+    read_packet(1, 225 * scale, 225 * scale);
+    TEST(!sweep.count && shore_sweep_status(&sweep, 0) == 2);
+    read_packet(0, 0, 0);
+    TEST(sweep.count == 2 && sweep.rim_count == 2 && !signals);
+    read_packet(1, 120 * scale, 120 * scale);
+    clock_ms += 1200;
+    read_packet(0, 0, 0);
+    TEST(sweep.phase == SHORE_SWEEP_DONE && sweep.count == 2 && signals == 1);
+    read_packet(1, 180 * scale, 20 * scale);
+    read_packet(0, 0, 0);
+    TEST(sweep.count == 2 && signals == 1);
+    return 0;
 #endif
 #ifdef CONFIG_SHORE_GUIDE
     TEST(!signals && guide.phase == SHORE_GUIDE_IDLE);

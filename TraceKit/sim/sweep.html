@@ -1,0 +1,35 @@
+<dialog id="sweepDialog" aria-labelledby="swTitle">
+ <div class="row swHead">
+  <div class="swName"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+   <circle cx="14" cy="14" r="12"/><circle cx="14" cy="14" r="7" opacity=".65"/><circle cx="14" cy="14" r="2" fill="currentColor"/><path d="M14 14L23 5"/>
+  </svg><h2 id="swTitle">触屏巡检</h2><span id="swSource"></span></div>
+  <button id="swClose" aria-label="关闭巡检"><svg viewBox="0 0 18 18"><path d="M4 4l10 10M4 14L14 4"/></svg></button>
+ </div>
+ <div class="swGrid">
+  <section>
+   <div class="row swOptions"><select id="swSize" aria-label="巡检屏幕"></select>
+    <button id="swDemo">圆屏样例</button><button id="swLoad">打开报告</button>
+    <input id="swFile" type="file" accept=".log,.txt,text/plain" hidden>
+   </div>
+   <div class="swStage">
+    <div id="swFrame"><canvas id="swCanvas" aria-label="巡检触屏，轻点开始，拖动或点击各区域"></canvas><span id="swPin" hidden></span></div>
+   </div>
+   <div class="swKey"><span>未触达</span><span id="swMoving">滑动中</span><span>已确认</span></div>
+  </section>
+  <section class="swDetails">
+   <div class="row swStatus"><strong id="swHeading"></strong><span id="swGridInfo"></span></div>
+   <div class="swPercent"><b id="swPercent"></b><span>区域覆盖率</span></div>
+   <div class="swMeter"><i id="swBar"></i></div>
+   <div class="swCounts"><div>全屏已测<b id="swAll"></b></div><div>边缘已测<b id="swEdge"></b></div><div>未触达<b id="swMiss"></b></div></div>
+   <div id="swHelp"><p id="swHint" role="status"></p>
+    <div class="row swPosition"><span id="swWhere"></span><button id="swLocate">定位下一处</button></div>
+   </div>
+   <div class="row swButtons">
+    <button id="swStop">结束巡检</button><button id="swNew" hidden>新一轮</button>
+    <button class="primary" id="swExport">保存报告</button><button id="swCSV">导出 CSV</button>
+   </div>
+  </section>
+ </div>
+ <p id="swError" role="alert" hidden></p>
+ <div class="swNote">可打开单份 SC1 报告或同尺寸 ST1 轨迹。只统计实际采样位置，未触达区域需要复测。模拟触摸无法判断实物屏幕是否故障。</div>
+</dialog>

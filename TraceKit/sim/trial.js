@@ -3,7 +3,7 @@
 'use strict';
 function pressHeader(ms){
     if(!Number.isInteger(ms)||ms<150||ms>1500)throw Error('长按阈值超出范围');
-    return '// SPDX-License-Identifier: MIT\n// ShoreUI TraceKit 1.3 · LVGL pointer only\n#pragma once\n#define SHORE_PRESS_MS '+ms+'\n';
+    return '// SPDX-License-Identifier: MIT\n// ShoreUI TraceKit 1.4 · LVGL pointer only\n#pragma once\n#define SHORE_PRESS_MS '+ms+'\n';
 }
 function pressTrial(module){
     const api=new WebAssembly.Instance(module,{}).exports;

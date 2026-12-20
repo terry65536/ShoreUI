@@ -44,6 +44,14 @@ config SHORE_GUIDE
         Use the coast display, with panel test disabled. After optional
         calibration, touch Start to record up to 12 labeled samples to
         the console. Tap Stop to finish early. Only for a test device.
+config SHORE_SWEEP
+    bool "Touch coverage test with an SC1 summary"
+    depends on !SHORE_GUIDE && !SHORE_TRACE_ONCE && !SHORE_METER_DEMO && !SHORE_LIGHT_DEMO && !SHORE_DESK_DEMO && !SHORE_RULER_DEMO && !SHORE_PICKER_DEMO && !SHORE_COUNTDOWN_DEMO
+    default n
+    help
+        Dedicated coast test mode. Disable panel test. Tap once to start.
+        Slide across the display. To end early hold the centre for 1.2 s
+        and release. The console reports covered zones, not raw points.
 config SHORE_PRESS_LOCAL
     bool "Use main/shore_press_local.h from the TraceKit timing comparison"
     default n
