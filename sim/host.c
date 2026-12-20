@@ -5,6 +5,7 @@
 #include "shore_light.h"
 #include "shore_testcard.h"
 #include "shore_desk.h"
+#include "shore_feed.h"
 #include <string.h>
 #define EXPORT(name) __attribute__((export_name(#name)))
 #define MAX_SIDE 1024
@@ -21,6 +22,7 @@ static bool calibrated, rejected;
 static uint16_t frame[MAX_PIXELS], buffer[MAX_SIDE * 24];
 static shore_ui_t *ui;
 static shore_desk_t *desk;
+static shore_feed_t feed;
 static unsigned page_events;
 static shore_meter_t *meter;
 static shore_light_t *light;
@@ -333,6 +335,7 @@ EXPORT(boot) uint16_t *boot(int w, int h, int round)
         if (desk) {
             lv_obj_delete(shore_desk_object(desk));
             desk = NULL;
+            shore_feed_init(&feed, NULL);
         } else
             lv_obj_delete(shore_object(ui));
         lv_display_set_resolution(display, w, h);
@@ -572,6 +575,7 @@ int desk_open(int kind, int theme, int first, int interval, int count, int index
     shore_sim_restore(shore_desk_coast(next), shore_sim_clock(ui, 0), shore_sim_clock(ui, 1), 0, 0);
     lv_obj_delete(shore_object(ui));
     desk = next;
+    shore_feed_init(&feed, desk);
     ui = shore_desk_coast(desk);
     shore_set_partial(ui, !whole_scene);
     page_events = 0;
@@ -603,6 +607,35 @@ int desk_add(int kind, int theme, int first, int interval, int count, int index,
 EXPORT(desk_sensor) int desk_sensor(int kind)
 {
     return !down && shore_desk_open_sensor(desk, (shore_quantity_t)kind);
+}
+EXPORT(feed_apply) int feed_apply(int kind, uint32_t slot, int value)
+{
+    return shore_feed_apply(&feed, (shore_sample_t){(shore_quantity_t)kind, slot, value});
+}
+EXPORT(feed_last) uint32_t feed_last(int kind)
+{
+    return shore_feed_last(&feed, (shore_quantity_t)kind);
+}
+EXPORT(feed_info) int feed_info(int kind, int field)
+{
+    shore_meter_t *m = shore_desk_sensor(desk, (shore_quantity_t)kind);
+    shore_reading_t r;
+    if (!shore_meter_read(m, &r))
+        return -1;
+    switch (field) {
+    case 0:
+        return r.count;
+    case 1:
+        return r.index;
+    case 2:
+        return r.minute;
+    case 3:
+        return r.value;
+    case 4:
+        return r.valid_count;
+    default:
+        return field >= 5 && field < 5 + r.count ? shore_meter_sample(m, field - 5) : INT32_MIN;
+    }
 }
 EXPORT(desk_push) int desk_push(int kind, int value)
 {

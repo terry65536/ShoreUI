@@ -83,6 +83,14 @@ config SHORE_DESK_SENSORS
     help
         Three independent synthetic histories. With a local desktop header
         the exported selection determines which sensors are available.
+config SHORE_FEED_DEMO
+    bool "Demonstrate queued samples on each return to the overview"
+    depends on SHORE_DESK_SENSORS
+    default n
+    help
+        Send a finite set of packets through a FreeRTOS queue. Return from
+        a sensor detail page to apply the next three packets on the LVGL
+        thread. The example uses no external sensors or additional tasks.
 config SHORE_LIGHT_DEMO
     bool "Show the touch light controller"
     depends on !SHORE_DESK_DEMO

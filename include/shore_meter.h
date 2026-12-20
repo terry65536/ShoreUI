@@ -10,7 +10,7 @@ extern "C" {
  * (0..1000), voltage in hundredths of V (0..9999). */
 #define SHORE_METER_CAPACITY 96
 /* A missing slot is distinct from a valid zero or a negative temperature.
- * This sentinel is only accepted by shore_meter_load_slots(). */
+ * Use with shore_meter_load_slots() or shore_feed_apply(). */
 #define SHORE_METER_MISSING INT16_MIN
 typedef enum { SHORE_TEMPERATURE, SHORE_HUMIDITY, SHORE_VOLTAGE } shore_quantity_t;
 typedef struct shore_meter shore_meter_t;

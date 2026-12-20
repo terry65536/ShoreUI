@@ -40,7 +40,7 @@ function deskCode(scene){
  if(extra.length)extra.push('    shore_desk_show(desk, SHORE_DESK_SENSORS);');
  return [
  '// SPDX-License-Identifier: MIT',
- '// ShoreUI 0.14.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
+ '// ShoreUI 0.15.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
  '#pragma once',
  '#include "shore_desk.h"',
  '',

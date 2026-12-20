@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "internal.h"
 #include "shore_meter.h"
+#include "shore_feed.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -74,6 +75,47 @@ static void append_slot(shore_meter_t *m, int16_t value)
     m->history[(m->head + m->count - 1) % SHORE_METER_CAPACITY] = value;
     if (follow)
         m->index = m->count - 1;
+}
+// Only the history owner mutates the ring. Never compare wall-clock minutes
+// to decide if a late reading belongs to this day or a previous one.
+int shore_meter_ingest(shore_meter_t *m, uint32_t last, uint32_t slot, int32_t value)
+{
+    if (!m || !slot || (value != SHORE_METER_MISSING && !allowed(m, value)))
+        return SHORE_FEED_INVALID;
+    if (slot <= last) {
+        uint32_t age = last - slot;
+        if (age >= m->count)
+            return SHORE_FEED_EXPIRED;
+        unsigned i = (m->head + m->count - 1 - age) % SHORE_METER_CAPACITY;
+        if (m->history[i] == value)
+            return SHORE_FEED_DUPLICATE;
+        if (m->history[i] != SHORE_METER_MISSING)
+            return SHORE_FEED_CONFLICT;
+        m->history[i] = (int16_t)value;
+        lv_obj_invalidate(m->obj);
+        return SHORE_FEED_FILLED;
+    }
+    uint32_t steps = slot - last;
+    if (steps >= SHORE_METER_CAPACITY) {
+        // The entire previous window has expired. Rebuild in bounded time,
+        // even for a discontinuity of billions of slots.
+        bool follow = !m->count || (m->index + 1 == m->count && !(m->detail && m->dragging));
+        shore_meter_cancel_touch(m);
+        unsigned skip = (steps - SHORE_METER_CAPACITY) % 1440 + m->count;
+        m->cfg.first_minute = minute(m, skip);
+        m->count = SHORE_METER_CAPACITY;
+        m->head = 0;
+        m->index = follow ? m->count - 1 : 0;
+        for (unsigned i = 0; i < SHORE_METER_CAPACITY - 1; i++)
+            m->history[i] = SHORE_METER_MISSING;
+        m->history[SHORE_METER_CAPACITY - 1] = (int16_t)value;
+    } else {
+        for (unsigned i = 1; i < steps; ++i)
+            append_slot(m, SHORE_METER_MISSING);
+        append_slot(m, (int16_t)value);
+    }
+    lv_obj_invalidate(m->obj);
+    return SHORE_FEED_APPENDED;
 }
 bool shore_meter_push(shore_meter_t *m, int value)
 {

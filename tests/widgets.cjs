@@ -7,7 +7,7 @@ const args=fs.readFileSync(path.join(cwd,'cc.rsp'),'utf8');
 assert(args.includes('"shore.wasm"'),'Run sim/build.py first');
 const test=path.join(__dirname,'widgets.c').replaceAll('\\','/');
 fs.writeFileSync(path.join(cwd,'widgets.rsp'),
-    args.replace('"shore.wasm"','"widgets.wasm"')+'\n"'+test+'"\n');
+    args.replace('"shore.wasm"','"widgets.wasm"')+'\n"'+test+'"\n"-I'+path.dirname(test).replaceAll('\\','/')+'/rtos"\n');
 execFileSync('zig',['cc','@widgets.rsp'],{cwd,stdio:'inherit'});
 const e=require('./frame.cjs').load(path.join(cwd,'widgets.wasm'));
 const addr=e.boot(320,240,0);
@@ -17,6 +17,8 @@ function pixels(first,last){
     e.redraw();
     return new Uint16Array(e.memory.buffer,addr,320*240).slice(first*320,last*320);
 }
+check(e.check_feed_queue());
+console.log('FreeRTOS adapter passed with a host FIFO: budget, overflow, gap repair and teardown.');
 check(e.check_touch_core());
 console.log('16-bit sensor range, fit tolerance, clipping and unchanged outputs on failure passed.');
 check(e.mount_widgets());

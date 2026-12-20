@@ -28,6 +28,47 @@ typedef shore_testcard_t app_view_t;
 #elif defined(CONFIG_SHORE_DESK_DEMO)
 #include "shore_desk.h"
 typedef shore_desk_t app_view_t;
+#ifdef CONFIG_SHORE_FEED_DEMO
+#include "shore_feed_freertos.h"
+static shore_feed_queue_t pending;
+static shore_feed_t feed;
+static void apply_on_return(lv_event_t *e)
+{
+    shore_desk_t *desk = lv_event_get_user_data(e);
+    if (shore_desk_page(desk) != SHORE_DESK_SENSORS || !pending.handle)
+        return;
+    shore_feed_result_t result[3];
+    unsigned n = shore_feed_drain(&pending, &feed, 3, result);
+    for (unsigned i = 0; i < n; i++)
+        ESP_LOGI(TAG, "Sample result %d", (int)result[i]);
+    if (!uxQueueMessagesWaiting(pending.handle)) {
+        // In this finite demo the single producer finished before unlock.
+        shore_feed_queue_destroy(&pending);
+        ESP_LOGI(TAG, "All sample groups delivered");
+    }
+}
+static void prepare_samples(shore_desk_t *desk)
+{
+    static const shore_sample_t packets[] = {{SHORE_TEMPERATURE, 1, 246},
+                                             {SHORE_HUMIDITY, 1, 578},
+                                             {SHORE_VOLTAGE, 1, 331},
+                                             {SHORE_TEMPERATURE, 3, 254},
+                                             {SHORE_HUMIDITY, 2, SHORE_METER_MISSING},
+                                             {SHORE_VOLTAGE, 2, 330},
+                                             {SHORE_TEMPERATURE, 2, 250},
+                                             {SHORE_HUMIDITY, 2, 565},
+                                             {SHORE_VOLTAGE, 2, 330},
+                                             {SHORE_TEMPERATURE, 4, 257},
+                                             {SHORE_HUMIDITY, 3, 572},
+                                             {SHORE_VOLTAGE, 3, 329}};
+    const unsigned count = sizeof packets / sizeof packets[0];
+    shore_feed_init(&feed, desk);
+    ESP_ERROR_CHECK(shore_feed_queue_create(&pending, count) ? ESP_OK : ESP_ERR_NO_MEM);
+    for (unsigned i = 0; i < count; i++)
+        ESP_ERROR_CHECK(shore_feed_post(&pending, packets[i]) ? ESP_OK : ESP_FAIL);
+    lv_obj_add_event_cb(shore_desk_object(desk), apply_on_return, LV_EVENT_VALUE_CHANGED, desk);
+}
+#endif
 #ifdef CONFIG_SHORE_DESK_LOCAL
 #include "shore_desk_local.h"
 #else
@@ -82,7 +123,8 @@ static void show_output(shore_light_t *lamp)
     shore_light_mix_t mix;
     if (shore_light_read(lamp, &v) && shore_light_mix(v, 1023, &mix))
         ESP_LOGI(TAG, "Light demo %s %u%% %u K  warm %u  cool %u", v.on ? "on" : "off",
-                 (unsigned)v.brightness, (unsigned)v.kelvin, (unsigned)mix.warm, (unsigned)mix.cool);
+                 (unsigned)v.brightness, (unsigned)v.kelvin, (unsigned)mix.warm,
+                 (unsigned)mix.cool);
 }
 static void light_changed(lv_event_t *e)
 {
@@ -287,8 +329,8 @@ static void add_touch(lv_display_t *display, app_view_t *ui)
 
 void app_main(void)
 {
-    ESP_LOGI(TAG, "ST7789 %dx%d, rotation %d, gap (%d,%d), %d DMA rows, %d buffer bytes",
-             WIDTH, HEIGHT, SHORE_LCD_ROT, SHORE_LCD_X, SHORE_LCD_Y, ROWS, WIDTH * ROWS * 4);
+    ESP_LOGI(TAG, "ST7789 %dx%d, rotation %d, gap (%d,%d), %d DMA rows, %d buffer bytes", WIDTH,
+             HEIGHT, SHORE_LCD_ROT, SHORE_LCD_X, SHORE_LCD_Y, ROWS, WIDTH * ROWS * 4);
     const spi_bus_config_t bus = {.sclk_io_num = CONFIG_SHORE_SCLK,
                                   .mosi_io_num = CONFIG_SHORE_MOSI,
                                   .miso_io_num = -1,
@@ -347,6 +389,9 @@ void app_main(void)
     ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
 #ifdef CONFIG_SHORE_WHOLE_SCENE
     shore_set_partial(shore_desk_coast(ui), false);
+#endif
+#ifdef CONFIG_SHORE_FEED_DEMO
+    prepare_samples(ui);
 #endif
 #elif defined(CONFIG_SHORE_LIGHT_DEMO)
     shore_light_config_t lamp = SHORE_LIGHT_DEFAULT;

@@ -46,6 +46,19 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.15.0 采样队列与回放验证
+
+```sh
+node tests/feed.cjs
+python tests/feed.py
+node tests/widgets.cjs build
+```
+
+- 第一条从离线模拟器提取 WebAssembly，用独立时间窗口对照 33 个预设上的 10,428 条样本，覆盖跨日、环形缓冲、回看、缺测、补录、冲突、过期、最大序号和局部刷新。
+- 第二条需要 Python Playwright 和 Chromium。使用离线的独立页面和嵌入预览，验证逐条和分组操作、错误文件、数据隔离及窄屏布局。可追加模拟器 HTML 的路径和空目录以保存截图。
+- 第三条使用上文生成的 Zig 构建目录。测试专用的 `tests/rtos` 模拟一个容量为二的先进先出队列，检查零等待、预算、队满、补录和释放。该目录不参与正常的模拟器或固件编译。
+- 本版使用 ESP-IDF 5.5 本地缓存依赖交叉编译 40 种示例配置，链接 7 份 ESP32-S3 ELF，包含实际 FreeRTOS 队列接口。没有烧录或验证硬件调度、传感器和触控。操作方式见[采样接入](FEED.md)。
+
 ## 0.14.0 多项传感器验证
 
 第一条命令只需要 Node.js。第二条需要 Python Playwright 和配套的 Chromium。第三条和第四条使用上面重建的 Zig 构建目录。

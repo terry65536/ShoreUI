@@ -1,0 +1,66 @@
+/* SPDX-License-Identifier: MIT */
+[hidden]{display:none!important}
+#workbench{display:contents}
+#feedToggle{padding:6px 10px;color:var(--a);font-size:12px;border-color:#86e5cf50}
+#feedToggle[aria-expanded=true]{background:#86e5cf12}
+body.replaying #workbench{display:grid;grid-template-columns:minmax(0,1fr) clamp(336px,30vw,400px);padding:18px clamp(16px,4vw,74px);gap:3vw;flex:1}
+body.replaying main{display:flex;min-width:0;gap:16px;padding:0;align-self:stretch}
+body.replaying #stage{min-height:200px;max-height:75vh}
+body.replaying #tabs{display:flex}
+#replay{align-self:center;min-width:0;background:linear-gradient(148deg,#173848e0,#0a1e2e);border-radius:22px;border:1px solid #a2d6ed30;box-shadow:0 18px 55px #010a141f;overflow:hidden;padding:clamp(16px,1.55vw,24px);font-variant-numeric:tabular-nums}
+.feedTop,.feedButtons,.feedTools{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.feedTop div{min-width:0}
+#feedSource{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--a);letter-spacing:.8px}
+#feedTitle{margin:2px 0 0;font-weight:600;font-size:21px;letter-spacing:1px}
+#feedCount{font-size:14px;white-space:nowrap;font-weight:600;color:#ccf2ed}
+#feedBar{appearance:none;display:block;border:0;height:4px;border-radius:8px;background:#b3dae228;width:100%;overflow:hidden;margin:13px 0}
+#feedBar::-webkit-progress-bar{background:transparent}
+#feedBar::-webkit-progress-value{background:var(--a)}
+#feedBar::-moz-progress-bar{background:var(--a)}
+#feedNote,#feedError,#feedHelp{font-size:12px;line-height:1.7;color:#b3ceda;overflow-wrap:anywhere;margin:10px 0}
+#feedRows{display:grid;gap:3px;margin:14px 0 19px}
+.packet{display:grid;width:100%;min-width:0;grid-template-columns:3.1em minmax(0,1fr) auto 3.1em;gap:6px;border-color:transparent;border-radius:9px;font-size:13px;padding:0 7px;min-height:46px;text-align:left;color:#e3eff5}
+.packet span:first-child{color:#95b1bf;font-size:12px}
+.packet span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+.packet span:nth-child(2):before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 6px 2px 0;background:#55e3c9}
+.packet[data-kind="1"] span:nth-child(2):before{background:#75cee9}
+.packet[data-kind="2"] span:nth-child(2):before{background:#ffad6f}
+.packet span:nth-child(3){text-align:right;font-weight:600}
+.packet span:last-child{font-size:12px;color:var(--a);text-align:right}
+.packet[data-state=pending],.packet[data-state=pending] span:last-child,.packet[data-state=skip] span:last-child{color:#96b0bf}
+.packet[data-state=next]{background:#82e8cc13;border-color:#82e8cc42}
+.packet:is([data-state=blocked],[data-state=gap]) span:last-child,#feedError{color:#ffb881}
+.feedButtons button{flex:1;font-weight:600;min-height:44px}
+#feedStep{color:#0d2a35;background:var(--a)}
+#feedStep:hover{background:#a7f3de}
+.feedTools{margin-top:10px;gap:4px}
+.feedTools button{padding:11px 3px;border:0;font-size:13px;color:#c3dce3}
+#feedOpen{color:var(--a)}
+#feedHelp{border-top:1px solid var(--hair);padding-top:13px;margin:4px 0 0;color:#9eb9c7}
+#feedHelp summary{cursor:pointer}
+#feedHelp pre{background:#05162280;border-radius:8px;padding:10px}
+@media(max-width:880px),(max-height:570px){
+ body.replaying #workbench{display:flex;flex-direction:column;align-items:center;gap:16px;padding:10px 12px}
+ body.replaying main{gap:10px;min-height:0;flex:none}
+ body.replaying #stage{height:clamp(215px,38svh,410px);flex:none}
+ body.replaying #hint{display:none}
+ #replay:not([hidden]){display:flex;flex-direction:column;width:min(100%,480px);padding:15px}
+ .feedTop,#feedBar,#feedNote{order:-2}
+ .feedButtons{order:-1}
+ #feedBar{margin:8px 0 0}
+ #feedTitle{font-size:18px}
+ #feedRows{margin:8px 0 14px}
+ .packet{min-height:40px}
+ body.replaying #tabs{gap:3px;padding:4px}
+}
+@media(max-width:420px),(max-height:620px){
+ body.desk .badge{font-size:11px;letter-spacing:0;gap:7px}
+ body.desk #spec{padding-left:7px}
+ #feedToggle{font-size:11px;padding:6px}
+}
+@media(max-width:360px){
+ .packet{font-size:12px;padding:0 3px;gap:4px}
+ .packet span:first-child{font-size:11px}
+ .feedButtons button{font-size:13px;padding-inline:5px}
+ #feedNote{font-size:11px}
+}

@@ -5,6 +5,7 @@
 #include "shore_meter.h"
 #include "shore_light.h"
 #include "shore_desk.h"
+#include "shore_feed_freertos.h"
 #include "shore_testcard.h"
 #include <stddef.h>
 
@@ -14,6 +15,55 @@
         if (!(condition))                                                                          \
             return __LINE__;                                                                       \
     } while (0)
+
+EXPORT(check_feed_queue) int check_feed_queue(void)
+{
+    shore_desk_t *d = shore_desk_create(lv_screen_active(), NULL);
+    CHECK(d);
+    shore_meter_t *m = shore_desk_meter(d);
+    shore_feed_t f;
+    shore_feed_init(&f, d);
+    shore_feed_queue_t q = {0};
+    shore_feed_result_t rc[2] = {SHORE_FEED_INVALID, SHORE_FEED_EXPIRED};
+    shore_sample_t p = {SHORE_TEMPERATURE, 1, 246};
+    CHECK(!shore_feed_post(&q, p));
+    CHECK(!shore_feed_queue_create(NULL, 1) && !shore_feed_queue_create(&q, 0));
+    CHECK(!shore_feed_queue_create(&q, 65536) && !shore_feed_queue_create(&q, 3));
+    CHECK(shore_feed_queue_create(&q, 2) && !shore_feed_queue_create(&q, 1));
+    CHECK(shore_feed_post(&q, p));
+    p.slot = 2;
+    p.value = 250;
+    CHECK(shore_feed_post(&q, p));
+    p.slot = 3;
+    CHECK(!shore_feed_post(&q, p));
+    CHECK(shore_feed_drain(&q, &f, 0, rc) == 0 && shore_feed_drain(&q, NULL, 1, rc) == 0);
+    CHECK(shore_feed_drain(&q, &f, 1, rc) == 1);
+    CHECK(rc[0] == SHORE_FEED_APPENDED && rc[1] == SHORE_FEED_EXPIRED);
+    shore_reading_t r;
+    CHECK(shore_meter_read(m, &r) && r.value == 246 && r.minute == 0 && r.count == 1);
+    p.slot = 4;
+    CHECK(shore_feed_post(&q, p) && shore_feed_drain(&q, &f, 2, rc) == 2);
+    CHECK(rc[0] == SHORE_FEED_APPENDED && rc[1] == SHORE_FEED_APPENDED);
+    CHECK(shore_meter_read(m, &r) && r.count == 4 && r.minute == 15 && r.valid_count == 3);
+    CHECK(shore_meter_select(m, 2) && shore_meter_read(m, &r) && r.value == SHORE_METER_MISSING);
+    p.slot = 3;
+    CHECK(shore_feed_post(&q, p));
+    p.slot = 5;
+    p.value = 10000;
+    CHECK(shore_feed_post(&q, p) && shore_feed_drain(&q, &f, 2, rc) == 2);
+    CHECK(rc[0] == SHORE_FEED_FILLED && rc[1] == SHORE_FEED_INVALID);
+    CHECK(shore_feed_last(&f, SHORE_TEMPERATURE) == 4 && shore_meter_read(m, &r));
+    CHECK(r.index == 2 && r.value == 250 && r.valid_count == 4);
+    CHECK(shore_feed_drain(&q, &f, 1, NULL) == 0);
+    CHECK(shore_feed_post(&q, p) && shore_feed_drain(&q, &f, 1, NULL) == 1);
+    shore_feed_queue_destroy(&q);
+    CHECK(!q.handle && !shore_feed_post(&q, p) && shore_feed_drain(&q, &f, 1, rc) == 0);
+    CHECK(shore_feed_queue_create(&q, 1));
+    shore_feed_queue_destroy(&q);
+    shore_feed_queue_destroy(&q);
+    lv_obj_delete(shore_desk_object(d));
+    return 0;
+}
 
 // Test immutable output on failure, full 16-bit inputs, and bounds that
 // exceed the web host's pixel budget without allocating a display buffer.
