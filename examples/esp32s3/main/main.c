@@ -13,6 +13,10 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "shore_ui.h"
+#ifdef CONFIG_SHORE_CALIBRATE
+#include "shore_calibration.h"
+#include "shore_panel.h"
+#endif
 
 #ifdef CONFIG_SHORE_PORTRAIT
 enum { WIDTH = 240, HEIGHT = 320, LANDSCAPE = 0 };
@@ -24,6 +28,30 @@ static const char *TAG = "ShoreUI";
 
 #ifdef CONFIG_SHORE_TOUCH
 static i2c_master_dev_handle_t ft;
+#ifdef CONFIG_SHORE_CALIBRATE
+static shore_calibration_t *wizard;
+static shore_touch_map_t map;
+static shore_config_t before;
+static void read_calibration(lv_indev_t *dev, bool down, shore_xy_t raw)
+{
+    if (shore_calibration_feed(wizard, down, raw) != SHORE_CAL_DONE)
+        return;
+    shore_touch_profile_t p;
+    if (!shore_calibration_result(wizard, &map, &p))
+        return;
+    lv_obj_delete(shore_calibration_object(wizard));
+    wizard = NULL;
+    shore_set(lv_indev_get_user_data(dev), before);
+    ESP_LOGI(TAG, "Calibrated %ux%u, check error %u px (RAM only)", (unsigned)p.width,
+             (unsigned)p.height, (unsigned)map.error_px);
+    ESP_LOGI(
+        TAG,
+        "#define SHORE_PANEL_PROFILE {%u, %u, false, {{%u,%u},{%u,%u},{%u,%u},{%u,%u},{%u,%u}}}",
+        (unsigned)p.width, (unsigned)p.height, (unsigned)p.raw[0].x, (unsigned)p.raw[0].y,
+        (unsigned)p.raw[1].x, (unsigned)p.raw[1].y, (unsigned)p.raw[2].x, (unsigned)p.raw[2].y,
+        (unsigned)p.raw[3].x, (unsigned)p.raw[3].y, (unsigned)p.raw[4].x, (unsigned)p.raw[4].y);
+}
+#endif
 static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
 {
     // Ignore the rest of a contact after a bus fault or an invalid sample.
@@ -33,18 +61,40 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
     uint8_t reg = 2, data[5];
     out->state = LV_INDEV_STATE_RELEASED;
     out->point = last;
-    if (i2c_master_transmit_receive(ft, &reg, 1, data, 5, 10) != ESP_OK) {
+    if (i2c_master_transmit_receive(ft, &reg, 1, data, 5, 10) != ESP_OK || (data[0] & 15) > 1) {
+#ifdef CONFIG_SHORE_CALIBRATE
+        if (wizard)
+            shore_calibration_cancel(wizard);
+#endif
         shore_cancel_touch(lv_indev_get_user_data(dev));
         reject = true;
         return;
     }
     if (!(data[0] & 15)) {
+#ifdef CONFIG_SHORE_CALIBRATE
+        if (wizard && !reject)
+            read_calibration(dev, false, (shore_xy_t){0});
+#endif
         reject = false;
         return;
     }
     if (reject)
         return;
     int x = ((data[1] & 15) << 8) | data[2], y = ((data[3] & 15) << 8) | data[4];
+#ifdef CONFIG_SHORE_CALIBRATE
+    shore_xy_t raw = {(uint16_t)x, (uint16_t)y}, mapped;
+    if (wizard) {
+        read_calibration(dev, true, raw);
+        return;
+    }
+    if (!shore_touch_map(&map, raw, &mapped)) {
+        shore_cancel_touch(lv_indev_get_user_data(dev));
+        reject = true;
+        return;
+    }
+    x = mapped.x;
+    y = mapped.y;
+#else
 #ifdef CONFIG_SHORE_SWAP
     int temp = x;
     x = y;
@@ -61,6 +111,7 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
         reject = true;
         return;
     }
+#endif
     last = (lv_point_t){x, y};
     out->point = last;
     out->state = LV_INDEV_STATE_PRESSED;
@@ -85,6 +136,27 @@ static void add_touch(lv_display_t *display, shore_ui_t *ui)
     ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &chip, &ft));
     lv_indev_t *pointer = lv_indev_create();
     ESP_ERROR_CHECK(pointer ? ESP_OK : ESP_ERR_NO_MEM);
+#ifdef CONFIG_SHORE_CALIBRATE
+    bool reuse = false;
+#ifdef SHORE_PANEL_PROFILE
+    const shore_touch_profile_t preset = SHORE_PANEL_PROFILE;
+    reuse = preset.width == WIDTH && preset.height == HEIGHT && !preset.round &&
+            shore_touch_fit(&preset, &map) == SHORE_FIT_OK;
+    if (reuse)
+        ESP_LOGI(TAG, "Reusing validated touch profile");
+    else
+        ESP_LOGW(TAG, "Profile does not fit this display, opening calibration");
+#endif
+    if (!reuse) {
+        wizard =
+            shore_calibration_create(lv_display_get_screen_active(display), WIDTH, HEIGHT, false);
+        ESP_ERROR_CHECK(wizard ? ESP_OK : ESP_ERR_NO_MEM);
+        before = shore_get(ui);
+        shore_config_t paused = before;
+        paused.playing = false;
+        shore_set(ui, paused);
+    }
+#endif
     lv_indev_set_user_data(pointer, ui);
     lv_indev_set_type(pointer, LV_INDEV_TYPE_POINTER);
     lv_indev_set_display(pointer, display);

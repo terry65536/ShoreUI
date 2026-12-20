@@ -158,6 +158,20 @@ aside{padding-top:22px}
     .brand{gap:5px;font-size:18px}
     .brand svg{width:30px;height:30px}
 }
+#calibrate{color:#076b63;background:#f7fffb;border:1px solid #a7ccc5;font-weight:600}
+#calibrate[aria-pressed=true]{background:#10394a;color:#e4fff5}
+#calStep{display:none;align-self:center;text-align:center;padding:7px 16px 10px;margin:0 12px 12px;font-weight:600;font-size:14px;color:#104858}
+#calStep small{display:block;color:#426676;font-weight:400;margin-top:4px}
+.calibrating #calStep{display:block}
+.calibrating #mode{display:none}
+.calibrating aside{opacity:.59}
+.calibrating #lcd{cursor:crosshair}
+@media(max-width:540px){
+ .stagehead .status,.stagehead .status+span,.stagehead #focus span{display:none}
+ .stagehead{padding:10px}
+ .stagehead #calibrate span{display:inline}
+ #calStep{font-size:13px;padding:4px;margin:4px 5px}
+}
 </style>
 </head>
 <body>
@@ -179,8 +193,9 @@ aside{padding-top:22px}
 </header>
 <main>
 <section>
-<div class="line stagehead"><div class="line"><div class="status"><i></i>LVGL 9.6</div><span> / </span><span class="mono" id="dimensions"></span></div><button id="focus" title="切换专注模式"><svg><use href="#i-expand"/></svg><span>放大预览</span></button></div>
+<div class="line stagehead"><div class="line"><div class="status"><i></i>LVGL 9.6</div><span> / </span><span class="mono" id="dimensions"></span></div><div class="line"><button id="calibrate" title="体验五点触摸校准" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg><span>触摸校准</span></button><button id="focus" aria-label="切换放大预览" title="切换专注模式"><svg><use href="#i-expand"/></svg><span>放大预览</span></button></div></div>
 <div id="stage"><div id="fit"><div id="device"><canvas id="lcd" tabindex="0" aria-label="潮间模拟器。空格播放暂停，左右箭头调整时间"></canvas></div></div><p hidden id="error"></p></div>
+<div id="calStep" role="status" aria-live="polite"><span id="calTitle"></span><small id="calDetail"></small></div>
 <div id="mode" role="group" aria-label="选择视图"><button><svg viewBox="0 0 24 24"><path d="M2 8c4-6 6 6 11 0s6 6 9 0M2 16c4-6 6 6 11 0s6 6 9 0"/></svg>潮汐仪表</button><button><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>全景时钟</button></div>
 <div class="foot"><div class="line"><svg><use href="#i-touch"/></svg><span id="touchHint">轻触海面暂停，长按切换视图</span></div><span id="memory"></span></div>
 </section>
@@ -213,7 +228,7 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4m12-8 4 4-4 4"/></svg>左右滑动海面跳到相邻潮次</p>
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 </div>
-<div class="meta">虚构潮汐 · 仅供演示<button id="about">v0.3.0 · 许可</button></div>
+<div class="meta">虚构潮汐 · 仅供演示<button id="about">v0.4.0 · 许可</button></div>
 </aside>
 </main>
 <dialog id="seekDialog" aria-labelledby="seekTitle"><form id="seekForm">
@@ -260,11 +275,32 @@ function image565(data,addr){
    out[j++]=(r<<3)|(r>>2);out[j++]=(g<<2)|(g>>4);out[j++]=(b<<3)|(b>>2);out[j++]=255;
  }
 }
+function calibrationPanel(){
+ const stage=e.cal_info(0),step=e.cal_info(1),busy=stage>0&&stage<4; 
+ $('lcd').setAttribute('aria-label',busy?'触摸校准，依次点按高亮目标，按 Escape 取消':'潮间模拟器。空格播放暂停，左右箭头调整时间');
+ const button=$('calibrate');
+ button.setAttribute('aria-pressed',stage!==0);
+ button.querySelector('span').textContent=busy?'退出校准':stage===4?'还原触摸':'触摸校准';
+ button.title=busy?'取消并恢复原有播放状态':stage===4?'取消模拟偏差和校正映射':'体验五点触摸校准';
+ document.body.classList.toggle('calibrating',busy);
+ document.querySelector('aside').inert=busy;
+ $('code').disabled=busy;
+ if(busy){
+   const errors=['','参数不匹配','触点重复或接近一条直线','四个角的偏差太大','第五点未通过独立验证'];
+   $('calTitle').textContent=stage===1?(step<4?'请点亮圈  ·  '+(step+1)+' / 5':'点第五个亮圈，验证位置'):
+      stage===2?'轻触屏幕重新开始':'校准完成  ·  轻触屏幕继续';
+   $('calDetail').textContent=stage===1?'正在模拟触摸轴交换、镜像和偏移，不会改动设备设置':
+      stage===2?errors[e.cal_info(5)]:'验证点误差 '+e.cal_info(4)+' px，试试拖动潮汐曲线';
+   $('touchHint').textContent='按下后松手，每次只点一个目标';
+ }else if(stage===4){
+   $('touchHint').textContent='校准已生效  ·  验证点误差 '+e.cal_info(4)+' px  ·  切换尺寸后重置';
+ }
+}
 function render(dt=0){
  const n=dt ? e.tick(dt) : e.redraw();
  if(seq===n)return;
  seq=n;image565(img,ptr);ctx.putImageData(img,0,0);
- const state=[0,1,2,3,5,6,7,8,10].map(i=>e.get(i)),[minute,speed,bay,playing,theme,panorama,still,bytes,visible]=state;
+ const state=[0,1,2,3,5,6,7,8,10].map(i=>e.get(i)).concat(e.cal_info(0),e.cal_info(1)), [minute,speed,bay,playing,theme,panorama,still,bytes,visible]=state;
  if(String(state)===previous)return;
  previous=String(state);
  if(bay!==lastBay)thumbnails(bay);
@@ -276,6 +312,7 @@ function render(dt=0){
    b.setAttribute('aria-pressed',i===theme);b.disabled=!!panorama;
    b.title=panorama?'切回潮汐仪表后可选配色':'切换仪表配色';
  });
+ calibrationPanel();
  $('clock').textContent=two(Math.floor(minute/60))+':'+two(minute%60);
  $('play').querySelector('use').setAttribute('href',playing?'#i-pause':'#i-play');
  $('play').title=playing?'暂停':'播放';
@@ -364,6 +401,12 @@ function init(){
  $('play').onclick=()=>action(0);$('prev').onclick=()=>action(2);$('next').onclick=()=>action(3);
  $('reset').onclick=()=>{e.style(0,0,0);choose(0);set(1062,60,0,1)};
  $('focus').onclick=focusMode;
+ $('calibrate').onclick=()=>{
+    cancelPointer();
+    if(e.cal_info(0))e.cal_clear();
+    else if(!e.cal_begin()){$('touchHint').textContent='无法创建校准界面';return}
+    render();resize();canvas.focus({preventScroll:true})
+ };
  canvas.onpointerdown=ev=>{
     if(active!==null || ev.button!==0)return;
     ev.preventDefault();canvas.focus({preventScroll:true});active=ev.pointerId;canvas.setPointerCapture(active);pointer(ev,1)
@@ -378,6 +421,10 @@ function init(){
  };
  document.addEventListener('keydown',ev=>{
     if(document.querySelector('dialog[open]'))return;
+    if(e.cal_info(0)>0&&e.cal_info(0)<4){
+       if(ev.key==='Escape'){$('calibrate').click();ev.preventDefault()}
+       return
+    }
     if(ev.key==='Escape'&&document.body.classList.contains('focus'))focusMode();
     if(ev.target.closest('button,select,input'))return;
     if(ev.shiftKey&&(ev.key==='ArrowLeft'||ev.key==='ArrowRight')){

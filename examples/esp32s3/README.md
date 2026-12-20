@@ -33,6 +33,10 @@ idf.py build
 
 触摸示例轮询第一触点。出现 I²C 读失败或坐标越界时会取消在途点按，等触点全部抬起后再接收新操作。默认横屏交换坐标并镜像 X 轴。若触摸方向不符，先确认面板旋转，再调 `SHORE_SWAP`、`SHORE_FLIP_X`、`SHORE_FLIP_Y`。模块需要的复位和电源使能由实际板子决定。显示偏移或色序不同的模组需在 `main/main.c` 的面板初始化处修改。
 
+## 五点触摸校准
+
+开启 `SHORE_TOUCH` 和 `SHORE_CALIBRATE` 后，无须手动试验 X/Y 交换和镜像。上电依次点四角和第五个验证点。若校准成功，轻触继续，串口会打印当前面板的 `#define SHORE_PANEL_PROFILE`。需要复用时，将这行宏加入 [shore_panel.h](main/shore_panel.h)，下次构建会使用通过检查的配置。若更换面板或方向，请移除旧宏并重新采样。完整操作及误差阈值见 [触摸校准说明](../../docs/TOUCH.md)。
+
 ## 换板接入
 
 若已有厂家 BSP，沿用其屏幕初始化和指针输入。等 BSP 的 LVGL 任务就绪后，在同一线程或持锁调用 `shore_create`。不要同时运行本例的 `app_main`。

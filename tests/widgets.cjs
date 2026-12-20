@@ -17,6 +17,8 @@ function pixels(first,last){
     e.redraw();
     return new Uint16Array(e.memory.buffer,addr,320*240).slice(first*320,last*320);
 }
+check(e.check_touch_core());
+console.log('16-bit sensor range, fit tolerance, clipping and unchanged outputs on failure passed.');
 check(e.mount_widgets());
 const original=pixels(144,234);
 assert(new Set(original).size>20);

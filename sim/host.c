@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "internal.h"
+#include "shore_calibration.h"
 #include <string.h>
 #define EXPORT(name) __attribute__((export_name(#name)))
 #define MAX_SIDE 1024
@@ -8,7 +9,11 @@ static lv_display_t *display;
 static lv_indev_t *mouse;
 static lv_point_t pt;
 static bool down;
-static int width;
+static int width, height;
+static shore_calibration_t *wizard;
+static shore_config_t saved;
+static shore_touch_map_t mapping;
+static bool calibrated, rejected;
 static uint16_t frame[MAX_PIXELS], buffer[MAX_SIDE * 24];
 static shore_ui_t *ui;
 static unsigned sequence;
@@ -29,6 +34,14 @@ static void read_pointer(lv_indev_t *in, lv_indev_data_t *data)
     data->point = pt;
     data->state = down ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
+static void remove_wizard(void)
+{
+    if (wizard) {
+        lv_obj_delete(shore_calibration_object(wizard));
+        wizard = NULL;
+        shore_set(ui, saved);
+    }
+}
 EXPORT(boot) uint16_t *boot(int w, int h, int round)
 {
     if (w < 128 || h < 128 || w > MAX_SIDE || h > MAX_SIDE || w * h > MAX_PIXELS)
@@ -48,6 +61,7 @@ EXPORT(boot) uint16_t *boot(int w, int h, int round)
         lv_indev_set_read_cb(mouse, read_pointer);
         lv_indev_set_mode(mouse, LV_INDEV_MODE_EVENT);
     } else {
+        remove_wizard();
         shore_cancel_touch(ui);
         down = false;
         lv_indev_read(mouse);
@@ -55,6 +69,8 @@ EXPORT(boot) uint16_t *boot(int w, int h, int round)
         lv_obj_delete(shore_object(ui));
         lv_display_set_resolution(display, w, h);
     }
+    calibrated = rejected = false;
+    height = h;
     width = w;
     c.shape = round ? SHORE_ROUND : SHORE_RECT;
     ui = shore_create(lv_screen_active(), &c);
@@ -83,15 +99,118 @@ EXPORT(tick) unsigned tick(unsigned ms)
     lv_timer_handler();
     return sequence;
 }
-EXPORT(touch) void touch(int x, int y, int pressed)
+static void send_pointer(int x, int y, int pressed)
 {
     pt.x = x;
     pt.y = y;
     down = pressed;
     lv_indev_read(mouse);
 }
+void cancel(void);
+EXPORT(cal_begin) int cal_begin(void)
+{
+    if (!ui || wizard)
+        return 0;
+    cancel();
+    saved = shore_get(ui);
+    wizard =
+        shore_calibration_create(lv_screen_active(), width, height, saved.shape == SHORE_ROUND);
+    if (!wizard)
+        return 0;
+    shore_config_t paused = saved;
+    paused.playing = false;
+    shore_set(ui, paused);
+    calibrated = rejected = false;
+    return 1;
+}
+EXPORT(cal_clear) void cal_clear(void)
+{
+    cancel();
+    remove_wizard();
+    calibrated = rejected = false;
+}
+EXPORT(cal_info) int cal_info(int field)
+{
+    if (field == 0)
+        return wizard ? 1 + shore_calibration_state(wizard) : calibrated ? 4 : 0;
+    if (calibrated && field == 4)
+        return mapping.error_px;
+    if (!wizard)
+        return -1;
+    unsigned step = shore_calibration_step(wizard);
+    if (field == 1)
+        return step;
+    if (field == 5)
+        return shore_calibration_error(wizard);
+    shore_touch_map_t m;
+    if (field == 4 && shore_calibration_result(wizard, &m, NULL))
+        return m.error_px;
+    shore_xy_t target;
+    if (!shore_touch_target(width, height, saved.shape == SHORE_ROUND, step, &target))
+        return -1;
+    return field == 2 ? target.x : field == 3 ? target.y : -1;
+}
+/* Inspect the corrected position without generating another input event. */
+EXPORT(cal_project) int cal_project(int x, int y)
+{
+    if (!calibrated || (unsigned)x > 65535 || (unsigned)y > 65535)
+        return -1;
+    shore_xy_t result;
+    if (!shore_touch_map(&mapping, (shore_xy_t){(uint16_t)x, (uint16_t)y}, &result))
+        return -1;
+    return result.x | (result.y << 16);
+}
+/* The raw entry point permits tests with arbitrary sensor geometry.
+ * The browser uses the same path with a synthetic 12-bit controller. */
+EXPORT(cal_raw) void cal_raw(int x, int y, int pressed)
+{
+    if (rejected) {
+        if (!pressed)
+            rejected = false;
+        return;
+    }
+    if ((unsigned)x > 65535 || (unsigned)y > 65535) {
+        cancel();
+        rejected = pressed;
+        return;
+    }
+    shore_xy_t raw = {(uint16_t)x, (uint16_t)y};
+    if (wizard) {
+        if (shore_calibration_feed(wizard, pressed, raw) == SHORE_CAL_DONE) {
+            calibrated = shore_calibration_result(wizard, &mapping, NULL);
+            remove_wizard();
+        }
+        return;
+    }
+    if (!calibrated)
+        return;
+    shore_xy_t mapped;
+    if (!shore_touch_map(&mapping, raw, &mapped)) {
+        cancel();
+        rejected = pressed;
+        return;
+    }
+    send_pointer(mapped.x, mapped.y, pressed);
+}
+EXPORT(touch) void touch(int x, int y, int pressed)
+{
+    if (!wizard && !calibrated) {
+        send_pointer(x, y, pressed);
+        return;
+    }
+    x = bound(x, 0, width - 1);
+    y = bound(y, 0, height - 1);
+    int rx = 3820 - (3420 * y + (height - 1) / 2) / (height - 1) +
+             (101 * x + (width - 1) / 2) / (width - 1);
+    int ry = 153 + (3660 * x + (width - 1) / 2) / (width - 1) +
+             (118 * y + (height - 1) / 2) / (height - 1);
+    cal_raw(rx, ry, pressed);
+}
 EXPORT(cancel) void cancel(void)
 {
+    if (wizard)
+        shore_calibration_cancel(wizard);
+    rejected = false;
     shore_cancel_touch(ui);
     down = false;
     lv_indev_reset(mouse, NULL);

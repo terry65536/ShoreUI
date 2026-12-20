@@ -33,6 +33,13 @@ config SHORE_SDA
 config SHORE_SCL
     int "Touch SCL"
     default 6
+config SHORE_CALIBRATE
+    bool "Calibrate touch at startup with five taps"
+    default n
+    help
+        Use unmodified panel samples to solve an affine mapping in RAM.
+        Disables manual axis switches. Repeats at boot, no flash writes.
+if !SHORE_CALIBRATE
 config SHORE_SWAP
     bool "Swap touch X/Y"
     default y if !SHORE_PORTRAIT
@@ -42,6 +49,7 @@ config SHORE_FLIP_X
 config SHORE_FLIP_Y
     bool "Mirror touch Y after swap"
     default n
+endif
 endif
 endmenu
 

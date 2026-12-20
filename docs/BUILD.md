@@ -13,12 +13,14 @@
 ```sh
 python sim/build.py examples/esp32s3/managed_components/lvgl__lvgl build
 node tests/smoke.cjs build/ShoreUI.html
+node tests/calibration.cjs build/ShoreUI.html
 node tests/frame.cjs build/shore.wasm 480x320 240x240x1x1320x2x0x2 480x320x0x1062x1x1x0x1
 ```
 
 - 第一个命令把 LVGL、组件和模拟器宿主编译到 `build/shore.wasm`，再把模块与许可嵌入 `build/ShoreUI.html`。更新随库发布的模拟器时，用生成文件替换 `sim/ShoreUI.html`。
 - 第二个命令从 HTML 解出实际的 WASM，检查脚本语法、模块导入、颜色变化、按压和滑动、跨日、三组模型的时间范围以及反复切换尺寸。它不验证浏览器 DOM、显示器硬件或触控电路。
-- 第三个命令在当前目录输出 PNG。参数格式为 `宽x高x是否圆屏x当天分钟数x海湾编号x是否播放x仪表主题x是否全景`。从第三项开始均可省略。布尔值取 0 或 1。海湾 0、1、2 依次是白屿湾、松岬港、月牙岛，主题 0、1、2 依次是深海、浅沙、纯黑。示例的第二张图是 22 时月牙岛的纯黑圆盘，第三张图是松岬港的全景时钟。
+- 第三个命令将预设、校准控制器与指针事件送入 WASM，验证方向、边界、错误重试和校准后的拖动。已有离线模拟器时直接运行 `node tests/calibration.cjs`。
+- 第四个命令在当前目录输出 PNG。参数格式为 `宽x高x是否圆屏x当天分钟数x海湾编号x是否播放x仪表主题x是否全景`。从第三项开始均可省略。布尔值取 0 或 1。海湾 0、1、2 依次是白屿湾、松岬港、月牙岛，主题 0、1、2 依次是深海、浅沙、纯黑。示例的第二张图是 22 时月牙岛的纯黑圆盘，第三张图是松岬港的全景时钟。
 
 `sim/host.c` 把 LVGL 的局部刷新结果汇总成模拟屏幕，浏览器只负责显示像素和转发指针输入。宿主的整幅帧缓存不编入 ESP32-S3 固件。多种界面尺寸共用同一个二进制模块。
 
@@ -36,13 +38,20 @@ node tests/widgets.cjs build
 
 随库附带 `src/fonts`，日常构建无需重新生成。中文采用 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc)，数字采用 [Space Grotesk](https://github.com/google/fonts/tree/main/ofl/spacegrotesk)。字形子集使用 4 bpp，12 至 26 像素含中文和单位，更大字号只包含数字及标点。LVGL 自带的 Montserrat 许可也随包附上。
 
-新增中文文案时，把所需字加入 `tools/fonts.py` 中的 `cn`。在一个临时目录里放入上述两个可变字体，分别命名为 `notosanssc.ttf` 和 `spacegrotesk.ttf`，然后运行以下命令，将最后一行的仓库路径改为实际路径。
+新增中文文案时，把所需字加入 `tools/fonts.py` 中的 `cn`。仅供校准用的 `wizard` 字符集打包在 12、16 和 22 像素三个字号里。在一个临时目录里放入上述两个可变字体，分别命名为 `notosanssc.ttf` 和 `spacegrotesk.ttf`，然后运行以下命令，将最后一行的仓库路径改为实际路径。
 
 ```sh
 python -m pip install fonttools
 npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
+
+## 0.4.0 验证记录
+
+- 33 组预设分别点按 5 个可见目标，经模拟 12 位传感器转换后，检查原有状态恢复和校准后的曲线拖动。另按每种尺寸 8 种输入方向、每组 36 个坐标计算，共验证 264 组配置及 9,504 个映射。圆屏外的测试点预期会被拒绝。
+- 检查了重复点、共线、交叉、点错顺序、错误验证点、长按、触摸取消、失败重试以及中途切换分辨率。单独导出 128 像素圆屏等画面检查可读性。
+- 页面事件通过无窗口脚本模拟，覆盖缩放后的指针坐标、退出和重试。记录的 [校准动图](calibration.webp) 取自同一页的渲染帧。本轮未接管桌面鼠标键盘，未做真机触控测试。
+- 使用 ESP-IDF 5.5 和 ESP32-S3 工具链分别编译了启用向导、手动轴向、竖屏、关闭触摸及复用面板配置五种 `main.c` 编译分支。只有开机校准的横屏配置参与了本轮完整固件构建。
 
 ## 0.3.0 验证记录
 
@@ -84,6 +93,8 @@ python /path/to/ShoreUI/tools/fonts.py
 | 位置 | 内容 |
 | --- | --- |
 | `include/shore_ui.h` | 外部接口和句柄生命周期 |
+| `include/shore_touch.h`、`src/touch.c` | 不依赖 LVGL 的五点校准与坐标映射 |
+| `include/shore_calibration.h`、`src/calibration.c` | LVGL 向导、触点采集与验证 |
 | `src/model.c` | 演示用水位函数和相邻潮次 |
 | `src/coast.c`、`src/scene.c` | 像素场景绘制、纹理尺寸与 LVGL 对象 |
 | `src/timeline.c`、`src/paint.c` | 曲线控件、原生 LVGL 绘制和字体选择 |

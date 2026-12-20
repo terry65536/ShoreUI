@@ -2,7 +2,7 @@
 
 面向 ESP32-S3 的 LVGL 9.6 触屏组件库，使用 C 编写。拖动潮汐曲线，看潮水从白屿湾的灯塔下退去，露出一条沙洲。点海湾名可以去松岬港看风车，也可以去月牙岛看入夜的楼阁。长按海面，整块屏幕就变成一座海岸时钟。
 
-[离线模拟器](sim/ShoreUI.html) · [固件示例](examples/esp32s3/README.md) · [C 接口](include/shore_ui.h) · [版本记录](CHANGELOG.md)
+[离线模拟器](sim/ShoreUI.html) · [五点触摸校准](docs/TOUCH.md) · [固件示例](examples/esp32s3/README.md) · [C 接口](include/shore_ui.h) · [版本记录](CHANGELOG.md)
 
 ![在 480×320 的 LVGL 界面拖动潮线，再长按进入全景时钟](docs/touch.webp)
 
@@ -11,6 +11,14 @@
 **先体验**　打开 `sim/ShoreUI.html`，无需联网、安装工具或连接串口。浏览器运行与固件共用的 C 代码和 LVGL 软件渲染器。选择屏幕和时刻后，点「接入代码」可生成对应的初始化函数。点「保存截图」预览原始分辨率的 PNG，圆屏保留透明边角。若浏览器未响应下载按钮，可右键或长按预览图另存。
 
 **数据说明**　白屿湾、松岬港、月牙岛和潮汐数据均为虚构。一天内有两次高低潮，按 24 小时循环。适用于交互演示，不能用于出海、赶海或通行判断。
+
+## 换屏后的触摸校准
+
+在模拟器里点「触摸校准」，跟着亮圈点四个角，再点第五个验证点。通过后可以直接试拖潮汐曲线。校准期间支持按 Esc 退出。
+
+![第三个校准目标，480×320](docs/touch-targets.png)
+
+ESP32-S3 示例默认保留手动轴向选项。打开 `SHORE_CALIBRATE` 后可以在板上采样，并从串口取得可复用的面板配置。浏览器模拟的是虚拟传感器，真实屏幕需要单独校准。详见 [五点校准、坐标映射与接入](docs/TOUCH.md)。
 
 ## 触摸操作
 
@@ -121,7 +129,7 @@ if (scene) {
 - [ESP32-S3 示例和引脚配置](examples/esp32s3/README.md) 使用 ESP-IDF 5.5、FreeRTOS、esp_lvgl_port 2.9.2、ST7789 和可选 FT6x36。
 - [重建浏览器模拟器与运行测试](docs/BUILD.md) 说明如何生成单文件 HTML、导出 LVGL 帧以及重新生成字体。
 - [开源项目调研与设计选择](docs/REFERENCES.md) 记录项目的选题来源和差异。
-- 在仓库根目录运行 `node tests/smoke.cjs`，可直接验证随库附带的模拟器。重建后还可运行 `node tests/widgets.cjs build` 验证两个独立控件。
+- 在仓库根目录运行 `node tests/smoke.cjs`，可直接验证随库附带的模拟器。运行 `node tests/calibration.cjs` 检查五点校准、触摸方向和异常输入。重建后还可运行 `node tests/widgets.cjs build` 验证两个独立控件。
 
 ### 资源开销
 

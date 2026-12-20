@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Linked into a separate test build. Only public ShoreUI / LVGL APIs are used.
 #include "shore_ui.h"
+#include "shore_touch.h"
 #include <stddef.h>
 
 #define EXPORT(name) __attribute__((export_name(#name)))
@@ -9,6 +10,47 @@
         if (!(condition))                                                                          \
             return __LINE__;                                                                       \
     } while (0)
+
+// Test immutable output on failure, full 16-bit inputs, and bounds that
+// exceed the web host's pixel budget without allocating a display buffer.
+EXPORT(check_touch_core) int check_touch_core(void)
+{
+    shore_touch_profile_t p = {.width = 4096, .height = 128};
+    shore_xy_t pt = {0}, dst = {0};
+    shore_touch_map_t map = {0};
+    CHECK(!shore_touch_target(4097, 128, false, 0, &pt));
+    CHECK(!shore_touch_target(4096, 128, true, 0, &pt));
+    CHECK(!shore_touch_target(128, 128, true, 5, &pt));
+    CHECK(!shore_touch_map(&map, pt, &dst));
+    CHECK(shore_touch_fit(NULL, &map) == SHORE_FIT_INVALID);
+    for (unsigned i = 0; i < 5; i++) {
+        CHECK(shore_touch_target(p.width, p.height, false, i, &pt));
+        p.raw[i] = (shore_xy_t){65535 - pt.y * 500, pt.x * 16};
+    }
+    CHECK(shore_touch_fit(&p, &map) == SHORE_FIT_OK);
+    CHECK(shore_touch_map(&map, (shore_xy_t){65535, 0}, &dst));
+    CHECK(dst.x == 0 && dst.y == 0);
+    CHECK(shore_touch_map(&map, (shore_xy_t){2035, 65535}, &dst));
+    CHECK(dst.x == 4095 && dst.y == 127);
+    p.raw[4] = (shore_xy_t){0, 0};
+    CHECK(shore_touch_fit(&p, &map) == SHORE_FIT_CHECK);
+    CHECK(shore_touch_map(&map, (shore_xy_t){65035, 4000}, &dst));
+    CHECK(dst.x == 250 && dst.y == 1);
+    p = (shore_touch_profile_t){.width = 320, .height = 240};
+    for (unsigned i = 0; i < 5; i++) {
+        CHECK(shore_touch_target(p.width, p.height, false, i, &pt));
+        p.raw[i] = (shore_xy_t){pt.x + 30, pt.y + 10};
+    }
+    p.raw[4].x += 8;
+    CHECK(shore_touch_fit(&p, &map) == SHORE_FIT_OK && map.error_px == 8);
+    p.raw[4].x++;
+    CHECK(shore_touch_fit(&p, &map) == SHORE_FIT_CHECK);
+    CHECK(shore_touch_map(&map, (shore_xy_t){22, 17}, &dst));
+    CHECK(dst.x == 0 && dst.y == 7);
+    CHECK(!shore_touch_map(&map, (shore_xy_t){21, 22}, &dst));
+    CHECK(dst.x == 0 && dst.y == 7);
+    return 0;
+}
 
 static lv_obj_t *panel;
 static shore_timeline_t *timeline;

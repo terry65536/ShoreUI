@@ -5,25 +5,28 @@ from fontTools import subset
 from fontTools.varLib.instancer import instantiateVariableFont
 from pathlib import Path
 from subprocess import run
+import os
 
 here=Path(__file__).resolve().parents[1]/'src'/'fonts'
 cn='白屿湾松岬港月牙岛上下一次潮高低涨落退时速暂停继续沙洲露出淹没浮沉模拟倍静播放'
+wizard='校准依次点按亮圈验证位置轻触继续重新完成偏差过大请再试手指移开'
 digits='0123456789:.'
 latin=digits+'m× '
-for name,chars,weight in [('notosanssc',cn,550),('spacegrotesk',latin,600)]:
+for name,chars,weight in [('notosanssc',cn+wizard,550),('spacegrotesk',latin,600)]:
     font=TTFont(name+'.ttf')
     assert not set(map(ord,chars))-font.getBestCmap().keys()
     sub=subset.Subsetter()
     sub.populate(text=chars)
     sub.subset(font)
     instantiateVariableFont(font,{'wght':weight},inplace=True).save(name+'-sub.ttf')
+converter=os.environ.get('LV_FONT_CONV', 'node_modules/lv_font_conv/lv_font_conv.js')
 for size in (12,14,16,18,22,26,30,34,40,48,56,64,76,92):
     name=f'shore_f{size}'
-    args=['node','node_modules/lv_font_conv/lv_font_conv.js','--format','lvgl','--bpp','4',
+    args=['node',converter,'--format','lvgl','--bpp','4',
           '--no-compress','--no-kerning','--lv-include','lvgl.h','--size',str(size),
           '--font','spacegrotesk-sub.ttf','--symbols',latin if size<=26 else digits]
     if size<=26:
-        args+=['--font','notosanssc-sub.ttf','--symbols',cn]
+        args+=['--font','notosanssc-sub.ttf','--symbols',cn+(wizard if size in (12,16,22) else '')]
     run(args+['-o',name+'.c'],check=True)
     path=Path(name+'.c')
     text=path.read_text(encoding='utf8')
