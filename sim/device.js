@@ -19,6 +19,15 @@ function bootDevice(module,scene,coast=null){
    data.set(m.data.map(v=>v===null?-32768:v));
    if(!api.desk_open(m.kind,m.theme,m.first,m.step,m.data.length,m.selected,+m.detail,
       l.level,l.kelvin,+l.on,l.theme))throw Error('无法创建触屏桌面。');
+   if(s.extra){
+      for(const q of s.extra){
+         new Int16Array(api.memory.buffer,api.meter_data(),q.data.length)
+            .set(q.data.map(v=>v===null?-32768:v));
+         if(!api.desk_add(q.kind,q.theme,q.first,q.step,q.data.length,q.selected,+q.detail))
+            throw Error('无法加入其他传感器记录。');
+      }
+      if(!api.desk_show(4))throw Error('无法打开传感器总览。');
+   }
  }else if(view==='light'){
    if(!api.light_set(s.level,s.kelvin,+s.on,s.theme))throw Error('灯光设置无法载入。');
  }else if(view==='meter'){

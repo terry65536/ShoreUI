@@ -76,6 +76,13 @@ config SHORE_DESK_LOCAL
     help
         Use the selected history and settings exported from the desktop.
         The physical display, touch and calibration still use board settings.
+config SHORE_DESK_SENSORS
+    bool "Start with the temperature, humidity and voltage overview"
+    depends on SHORE_DESK_DEMO && !SHORE_DESK_LOCAL
+    default n
+    help
+        Three independent synthetic histories. With a local desktop header
+        the exported selection determines which sensors are available.
 config SHORE_LIGHT_DEMO
     bool "Show the touch light controller"
     depends on !SHORE_DESK_DEMO

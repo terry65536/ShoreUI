@@ -117,6 +117,8 @@ const decode=data=>Uint8Array.from(atob(data),c=>c.charCodeAt(0));
 const scene=JSON.parse(new TextDecoder().decode(decode('__PLAYER_SEED__')));
 const cv=by('screen'),ctx=cv.getContext('2d',{alpha:false}),frame=by('case');
 const {w,h,round}=scene.screen,light=scene.view==='light',meter=scene.view==='meter',desk=scene.view==='desk';
+const multi=desk&&!!scene.state.extra;
+function showPage(n){cancel();api.desk_show(multi&&n===2?4:n);paint()}
 let mod,device,api,image,seq=-1,finger=null,last=0;
 function fit(){
  const pad=2*parseFloat(getComputedStyle(frame).paddingLeft);
@@ -134,12 +136,13 @@ function paint(ms=0){
  rgb565Pixels(image,new Uint16Array(api.memory.buffer,device.address,w*h));
  ctx.putImageData(image,0,0);
  if(desk){
-   const page=api.desk_info(0);
-   if(by('tabs').dataset.page!==String(page)){
+   const page=api.desk_info(0),kind=api.desk_info(8);
+   if(by('tabs').dataset.page!==String(page)||by('tabs').dataset.kind!==String(kind)){
       by('tabs').dataset.page=page;
-      by('view').textContent=['触屏桌面','海岸时钟',['温度','湿度','电压'][scene.state.meter.kind]+'记录','灯光调节'][page];
-      by('hint').textContent=['轻点海景、读数或亮度，打开对应页面。','拖动潮线或长按海面。','拖动曲线，长按切换精读。','拖动外环调亮度，点电源开关灯。'][page]+(page?' 轻点屏幕底部短横条返回。':'');
-      [...by('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===page));
+      by('tabs').dataset.kind=kind;
+      by('view').textContent=['触屏桌面','海岸时钟',['温度','湿度','电压'][kind]+'记录','灯光调节','传感器总览'][page];
+      by('hint').textContent=['轻点海景、读数或亮度，打开对应页面。','拖动潮线或长按海面。','拖动曲线，长按切换精读。','拖动外环调亮度，点电源开关灯。','点选卡片查看曲线。'][page]+(page?' 轻点底部短横条返回'+(multi&&page===2?'总览':'桌面')+'。':'');
+      [...by('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===(page===4?2:page)));
    }
    return;
  }
@@ -199,7 +202,8 @@ function init(){
     document.body.classList.add('desk');
     if(window.parent!==window)document.body.classList.add('embedded');
     by('note').textContent='潮汐为虚构数据 · 灯光未连接设备';
-    [...by('tabs').children].forEach((b,i)=>b.onclick=()=>{cancel();api.desk_show(i);paint()});
+    if(multi)by('tabs').children[2].textContent='总览';
+    [...by('tabs').children].forEach((b,i)=>b.onclick=()=>showPage(i));
  }
  cv.width=w;cv.height=h;image=ctx.createImageData(w,h);
  cv.setAttribute('aria-label',sceneName(scene)+'触摸屏');
@@ -222,7 +226,8 @@ function init(){
     if(by('info').open)return;
     if(desk){
        const n=({Home:0,'0':0,'1':1,'2':2,'3':3})[ev.key];
-       if(n!==undefined){ev.preventDefault();cancel();api.desk_show(n);paint()}
+       if(n!==undefined){ev.preventDefault();showPage(n)}
+       else if(multi&&['4','5','6'].includes(ev.key)){ev.preventDefault();cancel();api.desk_sensor(Number(ev.key)-4);paint()}
        return;
     }
     if(ev.target.closest('button'))return;

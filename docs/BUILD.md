@@ -46,6 +46,22 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.14.0 多项传感器验证
+
+第一条命令只需要 Node.js。第二条需要 Python Playwright 和配套的 Chromium。第三条和第四条使用上面重建的 Zig 构建目录。
+
+```sh
+node tests/sensors.cjs
+python tests/sensors.py
+node tests/widgets.cjs build
+node tests/desk_export.cjs build examples/profiles/sensors.h examples/demos/sensors.html
+```
+
+- `sensors.cjs` 在 33 种预设和 9 种边界尺寸上对照两种绘制缓冲区。逐项更新后，读取 LVGL 的提交区域并与整屏重绘比较。另测两项组合、重复注册、触摸取消、午夜、缺测、隐藏页面和历史环绕。
+- `sensors.py` 检查从单项切换到三项再切回的导出范围、页面操作、还原与移动端布局。还可在命令末尾传入模拟器 HTML 路径和新的空目录保存样本。
+- `widgets.cjs` 测试两个桌面分别注册两种和三种仪表，在非零位置更新各自的历史。
+- `desk_export.cjs` 对比 C 头文件和 HTML 演示。三项桌面会核对总览、主屏、海岸、灯光和三种仪表。也可将最后两个参数换成配对的 `sensors-round` 或 `sensors-midnight` 文件。只编译来自可信来源的代码。
+
 ## 0.13.0 触屏桌面验证
 
 在仓库根目录运行。第一项只需要 Node.js，HTML 路径可以省略。第二项需要 Python Playwright 和配套的 Chromium。第三、四项需要先运行上面的 Zig 构建命令。

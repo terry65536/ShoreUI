@@ -1,4 +1,4 @@
-version: "0.13.0"
+version: "0.14.0"
 description: "ShoreUI responsive LVGL seascape, timeline and touch-friendly sensor history"
 license: "MIT"
 dependencies:

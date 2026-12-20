@@ -53,6 +53,22 @@ static shore_desk_t *default_desk(lv_obj_t *parent)
         lv_obj_delete(shore_desk_object(desk));
         return NULL;
     }
+#ifdef CONFIG_SHORE_DESK_SENSORS
+    static const int16_t humidity[] = {622, 625, 617, 613, 595, 580, 602, 621,
+                                       659, 662, 661, 647, 646, 638, 622, 631};
+    static const int16_t voltage[] = {396, 387, 383, 375, 369, 367, 366, 358,
+                                      352, 349, 345, 334, 337, 340, 334, 329};
+    cfg.meter.quantity = SHORE_HUMIDITY;
+    shore_meter_t *rh = shore_desk_add_sensor(desk, &cfg.meter);
+    cfg.meter.quantity = SHORE_VOLTAGE;
+    shore_meter_t *v = shore_desk_add_sensor(desk, &cfg.meter);
+    if (!rh || !v || !shore_meter_load(rh, 480, humidity, sizeof humidity / sizeof humidity[0]) ||
+        !shore_meter_load(v, 480, voltage, sizeof voltage / sizeof voltage[0]) ||
+        !shore_desk_show(desk, SHORE_DESK_SENSORS)) {
+        lv_obj_delete(shore_desk_object(desk));
+        return NULL;
+    }
+#endif
     shore_desk_refresh(desk);
     return desk;
 }

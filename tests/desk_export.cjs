@@ -22,7 +22,8 @@ fs.writeFileSync(path.join(cwd,'mount.c'),[
   '    d = shore_desk_from_project(lv_screen_active(), round ? SHORE_ROUND : SHORE_RECT);',
   '    return d != NULL;',
   '}',
-  '__attribute__((export_name("show"))) int show(int page) { return shore_desk_show(d, page); }'
+  '__attribute__((export_name("show"))) int show(int page) { return shore_desk_show(d, page); }',
+  '__attribute__((export_name("pick"))) int pick(int k) { return shore_desk_open_sensor(d, k); }'
 ].join('\n'));
 const args=fs.readFileSync(path.join(build,'cc.rsp'),'utf8');
 fs.writeFileSync(path.join(cwd,'test.rsp'),args+'\n"mount.c"\n');
@@ -46,9 +47,24 @@ for(const [i,presets] of profiles.entries())for(const [w,h] of presets){
     new Int16Array(e.memory.buffer,e.meter_data(),m.data.length).set(m.data.map(v=>v===null?-32768:v));
     assert(e.desk_open(m.kind,m.theme,m.first,m.step,m.data.length,m.selected,+m.detail,
                        l.level,l.kelvin,+l.on,l.theme));
+    const extra=scene.state.extra||[];
+    for(const s of extra){
+        new Int16Array(e.memory.buffer,e.meter_data(),s.data.length).set(s.data.map(v=>v===null?-32768:v));
+        assert(e.desk_add(s.kind,s.theme,s.first,s.step,s.data.length,s.selected,+s.detail));
+    }
+    if(extra.length){
+        assert(e.desk_show(4));
+        assert(native.pixels().equals(demo.pixels()),'overview at startup '+[w,h,round]);
+        checks++;
+    }
     for(const page of [0,1,2,3]){
         assert(native.api.show(page)&&e.desk_show(page));
         assert(native.pixels().equals(demo.pixels()),'export mismatch '+[w,h,round,page]);
+        checks++;
+    }
+    for(const s of extra){
+        assert(native.api.pick(s.kind)&&e.desk_sensor(s.kind));
+        assert(native.pixels().equals(demo.pixels()),'sensor mismatch '+[w,h,round,s.kind]);
         checks++;
     }
 }

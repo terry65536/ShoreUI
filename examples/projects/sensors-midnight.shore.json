@@ -1,0 +1,117 @@
+{
+  "format": "shoreui.project",
+  "version": 1,
+  "name": "月牙岛 · 跨日缺测",
+  "view": "coast",
+  "screen": {
+    "w": 320,
+    "h": 480,
+    "round": false
+  },
+  "custom": [],
+  "comparison": null,
+  "coast": {
+    "minute": 6,
+    "speed": 60,
+    "bay": 2,
+    "playing": false,
+    "theme": 1,
+    "panorama": false,
+    "still": false,
+    "phase": 0,
+    "fraction": 0,
+    "idle": 0,
+    "hidden": false
+  },
+  "light": {
+    "level": 68,
+    "kelvin": 4000,
+    "on": true,
+    "theme": 0
+  },
+  "meter": {
+    "theme": 1,
+    "kind": "voltage",
+    "histories": {
+      "temperature": {
+        "first": 1395,
+        "step": 5,
+        "data": [
+          188,
+          194,
+          202,
+          211,
+          215,
+          209,
+          203,
+          201,
+          197,
+          null,
+          220,
+          223,
+          225,
+          220,
+          222,
+          228,
+          237,
+          243
+        ],
+        "selected": 10,
+        "detail": false
+      },
+      "humidity": {
+        "first": 1395,
+        "step": 5,
+        "data": [
+          622,
+          625,
+          617,
+          613,
+          595,
+          580,
+          602,
+          621,
+          659,
+          null,
+          661,
+          647,
+          646,
+          638,
+          622,
+          631,
+          585,
+          562
+        ],
+        "selected": 10,
+        "detail": false
+      },
+      "voltage": {
+        "first": 1395,
+        "step": 5,
+        "data": [
+          396,
+          387,
+          383,
+          375,
+          369,
+          367,
+          366,
+          358,
+          352,
+          null,
+          345,
+          334,
+          337,
+          340,
+          334,
+          329,
+          330,
+          332
+        ],
+        "selected": 9,
+        "detail": true
+      }
+    }
+  },
+  "panel": null
+}

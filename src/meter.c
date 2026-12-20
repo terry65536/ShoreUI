@@ -309,7 +309,7 @@ static uint32_t accent(const shore_meter_t *m)
     static const uint32_t dark[] = {0x51e6cb, 0x7ebaff, 0xffb966};
     return (m->cfg.theme == SHORE_SAND ? light : dark)[m->cfg.quantity];
 }
-static void icon(paint_t p, int x, int y, int r, uint32_t ink, shore_quantity_t kind)
+void shore_meter_icon(paint_t p, int x, int y, int r, uint32_t ink, int kind)
 {
     int d = smax(1, r / 6);
     shore_disc(p, x, y, r + 2, ink, 32);
@@ -354,7 +354,7 @@ static void heading(const shore_meter_t *m, paint_t p, layout_t l, const shore_r
     int x = (l.round || l.split) ? (col - title_w) / 2 : l.pad;
     bool compact = m->detail && l.round && v->count;
     if (!compact) {
-        icon(p, x + r, cy, r, color, m->cfg.quantity);
+        shore_meter_icon(p, x + r, cy, r, color, m->cfg.quantity);
         shore_font_label(p, x + 2 * r + f / 2 + 3, cy, labels(f), -1, c->text, name);
     }
     if (v->count) {
@@ -372,7 +372,7 @@ static void heading(const shore_meter_t *m, paint_t p, layout_t l, const shore_r
         int y = compact ? cy : l.round ? p.h * 86 / 100 : l.split ? p.h * 82 / 100 : cy;
         shore_box(p, left, y - h / 2, w, h, h, mark, 31);
         if (compact)
-            icon(p, left + t * 2 / 3, y, smax(5, t / 2), color, m->cfg.quantity);
+            shore_meter_icon(p, left + t * 2 / 3, y, smax(5, t / 2), color, m->cfg.quantity);
         else
             shore_disc(p, left + t * 2 / 3, y, smax(2, t / 5), mark, 255);
         if (tagw)

@@ -331,6 +331,48 @@ EXPORT(check_desks) int check_desks(int stage)
     }
     return 0;
 }
+EXPORT(pair_sensors) int pair_sensors(int stage)
+{
+    shore_desk_t *a = desks[0], *b = desks[1];
+    shore_meter_config_t cfg = SHORE_METER_DEFAULT;
+    cfg.quantity = SHORE_HUMIDITY;
+    if (!stage) {
+        CHECK(!shore_desk_sensor(NULL, SHORE_TEMPERATURE));
+        CHECK(!shore_desk_open_sensor(NULL, SHORE_HUMIDITY));
+        CHECK(!shore_desk_add_sensor(a, NULL));
+        CHECK(!shore_desk_show(a, SHORE_DESK_SENSORS));
+        cfg.interval = 0;
+        CHECK(!shore_desk_add_sensor(a, &cfg));
+        cfg.interval = 5;
+        CHECK(shore_desk_add_sensor(a, &cfg) && shore_desk_add_sensor(b, &cfg));
+        CHECK(!shore_desk_add_sensor(b, &cfg));
+        cfg.quantity = SHORE_VOLTAGE;
+        CHECK(shore_desk_add_sensor(b, &cfg));
+        CHECK(!shore_desk_open_sensor(a, SHORE_VOLTAGE));
+        CHECK(shore_desk_show(a, SHORE_DESK_SENSORS));
+        CHECK(shore_desk_show(b, SHORE_DESK_SENSORS));
+        CHECK(shore_desk_sensor(a, SHORE_HUMIDITY) != shore_desk_sensor(b, SHORE_HUMIDITY));
+    } else if (stage == 1) {
+        CHECK(shore_meter_push(shore_desk_sensor(a, SHORE_HUMIDITY), 622));
+        CHECK(shore_meter_push(shore_desk_sensor(b, SHORE_HUMIDITY), 800));
+        shore_desk_refresh_sensor(a, SHORE_HUMIDITY);
+        shore_desk_refresh_sensor(b, SHORE_HUMIDITY);
+        shore_desk_refresh_sensor(a, SHORE_VOLTAGE);
+        CHECK(navigation[0] == 1 && navigation[1] == 1);
+    } else {
+        shore_reading_t r;
+        CHECK(shore_desk_quantity(a) == SHORE_HUMIDITY);
+        CHECK(shore_desk_quantity(b) == SHORE_HUMIDITY);
+        CHECK(shore_meter_read(shore_desk_meter(a), &r) && r.value == 622);
+        CHECK(shore_meter_read(shore_desk_meter(b), &r) && r.value == 800);
+        CHECK(navigation[0] == 2 && navigation[1] == 2);
+        CHECK(shore_desk_open_sensor(b, SHORE_VOLTAGE));
+        CHECK(shore_desk_quantity(b) == SHORE_VOLTAGE);
+        CHECK(!shore_meter_read(shore_desk_meter(b), &r));
+        CHECK(shore_desk_quantity(a) == SHORE_HUMIDITY && navigation[1] == 2);
+    }
+    return 0;
+}
 EXPORT(light_pair) int light_pair(void)
 {
     shore_light_config_t cfg = SHORE_LIGHT_DEFAULT;

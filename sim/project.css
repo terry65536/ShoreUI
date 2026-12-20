@@ -34,7 +34,10 @@
 #deskPreview{padding:0;width:min(1100px,97vw);height:min(920px,97svh);max-width:none;max-height:none;background:#0b202e;color:#ecfafb}
 #deskPreview[open]{display:flex;flex-direction:column}
 .deskHead{padding:12px 18px;border-bottom:1px solid #345066}
-.deskHead strong{font-size:16px}
+#deskModes{display:flex;gap:3px;padding:4px;border-radius:12px;background:#071723;border:1px solid #29485a}
+.deskHead #deskModes button{padding:7px 13px;color:#b4cbd4;background:transparent}
+.deskHead #deskModes button[aria-pressed=true]{background:#214854;color:#96f5dc}
+.deskHead button:focus-visible{outline:2px solid #ffc082;outline-offset:1px}
 .deskHead button{color:#cde9ef;background:#224254;font-size:13px;padding:10px 14px}
 .deskHead #deskHTML{color:#13303d;background:#87e5d1}
 .deskHead #deskClose{background:transparent;padding:9px}
@@ -43,7 +46,9 @@
 @media(max-width:560px){
  .deskHead{padding:7px 10px}
  .deskHead .line{gap:5px;width:100%}
- .deskHead strong{display:none}
+ .deskHead{flex-wrap:wrap;gap:6px}
+ #deskModes{width:100%}
+ #deskModes button{flex:1}
  .deskHead #deskClose{margin-left:auto}
  .deskHead button{padding:9px;font-size:12px}
  #deskStatus{font-size:11px;padding:6px}

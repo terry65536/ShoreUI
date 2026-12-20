@@ -579,6 +579,40 @@ int desk_open(int kind, int theme, int first, int interval, int count, int index
     shore_desk_refresh(desk);
     return 1;
 }
+EXPORT(desk_add)
+int desk_add(int kind, int theme, int first, int interval, int count, int index, int detail)
+{
+    if (!desk || down || (unsigned)kind > 2 || (unsigned)theme > 2 || (unsigned)first >= 1440 ||
+        interval < 1 || interval > 15 || count < 1 || count > SHORE_METER_CAPACITY || index < 0 ||
+        index >= count || (unsigned)detail > 1)
+        return 0;
+    for (int i = 0; i < count; i++) {
+        int v = samples[i];
+        if (v != SHORE_METER_MISSING &&
+            (v < (kind == 0 ? -9999 : 0) || v > (kind == 1 ? 1000 : 9999)))
+            return 0;
+    }
+    shore_meter_config_t cfg = {kind, shore_get(ui).shape, theme, first, interval};
+    shore_meter_t *m = shore_desk_add_sensor(desk, &cfg);
+    if (!m || !shore_meter_load_slots(m, first, samples, count) || !shore_meter_select(m, index))
+        return 0;
+    shore_meter_set_detail(m, detail);
+    shore_desk_refresh_sensor(desk, kind);
+    return 1;
+}
+EXPORT(desk_sensor) int desk_sensor(int kind)
+{
+    return !down && shore_desk_open_sensor(desk, (shore_quantity_t)kind);
+}
+EXPORT(desk_push) int desk_push(int kind, int value)
+{
+    shore_meter_t *m = shore_desk_sensor(desk, (shore_quantity_t)kind);
+    if (!m ||
+        !(value == SHORE_METER_MISSING ? shore_meter_push_gap(m) : shore_meter_push(m, value)))
+        return 0;
+    shore_desk_refresh_sensor(desk, (shore_quantity_t)kind);
+    return 1;
+}
 EXPORT(desk_show) int desk_show(int page)
 {
     return !down && shore_desk_show(desk, (shore_page_t)page);
@@ -608,6 +642,12 @@ EXPORT(desk_info) int desk_info(int i)
         return v.on;
     case 7:
         return (int)page_events;
+    case 8:
+        return (int)shore_desk_quantity(desk);
+    case 9:
+        return r.minute;
+    case 10:
+        return r.count;
     default:
         return -1;
     }

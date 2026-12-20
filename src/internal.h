@@ -52,6 +52,7 @@ void shore_scene_round(shore_scene_t *s, bool round);
 void shore_coast_embed(shore_ui_t *s, bool tile, bool asleep);
 struct shore_meter;
 int shore_meter_sample(const struct shore_meter *m, unsigned i);
+void shore_meter_icon(paint_t p, int x, int y, int r, uint32_t ink, int kind);
 
 #ifdef SHORE_SIM_SNAPSHOT
 /* Browser-only session state. No additional fields on the device. */

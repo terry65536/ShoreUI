@@ -1,20 +1,46 @@
 // SPDX-License-Identifier: MIT
-// Desktop exports deliberately include just the active quantity.
+// Include other histories only after an explicit choice in the preview.
 // Keep the title and all other user text out of C source.
-function deskScene(p){
+function deskScene(p,all=false){
  const meter=sceneFor({...p,view:'meter'}).state;
- return {view:'desk',name:p.name,screen:p.screen,state:{coast:p.coast,meter,light:p.light}};
+ const state={coast:p.coast,meter,light:p.light};
+ if(all)state.extra=projectKinds.filter(kind=>kind!==p.meter.kind).map(kind=>
+    sceneFor({...p,view:'meter',meter:{...p.meter,kind}}).state);
+ return {view:'desk',name:p.name,screen:p.screen,state};
 }
 function deskCode(scene){
  const {coast:c,meter:m,light:l}=scene.state;
  const theme=['SHORE_DEEP','SHORE_SAND','SHORE_OLED'];
  const kinds=['SHORE_TEMPERATURE','SHORE_HUMIDITY','SHORE_VOLTAGE'];
- const rows=[];
- for(let i=0;i<m.data.length;i+=8)
-    rows.push('        '+m.data.slice(i,i+8).map(n=>n===null?'SHORE_METER_MISSING':n).join(', ')+',');
+ function rows(series){
+    const lines=[];
+    for(let i=0;i<series.data.length;i+=8)
+       lines.push('        '+series.data.slice(i,i+8).map(n=>n===null?'SHORE_METER_MISSING':n).join(', ')+',');
+    return lines;
+ }
+ const extra=[];
+ for(const s of scene.state.extra||[]){
+   const name='samples_'+s.kind;
+   extra.push(
+     '    static const int16_t '+name+'[] = {',
+     ...rows(s),
+     '    };',
+     '    cfg.meter.quantity = '+kinds[s.kind]+';',
+     '    cfg.meter.theme = '+theme[s.theme]+';',
+     '    cfg.meter.interval = '+s.step+';',
+     '    meter = shore_desk_add_sensor(desk, &cfg.meter);',
+     '    if (!meter || !shore_meter_load_slots(meter, '+s.first+', '+name+', sizeof '+name+' / sizeof '+name+'[0]) ||',
+     '        !shore_meter_select(meter, '+s.selected+')) {',
+     '        lv_obj_delete(shore_desk_object(desk));',
+     '        return NULL;',
+     '    }',
+     '    shore_meter_set_detail(meter, '+s.detail+');'
+   );
+ }
+ if(extra.length)extra.push('    shore_desk_show(desk, SHORE_DESK_SENSORS);');
  return [
  '// SPDX-License-Identifier: MIT',
- '// ShoreUI 0.13.0. Selected sensor history is embedded below.',
+ '// ShoreUI 0.14.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
  '#pragma once',
  '#include "shore_desk.h"',
  '',
@@ -37,7 +63,7 @@ function deskCode(scene){
  '    cfg.light.state.kelvin = '+l.kelvin+';',
  '    cfg.light.state.on = '+l.on+';',
  '    static const int16_t data[] = {',
- ...rows,
+ ...rows(m),
  '    };',
  '    shore_desk_t *desk = shore_desk_create(parent, &cfg);',
  '    if (!desk) return NULL;',
@@ -48,22 +74,33 @@ function deskCode(scene){
  '        return NULL;',
  '    }',
  '    shore_meter_set_detail(meter, '+m.detail+');',
+ ...extra,
  '    shore_desk_refresh(desk);',
  '    return desk;',
  '}',''].join('\n');
 }
 function openDesk(p){
- const scene=deskScene(p),m=scene.state.meter,html=playerHtml(p,scene);
  const dialog=$('deskPreview'),frame=$('deskFrame');
  const title=p.name.replace(/[\\/:*?"<>|]/g,'_');
- $('deskStatus').textContent='导出打开桌面时的设置和 '+m.data.length+' 条'+sensors[m.kind].name+'记录。试用操作不会写回方案。';
- $('deskHTML').onclick=()=>downloadProject('ShoreUI-'+title+'-desk.html',html,'text/html;charset=utf-8');
- $('deskHeader').onclick=()=>downloadProject('shore_desk_local.h',deskCode(scene),'text/plain;charset=utf-8');
+ function preview(all){
+    const scene=deskScene(p,all),m=scene.state.meter,html=playerHtml(p,scene);
+    const total=m.data.length+(scene.state.extra||[]).reduce((n,s)=>n+s.data.length,0);
+    $('deskOne').textContent='仅'+sensors[m.kind].name;
+    $('deskOne').setAttribute('aria-pressed',!all);
+    $('deskAll').setAttribute('aria-pressed',all);
+    $('deskStatus').textContent=(all?'导出包含温度、湿度和电压共 '+total+' 条记录。':
+       '导出仅含 '+total+' 条'+sensors[m.kind].name+'记录。')+'试用操作不会写回方案。';
+    $('deskHTML').onclick=()=>downloadProject('ShoreUI-'+title+(all?'-sensors':'-desk')+'.html',html,'text/html;charset=utf-8');
+    $('deskHeader').onclick=()=>downloadProject('shore_desk_local.h',deskCode(scene),'text/plain;charset=utf-8');
+    frame.srcdoc=html;
+ }
+ $('deskOne').onclick=()=>preview(false);
+ $('deskAll').onclick=()=>preview(true);
  $('deskClose').onclick=()=>dialog.close();
  dialog.onclose=()=>{
     frame.removeAttribute('srcdoc');
-    $('deskHTML').onclick=$('deskHeader').onclick=null;
+    $('deskHTML').onclick=$('deskHeader').onclick=$('deskOne').onclick=$('deskAll').onclick=null;
  };
  dialog.showModal();
- frame.srcdoc=html;
+ preview(false);
 }
