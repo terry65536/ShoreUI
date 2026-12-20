@@ -47,7 +47,7 @@ function deskCode(scene){
     throw Error('桌面倒计时时长无效。');
  return [
  '// SPDX-License-Identifier: MIT',
- '// ShoreUI 0.30.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
+ '// ShoreUI 0.31.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
  '#pragma once',
  '#include "shore_desk.h"',
  ...(scene.palette?['#include "shore_palette.h"']:[]),

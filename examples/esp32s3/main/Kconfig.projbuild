@@ -36,6 +36,17 @@ config SHORE_TOUCH
     bool "FT6x36 touch at I2C address 0x38"
     default y
 if SHORE_TOUCH
+config SHORE_TOUCH_FILTER
+    bool "Stabilize single-touch samples after coordinate mapping"
+    default n
+    help
+        Hold jitter within 2 px and verify jumps over 24 px with a second
+        sample. An unconfirmed last jump cancels the gesture on release.
+        Calibration samples bypass the filter.
+config SHORE_FILTER_LOCAL
+    bool "Use main/shore_filter_local.h from the touch lab"
+    depends on SHORE_TOUCH_FILTER
+    default n
 config SHORE_SDA
     int "Touch SDA"
     default 5

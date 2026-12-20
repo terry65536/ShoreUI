@@ -204,8 +204,18 @@ typedef shore_ui_t app_view_t;
 #endif
 
 #ifdef CONFIG_SHORE_TOUCH
+#ifdef CONFIG_SHORE_TOUCH_FILTER
+#include "shore_touch_filter.h"
+#ifdef CONFIG_SHORE_FILTER_LOCAL
+#include "shore_filter_local.h"
+#endif
+static shore_touch_filter_t touch_filter;
+#endif
 static void cancel_view(lv_indev_t *dev)
 {
+#ifdef CONFIG_SHORE_TOUCH_FILTER
+    shore_touch_filter_reset(&touch_filter);
+#endif
 #if SHORE_LCD_TEST
     shore_testcard_cancel_touch(lv_indev_get_user_data(dev));
 #elif defined(CONFIG_SHORE_DESK_DEMO)
@@ -284,6 +294,10 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
         return;
     }
     if (!(data[0] & 15)) {
+#ifdef CONFIG_SHORE_TOUCH_FILTER
+        if (!shore_touch_filter_finish(&touch_filter))
+            cancel_view(dev);
+#endif
 #ifdef CONFIG_SHORE_CALIBRATE
         if (wizard && !reject)
             read_calibration(dev, false, (shore_xy_t){0});
@@ -329,7 +343,13 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
         return;
     }
 #endif
+#ifdef CONFIG_SHORE_TOUCH_FILTER
+    shore_xy_t stable;
+    shore_touch_filter_push(&touch_filter, (shore_xy_t){(uint16_t)x, (uint16_t)y}, &stable);
+    last = (lv_point_t){stable.x, stable.y};
+#else
     last = (lv_point_t){x, y};
+#endif
     out->point = last;
     out->state = LV_INDEV_STATE_PRESSED;
 }
@@ -351,6 +371,14 @@ static void add_touch(lv_display_t *display, app_view_t *ui)
     i2c_device_config_t chip = {
         .device_address = 0x38, .dev_addr_length = I2C_ADDR_BIT_LEN_7, .scl_speed_hz = 100000};
     ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &chip, &ft));
+#ifdef CONFIG_SHORE_TOUCH_FILTER
+#ifdef CONFIG_SHORE_FILTER_LOCAL
+    const shore_filter_config_t cfg_filter = SHORE_FILTER_PROJECT;
+#else
+    const shore_filter_config_t cfg_filter = SHORE_FILTER_DEFAULT;
+#endif
+    ESP_ERROR_CHECK(shore_touch_filter_init(&touch_filter, &cfg_filter) ? ESP_OK : ESP_ERR_INVALID_ARG);
+#endif
     lv_indev_t *pointer = lv_indev_create();
     ESP_ERROR_CHECK(pointer ? ESP_OK : ESP_ERR_NO_MEM);
 #ifdef CONFIG_SHORE_CALIBRATE

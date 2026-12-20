@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// ShoreUI 0.30.0. One-shot countdown, initially idle.
+// ShoreUI 0.31.0. One-shot countdown, initially idle.
 #pragma once
 #include "shore_countdown.h"
 

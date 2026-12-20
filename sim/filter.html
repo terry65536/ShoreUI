@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>ShoreUI · 触摸滤波实验室</title>
+<style>@@STYLE@@</style>
+<script type="application/json" id="initial">__FILTER_INIT__</script>
+</head>
+<body>
+<header><div class="wrap row">
+ <div class="brand"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#244654"/><circle cx="24" cy="15" r="7" fill="#ffb377"/><path d="M5 22Q12 15 20 21T35 20M5 29Q12 22 20 28T35 27" fill="none" stroke="#70ebd3" stroke-width="3"/></svg><strong>ShoreUI</strong><h1>触摸滤波实验室</h1></div>
+ <div class="actions">
+  <button id="openCSV">导入轨迹</button><input type="file" id="file" accept=".csv,text/csv" hidden>
+  <button id="saveCSV">保存对照表</button>
+  <button class="primary" id="saveConfig"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></svg>导出参数 .h</button>
+ </div>
+</div></header>
+<main class="wrap">
+ <section class="work" aria-label="触摸对照">
+  <div class="row toolbar">
+   <nav id="scenes" aria-label="内置轨迹"><button>定点抖动</button><button>单点突跳</button><button>转动调光</button><button>快速滑动</button></nav>
+   <select id="size" aria-label="屏幕尺寸"></select>
+  </div>
+  <div class="pair">
+   <article class="raw">
+    <h2><i></i>原始触摸</h2>
+    <div class="stage"><div class="bezel"><canvas id="raw" aria-label="原始调光面板"></canvas><canvas id="rawPath" aria-hidden="true"></canvas></div></div>
+    <div class="stat">控件变更 <b id="rawEvents"></b> 次</div>
+   </article>
+   <article class="clean">
+    <h2><i></i>滤波后</h2>
+    <div class="stage"><div class="bezel"><canvas id="stable" aria-label="滤波调光面板"></canvas><canvas id="stablePath" aria-hidden="true"></canvas></div></div>
+    <div class="stat">控件变更 <b id="stableEvents"></b> 次</div>
+   </article>
+  </div>
+  <div class="line tip"><span id="sample"></span><span>在任一面板按下或拖动，录入一条新轨迹。</span></div>
+  <div class="chart">
+   <div class="row">
+    <div class="legend"><span class="raw"><i></i>原始</span><span class="clean"><i></i>滤波后</span></div>
+    <select id="axis" aria-label="曲线指标">
+     <option value="0">X 坐标 · px</option><option value="1">Y 坐标 · px</option>
+     <option value="2">亮度 · %</option><option value="3">色温 · K</option>
+    </select>
+   </div>
+   <canvas id="plot" aria-label="按采样序号对比原始和滤波曲线"></canvas>
+   <div class="line seek">
+    <button id="back" aria-label="上一个采样点">‹</button>
+    <input type="range" id="step" min="1" value="1" aria-label="采样点序号">
+    <button id="next" aria-label="下一个采样点">›</button>
+    <output id="counter" for="step"></output>
+   </div>
+  </div>
+ </section>
+ <aside>
+  <div class="row"><h2>滤波参数</h2><button id="reset">恢复默认</button></div>
+  <div id="modes" role="group" aria-label="滤波预设"><button>直通</button><button>轻度</button><button>均衡</button><button>强力</button></div>
+  <label for="dead">静止容差<output id="deadText"></output></label>
+  <input type="range" id="dead" min="0" max="12" value="2">
+  <p>与上次输出相比，两轴变化都在容差内时保持原位。</p>
+  <label for="jump">突跳阈值<output id="jumpText"></output></label>
+  <input type="range" id="jump" min="0" max="96" value="24">
+  <p>超过阈值时，等待下一点确认方向。设为 0 关闭。</p>
+  <div class="summary">
+   <div class="row"><h3>当前采样</h3><span id="result"></span></div>
+   <div class="coords"><span class="raw" id="atRaw"></span><span>→</span><span class="clean" id="atStable"></span></div>
+   <div class="metrics"><span>保持原位<b id="held"></b></span><span>待确认<b id="waits"></b></span><span>孤立跳点<b id="spikes"></b></span></div>
+  </div>
+  <div class="row"><label class="check"><input type="checkbox" id="paths" checked>显示轨迹</label>
+   <select id="theme" aria-label="面板主题"><option>深海</option><option>浅沙</option><option>纯黑</option></select></div>
+  <p id="notice" role="status"></p>
+  <details id="help"><summary>如何读数和导入轨迹</summary>
+   <p>控件变更是 LVGL 调光组件的值变化事件数。保持原位不含待确认点。静止容差也可能挡掉细微调节，建议对照末点亮度。轨迹依次采样，不模拟采样间隔或长按时长。</p>
+   <p>选好屏幕后，导入含一段按压的 UTF-8 CSV。首行为 x,y，之后每行两个逻辑像素整数，最多 512 点，文件上限 64 KiB。最后一点后视为抬手。对照表也可重新导入。</p>
+   <button id="saveRaw">下载原始坐标 CSV</button>
+  </details>
+ </aside>
+</main>
+<footer class="wrap row"><span>LVGL 9.6 · RGB565 · 本地模拟，未连接开发板</span><button id="legal">开源许可</button></footer>
+<dialog id="license"><div class="row"><h2>开源许可</h2><button id="close">关闭</button></div><pre id="licenses"></pre></dialog>
+<div role="alert" id="failure" hidden></div>
+<script>@@SCRIPT@@</script>
+</body></html>

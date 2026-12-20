@@ -1,5 +1,7 @@
 # 用 ESP32-S3 运行潮间
 
+需要减小触摸抖动时，在启用 `SHORE_TOUCH` 后可选择 `SHORE_TOUCH_FILTER`。默认关闭。启用后内置静止容差为 2 px，突跳阈值为 24 px。使用[离线实验室](../demos/filter.html)导出的参数时，将 `shore_filter_local.h` 放在本例的 `main/`，再选 `SHORE_FILTER_LOCAL`。可参考[示例参数](../profiles/filter.h)与[板端验证步骤](../../docs/FILTER.md)。
+
 这是一个可修改的 ST7789 SPI 起点。示例使用 240×320 原生面板，默认旋转到横屏 320×240。FT6x36 触摸使用独立的 I²C 读回调。实际引脚、颜色顺序、偏移、背光电路及触摸方向请按你的模组原理图核对。尚未在实体模组上验证。
 
 ## 选用专注倒计时

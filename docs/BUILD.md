@@ -46,6 +46,18 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.31.0 触摸滤波验证
+
+第一条命令直接读取随库模拟器。其余命令使用上面构建的 `build/` 和已安装的 Python Playwright 与 Chromium。最后一条只编译自己刚导出的可信头文件。测试使用示例驱动的读取和取消函数，模拟 I²C 输入、LVGL 输入结构和校准向导界面。
+
+```sh
+node tests/filter.cjs sim/ShoreUI.html
+python tests/filter.py build/ShoreUI.html build/filter-samples
+node tests/filter_driver.cjs build/filter-samples/filter.h build
+```
+
+也可单独运行 `node tests/filter_driver.cjs`，使用随库提供的 `examples/profiles/filter.h`。读取路径和参数解释见[触摸滤波实验室](FILTER.md)。
+
 ## 0.30.0 桌面倒计时验证
 
 第一条命令可直接测试随库附带的模块。其余从仓库根目录运行，使用前面构建的 `build/` 和本地 Python Playwright 的 Chromium。浏览器离线执行，导出两个可信示例到独立目录。最后两条用相同 LVGL 配置重新编译导出的 C 头文件，比较各页面的原始 RGB565 输出。

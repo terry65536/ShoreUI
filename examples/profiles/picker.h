@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// ShoreUI 0.30.0. Hue in tenths of degrees, saturation and value in tenths of percent.
+// ShoreUI 0.31.0. Hue in tenths of degrees, saturation and value in tenths of percent.
 #pragma once
 #include "shore_picker.h"
 

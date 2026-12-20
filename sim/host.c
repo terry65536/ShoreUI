@@ -8,6 +8,7 @@
 #include "shore_keypad.h"
 #include "shore_picker.h"
 #include "shore_countdown.h"
+#include "shore_touch_filter.h"
 #include "shore_testcard.h"
 #include "shore_desk.h"
 #include "shore_feed.h"
@@ -158,6 +159,39 @@ EXPORT(light_close) void light_close(void)
 {
     if (!wizard && !down)
         leave_light();
+}
+/* The touch lab uses two isolated modules. It feeds the same sequence
+ * of samples to real LVGL widgets with and without the board filter. */
+static shore_touch_filter_t filter;
+EXPORT(filter_init) int filter_init(int dead, int jump)
+{
+    if ((unsigned)dead > 12 || (unsigned)jump > 4095)
+        return 0;
+    shore_filter_config_t c = {(uint16_t)dead, (uint16_t)jump};
+    return shore_touch_filter_init(&filter, &c);
+}
+EXPORT(filter_push) int filter_push(int x, int y)
+{
+    if ((unsigned)x > 65535 || (unsigned)y > 65535)
+        return SHORE_FILTER_INVALID;
+    shore_xy_t p = {(uint16_t)x, (uint16_t)y}, out;
+    return shore_touch_filter_push(&filter, p, &out);
+}
+EXPORT(filter_end) int filter_end(void)
+{
+    return shore_touch_filter_finish(&filter);
+}
+EXPORT(filter_value) int filter_value(int i)
+{
+    if (i == 2)
+        return filter.pending;
+    if (!filter.active || (unsigned)i > 1)
+        return -1;
+    return i ? filter.last.y : filter.last.x;
+}
+EXPORT(filter_dial) int filter_dial(int i)
+{
+    return shore_light_sim_dial(light, i);
 }
 EXPORT(light_set) int light_set(int level, int kelvin, int on, int theme)
 {

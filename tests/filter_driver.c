@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: MIT
+// Include the example's real cancellation and read functions. The bus,
+// display callback types and calibration UI are simulated for this test.
+#include "shore_touch_filter.h"
+#include "shore_filter_local.h"
+#include <string.h>
+
+#define ESP_OK 0
+#define SHORE_LCD_TEST 0
+#define SHORE_LCD_TOUCH_NATIVE 0
+#define LV_INDEV_STATE_PRESSED 1
+#define LV_INDEV_STATE_RELEASED 0
+#define WIDTH 240
+#define HEIGHT 240
+typedef struct { int x, y; } lv_point_t;
+typedef struct { lv_point_t point; int state; } lv_indev_data_t;
+typedef int lv_indev_t;
+static int ft, io_error, cancels, dev;
+static uint8_t packet[5];
+static int i2c_master_transmit_receive(int bus, uint8_t *reg, int nr, uint8_t *dst, int nd, int timeout)
+{
+    if (bus != ft || *reg != 2 || nr != 1 || nd != 5 || timeout <= 0)
+        return -1;
+    memcpy(dst, packet, sizeof packet);
+    return io_error;
+}
+static void *lv_indev_get_user_data(lv_indev_t *d) { return d; }
+static void shore_cancel_touch(void *user) { if (user == &dev) ++cancels; }
+#ifdef CONFIG_SHORE_CALIBRATE
+static shore_touch_map_t map;
+static int wizard, raw_x, wizard_cancels;
+static void shore_calibration_cancel(int w) { if (w) ++wizard_cancels; }
+static void read_calibration(lv_indev_t *d, bool down, shore_xy_t p)
+{
+    if (d && down)
+        raw_x = p.x;
+}
+#else
+static bool shore_display_contains(int x, int y)
+{
+    return x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT;
+}
+#endif
+
+#include "reader.inc"
+
+static lv_indev_data_t read_packet(int n, unsigned x, unsigned y)
+{
+    packet[0] = n;
+    packet[1] = x >> 8;
+    packet[2] = x;
+    packet[3] = y >> 8;
+    packet[4] = y;
+    lv_indev_data_t out = {0};
+    pointer_read(&dev, &out);
+    return out;
+}
+
+#define TEST(condition) do { if (!(condition)) return __LINE__; } while (0)
+__attribute__((export_name("board_test"))) int board_test(void)
+{
+    shore_filter_config_t cfg = SHORE_FILTER_PROJECT;
+    shore_touch_filter_t independent;
+    TEST(!shore_touch_filter_init(NULL, NULL));
+    TEST(shore_touch_filter_init(&independent, NULL));
+    TEST(shore_touch_filter_push(&independent, (shore_xy_t){1, 2}, NULL) == SHORE_FILTER_INVALID);
+    TEST(!independent.active && independent.config.dead_px == 2 && independent.config.jump_px == 24);
+    TEST(!shore_touch_filter_finish(NULL));
+    shore_touch_filter_reset(NULL);
+#ifdef CONFIG_SHORE_TOUCH_FILTER
+    TEST(shore_touch_filter_init(&touch_filter, &cfg));
+#endif
+#ifdef CONFIG_SHORE_CALIBRATE
+    // Raw units have a 2:1 scale. Filter radii are logical pixels.
+    shore_touch_profile_t profile = {.width = WIDTH, .height = HEIGHT};
+    for (int i = 0; i < 5; ++i) {
+        shore_xy_t point;
+        TEST(shore_touch_target(WIDTH, HEIGHT, false, i, &point));
+        profile.raw[i] = (shore_xy_t){point.x * 2, point.y * 2};
+    }
+    TEST(shore_touch_fit(&profile, &map) == SHORE_FIT_OK);
+    wizard = 1;
+    TEST(!read_packet(1, 2048, 3124).state && raw_x == 2048);
+    TEST(!read_packet(1, 2050, 3124).state && raw_x == 2050);
+    TEST(!read_packet(2, 0, 0).state && wizard_cancels == 1);
+    read_packet(0, 0, 0);
+    wizard = cancels = 0;
+    const unsigned scale = 2;
+#else
+    const unsigned scale = 1;
+#endif
+    for (unsigned fault = 0; fault < 3; ++fault) {
+        int before = cancels;
+        lv_indev_data_t a = read_packet(1, 50 * scale, 70 * scale);
+        TEST(a.state && a.point.x == 50 && a.point.y == 70);
+        io_error = fault == 0;
+        TEST(!read_packet(fault == 1 ? 2 : 1, fault == 2 ? 3800 : 50, 70).state);
+        io_error = 0;
+        TEST(cancels == before + 1);
+        TEST(!read_packet(1, 20 * scale, 70 * scale).state);
+        TEST(!read_packet(0, 0, 0).state);
+    }
+    int before = cancels;
+    TEST(read_packet(1, 20 * scale, 70 * scale).state);
+    lv_indev_data_t still = read_packet(1, (20 + cfg.dead_px) * scale, 70 * scale);
+    TEST(still.state);
+    lv_indev_data_t jump = read_packet(1, 170 * scale, 70 * scale);
+    TEST(jump.state);
+    TEST(!read_packet(0, 0, 0).state);
+#ifdef CONFIG_SHORE_TOUCH_FILTER
+    TEST(still.point.x == 20 && jump.point.x == 20);
+    TEST(cancels == before + 1);
+#else
+    TEST(still.point.x == 20 + cfg.dead_px && jump.point.x == 170);
+    TEST(cancels == before);
+#endif
+    before = cancels;
+    TEST(read_packet(1, 30 * scale, 70 * scale).point.x == 30);
+    TEST(read_packet(1, 160 * scale, 70 * scale).state);
+    TEST(read_packet(1, 172 * scale, 70 * scale).point.x == 172);
+    TEST(!read_packet(0, 0, 0).state && cancels == before);
+    return 0;
+}

@@ -79,6 +79,8 @@ int shore_meter_ingest(struct shore_meter *m, uint32_t last, uint32_t slot, int3
 void shore_meter_icon(paint_t p, int x, int y, int r, uint32_t ink, int kind);
 
 #ifdef SHORE_SIM_SNAPSHOT
+struct shore_light;
+int shore_light_sim_dial(const struct shore_light *light, int index);
 /* Browser-only session state. No additional fields on the device. */
 uint32_t shore_sim_clock(const shore_ui_t *s, int field);
 int shore_sim_speed_center(const shore_ui_t *s, int vertical);

@@ -343,7 +343,7 @@ function initProjects(){
     notice(colors?'已应用到本页。保存方案后可保留配色。':'已恢复各视图原有的内置配色。');
  }
  $('projectRestore').onclick=$('restorePalette').onclick=()=>updatePalette(null);
- function openControl(isPicker,studio=false,timer=false){
+ function openControl(isPicker,studio=false,timer=false,filter=false){
     if(pending||active!==null)return;
     ticket++;
     const d=$('rulerDialog'),frame=$('rulerFrame');
@@ -351,10 +351,11 @@ function initProjects(){
     const initial=timer?{...common,seconds:1500,...(projectPalette?{palette:projectPalette}:{})}:studio?{embedded:true,colors:projectPalette||[0x171932,0xf4f3ff,0xa49dff,0xffb882],screens:[[0,...common.screen],[1,320,170,0],[2,240,240,1]]}:
        isPicker?{...common,hsv:[1720,704,918],slots:[0xff886b,0xffd07e,0x50e5cf,0xb19dff]}:
        {...common,mode:0,lo:160,hi:320,step:5,value:235,decimals:1};
-    frame.title=timer?'专注倒计时':studio?'主题工坊':isPicker?'触摸取色盘':'触摸刻度尺';
+    frame.title=filter?'触摸滤波实验室':timer?'专注倒计时':studio?'主题工坊':isPicker?'触摸取色盘':'触摸刻度尺';
     d.setAttribute('aria-label',frame.title);
-    const prefix=timer?'__COUNTDOWN_':studio?'__PALETTE_':isPicker?'__PICKER_':'__RULER_';
-    frame.srcdoc=(timer?countdownSource:studio?paletteSource:isPicker?pickerSource:rulerSource).replace(prefix+'INIT__',JSON.stringify(initial))
+    const prefix=filter?'__FILTER_':timer?'__COUNTDOWN_':studio?'__PALETTE_':isPicker?'__PICKER_':'__RULER_';
+    const seed=filter?{...common,...(projectPalette?{palette:projectPalette}:{})}:initial;
+    frame.srcdoc=(filter?filterSource:timer?countdownSource:studio?paletteSource:isPicker?pickerSource:rulerSource).replace(prefix+'INIT__',JSON.stringify(seed))
        .replace(prefix+'BYTES__',bytes64(projectBytes)).replace(prefix+'LEGAL__',bytes64(new TextEncoder().encode($('legal').textContent)));
     $('closeRuler').onclick=()=>d.close();
     // A sandboxed srcdoc has an opaque origin. Accept only the live studio
@@ -374,6 +375,7 @@ function initProjects(){
  };
  $('projectRuler').onclick=()=>openControl(false);
  $('projectCountdown').onclick=()=>openControl(false,false,true);
+ $('projectFilter').onclick=()=>openControl(false,false,false,true);
  $('projectPicker').onclick=()=>openControl(true);
  $('projectPalette').onclick=$('quickPalette').onclick=$('editPalette').onclick=()=>openControl(false,true);
  $('projectSave').onclick=()=>save(false);

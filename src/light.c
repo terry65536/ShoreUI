@@ -145,6 +145,16 @@ static layout_t layout(const shore_light_t *m)
     l.span = 2 * (270 - l.start);
     return l;
 }
+#ifdef SHORE_SIM_SNAPSHOT
+int shore_light_sim_dial(const shore_light_t *m, int i)
+{
+    if (!m || (unsigned)i >= 9)
+        return -1;
+    layout_t l = layout(m);
+    int fields[] = {l.cx, l.cy, l.r, l.start, l.span, l.power_y, l.left, l.right, l.bar};
+    return fields[i];
+}
+#endif
 static int button_x(layout_t l, int i)
 {
     int pitch = (l.right - l.left) * 44 / 100;
