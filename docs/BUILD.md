@@ -46,6 +46,18 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.25.0 大触区布局验证
+
+`sim/build.py` 同时生成 `reach.html` 和 `atlas.html`。在仓库根目录执行以下命令，第二条使用第一条实际下载的 CSV。
+
+```sh
+python tests/reach.py build/ShoreUI.html build/reach-samples
+node tests/reach.cjs build/ShoreUI.html build/reach-samples/touch-layouts.csv
+node tests/widgets.cjs build
+```
+
+浏览器测试使用 Python Playwright 和 Chromium 离线试用两种布局。Node 测试在 33 种预设和 14 种边界规格上点击每个区域内最大正方形的四角与中心，再检查切换布局、长按、取消、主题和返回标准布局后的完整帧。最后一条编译并验证 C 接口在偏移容器内的行为。见[大触区说明](LARGE_TOUCH.md)。
+
 ## 0.24.0 触摸热区验证
 
 构建完成后执行以下命令。浏览器测试需要 Python 的 Playwright 和 Chromium。

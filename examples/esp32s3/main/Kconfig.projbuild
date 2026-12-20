@@ -171,6 +171,12 @@ config SHORE_PANORAMA
 config SHORE_STILL
     bool "Reduce motion and only update on minute changes or interaction"
     default n
+config SHORE_LARGE_TOUCH
+    bool "Use larger coast touch targets"
+    default n
+    help
+        Reflow compact coast controls, including the coast inside the desktop.
+        The target size is in logical pixels. Other pages are unchanged.
 config SHORE_WHOLE_SCENE
     bool "Refresh the whole scene on every animation step"
     default n

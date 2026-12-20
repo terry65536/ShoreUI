@@ -177,7 +177,7 @@ function download(name,body,type){
 }
 function header(c){
     return ['// SPDX-License-Identifier: MIT',
-    '// ShoreUI 0.24.0. Units are fixed point with '+c.decimals+' decimal places.',
+    '// ShoreUI 0.25.0. Units are fixed point with '+c.decimals+' decimal places.',
     '#pragma once','#include "shore_ruler.h"','',
     'static inline shore_ruler_t *shore_ruler_from_project(lv_obj_t *parent, shore_shape_t shape)',
     '{',

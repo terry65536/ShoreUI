@@ -26,7 +26,7 @@
 <main class="container">
  <div class="row lead">
   <div><div class="eyebrow"><i></i>LVGL 9.6 <span> / </span> RGB565</div>
-   <div class="row"><h2 id="title">屏幕预览</h2><span id="context"></span></div>
+   <div class="row"><h2 id="title">屏幕预览</h2><span id="context"></span><button id="reachOpen" hidden>大触区对照 <svg><use href="#forward"/></svg></button></div>
   </div>
   <div class="row" id="selects"><select aria-label="预览视图" id="view"></select><select id="theme" aria-label="预览配色"></select></div>
  </div>
@@ -68,10 +68,12 @@
  <p id="detailNote"></p>
 </dialog>
 <dialog id="license" aria-label="开源许可"><div class="row top"><h3>开源许可</h3><button id="done">关闭</button></div><pre></pre></dialog>
+@@REACH_PAGE@@
 <script>
 'use strict';
 @@DEVICE@@
 @@TARGETS@@
+@@REACH_JS@@
 @@SCRIPT@@
 </script>
 </body></html>

@@ -1,0 +1,46 @@
+<section id="reach" hidden aria-labelledby="reachTitle">
+ <header><div class="container row">
+   <div class="row brand"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#112f40"/><circle cx="25" cy="12" r="6" fill="#ffbb71"/><path d="M6 22q6-7 14-1t14-2M6 29q6-7 14-1t14-2" stroke="#5ce2c7" stroke-width="3"/></svg><b>ShoreUI</b><h1>大触区对照</h1></div>
+   <div class="row"><button id="reachBack"><svg><use href="#squares"/></svg>屏型总览</button>
+   <button id="reachExport" class="primary"><svg><use href="#download"/></svg><span>导出对照表</span></button></div>
+ </div></header>
+ <div class="container reachBody">
+  <div class="row reachLead">
+   <div><div class="eyebrow"><i></i>LVGL 9.6 <span>/</span> ESP32-S3</div><h2 id="reachTitle">同一块屏，两种布局</h2></div>
+   <div class="row jump">
+    <button class="icon" id="reachPrev" aria-label="上一种尺寸"><svg><use href="#back"/></svg></button>
+    <select id="reachSize" aria-label="对照屏幕尺寸"></select>
+    <button class="icon" id="reachNext" aria-label="下一种尺寸"><svg><use href="#forward"/></svg></button>
+   </div>
+  </div>
+  <div class="reachGrid">
+   <section class="reachCard">
+    <div class="row reachHead"><h3>标准布局</h3><span id="standardCount"></span></div>
+    <div class="reachPad"><canvas id="standardScreen" tabindex="0" aria-label="标准布局，触摸试用"></canvas></div>
+    <div class="row reachState"><b id="standardTime"></b><span id="standardState"></span></div>
+   </section>
+   <section class="reachCard enlarged">
+    <div class="row reachHead"><h3>大触区</h3><span id="largeCount"></span></div>
+    <div class="reachPad"><canvas id="largeScreen" tabindex="0" aria-label="大触区布局，触摸试用"></canvas></div>
+    <div class="row reachState"><b id="largeTime"></b><span id="largeState"></span></div>
+   </section>
+   <section class="reachReport">
+    <div class="row reachHead"><h3>触区边长</h3><small>单位 px</small></div>
+    <div class="reachLine reachLegend"><span>选择查看位置</span><span>标准</span><span>大触区</span></div>
+    <div id="reachRows"></div>
+    <p>按初始画面的最大内接正方形计算。32 px 为参考值，实际手感取决于面板尺寸。</p>
+   </section>
+   <div class="reachTools">
+    <div class="row mode"><button id="reachTry" aria-pressed="true">试触</button><button id="reachMap" aria-pressed="false">查看热区</button></div>
+    <p id="reachTip" role="status"></p>
+    <button id="reachReset"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 3 6.7M3 5v7h7"/></svg>复位</button>
+   </div>
+  </div>
+  <details id="reachCode"><summary>在 ESP32-S3 上启用大触区</summary>
+   <p>在海岸组件创建成功后调用。桌面页面可用 <code>shore_desk_coast(desk)</code> 取得海岸实例。</p>
+   <pre>shore_set_large_touch(ui, true);</pre>
+   <p>示例固件也可开启 <code>CONFIG_SHORE_LARGE_TOUCH</code>。标准布局始终是默认值。试触不会改写原方案。</p>
+  </details>
+  <div class="row reachFoot"><span id="reachScope"></span><button id="reachLegal">关于与许可</button></div>
+ </div>
+</section>

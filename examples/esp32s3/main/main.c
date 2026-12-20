@@ -428,6 +428,9 @@ void app_main(void)
 #ifdef CONFIG_SHORE_WHOLE_SCENE
     shore_set_partial(shore_desk_coast(ui), false);
 #endif
+#ifdef CONFIG_SHORE_LARGE_TOUCH
+    ESP_ERROR_CHECK(shore_set_large_touch(shore_desk_coast(ui), true) ? ESP_OK : ESP_FAIL);
+#endif
 #ifdef CONFIG_SHORE_FEED_DEMO
     prepare_samples(ui);
 #endif
@@ -501,6 +504,9 @@ void app_main(void)
     ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
 #ifdef CONFIG_SHORE_WHOLE_SCENE
     shore_set_partial(ui, false);
+#endif
+#ifdef CONFIG_SHORE_LARGE_TOUCH
+    ESP_ERROR_CHECK(shore_set_large_touch(ui, true) ? ESP_OK : ESP_FAIL);
 #endif
 #endif
 #if defined(CONFIG_SHORE_PALETTE_LOCAL) && !SHORE_LCD_TEST

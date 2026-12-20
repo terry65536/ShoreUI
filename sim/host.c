@@ -971,6 +971,15 @@ static shore_ui_t *clock_view(void)
         return NULL;
     return desk ? shore_desk_coast(desk) : ui;
 }
+EXPORT(large_touch) int large_touch(int enabled)
+{
+    shore_ui_t *view = clock_view();
+    if (!view)
+        return -1;
+    if (enabled == -1)
+        return shore_large_touch(view);
+    return !down && (unsigned)enabled < 2 && shore_set_large_touch(view, enabled);
+}
 EXPORT(wheel_open) int wheel_open(void)
 {
     return !down && shore_edit_time(clock_view());

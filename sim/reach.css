@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: MIT */
+#reachOpen{color:var(--mint);background:#def5ee;border:0;min-height:33px;font-size:13px;padding:6px 9px;gap:3px}
+#reachOpen svg{width:15px}
+body.comparing>header,body.comparing>main,body.comparing>footer{display:none}
+#reach .container{width:min(1376px,94%)}
+.reachLead,.reachHead,.reachFoot{justify-content:space-between}
+.reachLead{margin:30px 0 23px;flex-wrap:wrap}
+.reachLead h2{margin-top:5px}
+#reachSize{min-width:192px;padding-left:18px}
+.reachGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(264px,23%);gap:16px}
+.reachCard,.reachReport,.reachTools,#reachCode{background:#fff;border:1px solid var(--edge);border-radius:17px;overflow:hidden}
+.reachCard,.reachReport{display:flex;flex-direction:column}
+.reachHead{padding:16px 19px}
+.reachHead h3{font-size:17px}
+.reachHead span{font-weight:600;font-size:12px;color:#516b80;background:#edf3f7;border-radius:7px;padding:5px 9px;white-space:nowrap}
+.enlarged{border-color:#90cfc3}
+.enlarged .reachHead span{background:#d9f6ec;color:#00624f}
+.reachPad{display:grid;place-items:center;position:relative;min-height:clamp(320px,29vw,438px);flex:1;background:#122634 radial-gradient(#334a56 1px,transparent 1px);background-size:15px 15px}
+.reachPad canvas{position:absolute;max-width:87%;max-height:86%;width:auto;height:auto;touch-action:none;cursor:crosshair;box-shadow:0 0 0 6px #07111b,0 0 0 7px #51636f,0 10px 26px 8px #040f1890;border-radius:7px}
+.reachPad canvas:focus-visible{outline:3px solid #62ecd0;outline-offset:7px}
+.reachState{padding:14px 20px;justify-content:space-between;font-size:13px;color:var(--muted)}
+.reachState b{font-size:15px;color:var(--deep)}
+.reachReport{grid-row:1/3;grid-column:3;padding:0 18px 14px}
+.reachReport .reachHead{padding:20px 0 14px}
+.reachReport small,.reachLegend{color:var(--muted);font-size:12px}
+.reachLine{display:grid;grid-template-columns:1fr 48px 55px;align-items:center;text-align:left;width:100%;padding:8px;gap:4px}
+.reachLine span:not(:first-child){text-align:right}
+button.reachLine{margin-block:4px;min-height:51px;background:#f3f7f9;border:1px solid transparent;font-weight:500}
+button.reachLine span:nth-child(2){color:#45637a}
+button.reachLine span:last-child{font-weight:700;color:#087061;font-size:16px}
+button.reachLine span.low{color:#ac4e14}
+button.reachLine:is(:hover,[aria-pressed=true]){background:#e5f8f1;border-color:#5cb6a4}
+.reachReport p,.reachTools p,#reachCode p,.reachFoot{font-size:13px;color:var(--muted);line-height:1.7}
+.reachReport p{margin-top:auto;padding-top:16px}
+.reachTools{grid-column:1/3;display:flex;align-items:center;gap:18px;padding:13px 16px;min-height:84px}
+.reachTools .mode{background:#eef4f6;padding:4px;gap:2px;border-radius:12px}
+.reachTools .mode button{min-height:37px;border:none;padding:6px 14px;background:transparent;color:var(--muted)}
+.reachTools .mode [aria-pressed=true]{background:#fff;box-shadow:0 1px 5px #102b3c22;color:#006859}
+#reachReset{margin-left:auto}
+#reachCode{margin-top:17px;padding:16px 21px;border-radius:13px}
+#reachCode summary{font-size:14px;font-weight:600;cursor:pointer}
+#reachCode p{margin-top:12px}
+#reachCode pre{background:#132a39;color:#8af3d3;border-radius:10px;padding:12px}
+.reachFoot{padding:10px 4px 18px;gap:15px}
+#reachLegal{border:none;background:none;padding:0;color:var(--mint)}
+@media(max-width:1030px){
+ .reachGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .reachReport{grid-area:3/1/4/3}
+ #reachRows{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+ .reachLegend{display:none}
+ .reachReport .reachHead small::before{content:"标准 → 大触区 · "}
+ .reachReport p{padding-top:7px}
+ .reachPad{min-height:clamp(240px,42vw,372px)}
+}
+@media(max-width:640px){
+ .reachLead{margin:16px 0;gap:13px}
+ .reachLead h2{font-size:23px}
+ .jump{width:100%}
+ #reachSize{flex:1;text-align:center}
+ #reach header button{padding:6px 8px;font-size:12px;min-height:36px}
+ #reach header button svg,#reach .brand b{display:none}
+ #reach h1{font-size:15px;letter-spacing:0;margin:0;padding:0;border:none}
+ .reachGrid{gap:9px}
+ .reachPad{min-height:44vw}
+ .reachPad canvas{max-width:85%;max-height:84%;box-shadow:0 0 0 3px #07111b,0 0 0 4px #51636f}
+ .reachHead,.reachState{padding:9px 10px;flex-direction:column;gap:4px;align-items:flex-start}
+ .reachHead h3{font-size:15px}
+ .reachHead span{padding:2px 6px;font-size:11px}
+ .reachState b{font-size:13px}
+ .reachState span{font-size:12px}
+ .reachReport{padding:0 12px 11px}
+ .reachReport .reachHead{flex-direction:row;padding:11px 0 6px}
+ .reachTools{flex-wrap:wrap;gap:7px;padding:9px 12px}
+ .reachTools p{order:3;width:100%;font-size:12px}
+ #reachReset{padding:6px 9px}
+ #reachRows{grid-template-columns:1fr}
+ button.reachLine{min-height:39px;margin-block:2px;padding:6px 9px;font-size:13px}
+ .reachLegend{display:grid;padding:3px 9px}
+ .reachReport .reachHead small::before{content:""}
+ .reachTools .mode button{font-size:13px;padding-inline:10px}
+ #reachCode{padding:12px 13px}
+ .reachFoot{font-size:12px}
+}
+@media(max-width:375px){#reach .brand svg{display:none}#reachSize{min-width:0}}

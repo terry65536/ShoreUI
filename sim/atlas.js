@@ -24,6 +24,7 @@ function fail(err){
     notice(err.message||'未能完成本次处理，请重新选择屏型。',true);
 }
 function controls(){
+    $('reachOpen').disabled=packing;
     $('sheet').disabled=$('zip').disabled=!ready||packing;
     $('cancel').hidden=!packing;
     $('grid').inert=packing;
@@ -170,6 +171,7 @@ function start(){
 }
 function changeView(){
     const sc=seed.scenes[$('view').selectedIndex];
+    $('reachOpen').hidden=sc.view!=='coast'||!!sc.editTime;
     const preset=['深海','浅沙','纯黑'];
     $('theme').replaceChildren(new Option(sc.palette?'方案配色':'原配色 · '+preset[sc.state.theme],'original'));
     preset.forEach((label,i)=>{
@@ -376,8 +378,10 @@ function init(){
     seed.scenes.forEach((s,i)=>$('view').add(new Option(s.title,String(i))));
     $('view').hidden=seed.scenes.length===1;
     $('view').onchange=changeView;$('theme').onchange=start;
-    api=new WebAssembly.Instance(new WebAssembly.Module(decode('__ATLAS_WASM__')),{}).exports;
+    const engine=new WebAssembly.Module(decode('__ATLAS_WASM__'));
+    api=new WebAssembly.Instance(engine,{}).exports;
     api._initialize();
     changeView();
+    initReach(engine);
 }
 try{init()}catch(err){fail(err)}

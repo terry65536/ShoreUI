@@ -47,6 +47,11 @@ void shore_set(shore_ui_t *s, shore_config_t config);
  * step, e.g. for comparison with a driver that prefers full-width updates.
  * This setting survives shore_set() and does not change the clock. */
 void shore_set_partial(shore_ui_t *s, bool enabled);
+/* Optional per-instance touch layout. Reflows compact coasts and aims for
+ * 32 logical pixels per control. Default off. Survives shore_set / resize.
+ * Changing layout during a press or time edit fails without side effects. */
+bool shore_set_large_touch(shore_ui_t *s, bool enabled);
+bool shore_large_touch(const shore_ui_t *s);
 shore_config_t shore_get(const shore_ui_t *s);
 /* Cancel an interrupted touch sequence. No new action on release. */
 void shore_cancel_touch(shore_ui_t *s);

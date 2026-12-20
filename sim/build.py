@@ -63,7 +63,9 @@ page = page.replace('@@PANEL@@',(sim/'panel.js').read_text(encoding='utf8'))
 page = page.replace('@@MULTISCREEN@@',(sim/'multiscreen.js').read_text(encoding='utf8'))
 page = page.replace('@@MULTISCREEN_CSS@@',(sim/'multiscreen.css').read_text(encoding='utf8'))
 atlas = (sim/'atlas.html.in').read_text(encoding='utf8')
-atlas = atlas.replace('@@STYLE@@',(sim/'atlas.css').read_text(encoding='utf8'))
+atlas = atlas.replace('@@STYLE@@',(sim/'atlas.css').read_text(encoding='utf8')+'\n'+(sim/'reach.css').read_text(encoding='utf8'))
+atlas = atlas.replace('@@REACH_PAGE@@',(sim/'reach.html.in').read_text(encoding='utf8'))
+atlas = atlas.replace('@@REACH_JS@@',(sim/'reach.js').read_text(encoding='utf8'))
 atlas = atlas.replace('@@SCRIPT@@',(sim/'atlas.js').read_text(encoding='utf8'))
 atlas = atlas.replace('@@DEVICE@@',device)
 atlas = atlas.replace('@@TARGETS@@',(sim/'targets.js').read_text(encoding='utf8'))
@@ -97,8 +99,12 @@ scene_list=[dict(view='coast',state=coast),
 for i,scene in enumerate(scene_list):
     scene['title']=['潮汐仪表','温度曲线','灯光调节','全景时钟','滚轮调时'][i]
 catalog=dict(scenes=scene_list,sizes=presets,defaults=list(map(len,presets)))
-atlas=atlas.replace('__ATLAS_SEED__',base64.b64encode(json.dumps(catalog).encode()).decode())
 atlas=atlas.replace('__ATLAS_WASM__',base64.b64encode(wasm).decode())
 atlas=atlas.replace('__ATLAS_LEGAL__',base64.b64encode(licenses.encode()).decode())
-(build/'atlas.html').write_text(atlas,encoding='utf8')
+for name in ('atlas','reach'):
+    seed = base64.b64encode(json.dumps(dict(catalog,reach=name=='reach')).encode()).decode()
+    demo = atlas.replace('__ATLAS_SEED__',seed)
+    if name=='reach':
+        demo=demo.replace('<title>ShoreUI · 屏型总览</title>', '<title>ShoreUI · 大触区对照</title>')
+    (build/(name+'.html')).write_text(demo,encoding='utf8')
 print(f'{len(wasm):,} bytes of WebAssembly -> {build/"ShoreUI.html"}')

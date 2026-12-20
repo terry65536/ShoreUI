@@ -6,7 +6,8 @@
 
 typedef struct {
     int w, h, sw, sh, px, py, pw, ph, margin, font, top, stats;
-    bool round, split, compact, tiny;
+    bool round, split, compact, tiny, top_bar;
+    int min_target;
     int tx, ty, tw, tf, divider, bayx, bayw, clock_size;
 } layout_t;
 typedef enum { HIT_NONE, HIT_BAY, HIT_PLAY, HIT_SPEED, HIT_SCENE, HIT_STATS, HIT_WAKE } hit_t;
@@ -22,7 +23,7 @@ struct shore_ui {
     unsigned phase, last_tick, fraction;
     int start_x, start_y;
     hit_t pressed;
-    bool moved, hidden, tile, asleep, editing;
+    bool moved, hidden, tile, asleep, editing, large_touch;
     uint32_t idle_since;
 };
 static unsigned normalized(unsigned t, unsigned b)
@@ -60,6 +61,16 @@ static void place(shore_ui_t *s)
     int scene_percent = round ? (h < 160 ? 51 : 56) : (w < h ? 55 : 54);
     int sw = split ? w * 51 / 100 : w;
     int sh = (split || s->cfg.panorama) ? h : h * scene_percent / 100;
+    // A small circle cannot stack two button rows, a scene, a reading
+    // and a chart. Share the top chord and leave the lower arc to the plot.
+    bool large = s->large_touch && w >= 128 && h >= 128;
+    bool top_bar = large && round && h < 230;
+    int target = !large ? 0 : top_bar ? bound((h - 30) / 4, 24, 32) : 32;
+    int arc = top_bar ? bound(h / 14, 7, 16) : round ? 38 : 0;
+    if (large && !split && !s->cfg.panorama) {
+        int available = h - 2 * target - arc;
+        sh = top_bar && h < 160 ? available : smin(sh, available);
+    }
     int px = split ? sw : 0, py = split ? 0 : sh, pw = w - px, ph = h - py;
     int f = bound(smin(sw / 22, sh / 8), 12, 26);
     if (round)
@@ -73,6 +84,11 @@ static void place(shore_ui_t *s)
               : compact ? ph * 41 / 100
                         : ph * 39 / 100;
     int pad = round ? w * 17 / 100 : smax(pw / 70, 3);
+    if (large && !s->cfg.panorama) {
+        row = smax(row, target);
+        if (top_bar)
+            pad = w / 4;
+    }
     layout_t *l = &s->l;
     *l = (layout_t){.w = w,
                     .h = h,
@@ -87,6 +103,8 @@ static void place(shore_ui_t *s)
                     .top = top,
                     .stats = row,
                     .round = round,
+                    .top_bar = top_bar,
+                    .min_target = target,
                     .split = split,
                     .compact = compact,
                     .tiny = tiny};
@@ -105,6 +123,18 @@ static void place(shore_ui_t *s)
     l->divider = l->tx + l->tw * 2 / 5;
     l->bayw = 5 * f + f / 2;
     l->bayx = round ? (w - l->bayw) / 2 : margin;
+    if (large) {
+        int play = smax(target, l->tw * 2 / 5);
+        l->tw = play + 3 * l->tf;
+        l->tx = round ? (w - l->tw) / 2 : smax(55, sw - margin - l->tw);
+        if (top_bar) {
+            l->top = l->ty = smax(32, h * 23 / 100);
+            l->bayw = 48;
+            l->bayx = (w - l->bayw - l->tw) / 2;
+            l->tx = l->bayx + l->bayw;
+        }
+        l->divider = l->tx + play;
+    }
     if (!round && l->bayx + l->bayw >= l->tx) {
         l->bayx = 4;
         l->bayw = l->tx - 6;
@@ -116,6 +146,8 @@ static void place(shore_ui_t *s)
     lv_obj_set_hidden(g, s->cfg.panorama);
     if (!s->cfg.panorama) {
         int gap = round ? h - l->ty + smax(10, l->tf * 4 / 5) + 2 : smax(4, ph / 12);
+        if (large)
+            gap = smin(top_bar ? arc : smax(gap, arc), ph - row - target);
         int height = ph - row - gap;
         if (round && height < 18) {
             l->stats = row = smax(17, row - (18 - height));
@@ -172,7 +204,7 @@ static void transport(paint_t p, const shore_ui_t *s)
     const shore_colors_t *c = shore_skin_colors(&s->skin, s->cfg.theme);
     int f = l->tf, x = l->tx, y = l->ty, w = l->tw, r = smax(10, f * 4 / 5);
     int cx = (l->divider + x) / 2, a = f * 2 / 5, b = smax(2, f / 5);
-    bool on_panel = l->round && !s->cfg.panorama;
+    bool on_panel = l->round && !l->top_bar && !s->cfg.panorama;
     shore_box(p, x, y - r, w, 2 * r, 2 * r, on_panel ? c->control : 0x101932, on_panel ? 255 : 195);
     uint32_t play_ink = on_panel && s->skin.active ? c->text : PAPER;
     uint32_t play_accent = on_panel && s->skin.active ? c->line : SURF;
@@ -200,7 +232,12 @@ static void hero(paint_t p, const shore_ui_t *s)
     const layout_t l = s->l;
     bool short_name = l.bayw < 5 * l.font + 4 || (!l.round && l.sw < 146);
     int f = l.font, x = l.bayx + f / 2, y = l.top, r = smax(3, f / 3);
-    if (!s->hidden) {
+    if (!s->hidden && l.top_bar) {
+        // Keep the name legible against the sun on the small circular crop.
+        shore_box(p, l.bayx, y - 10, l.bayw - 3, 20, 10,
+                  s->pressed == HIT_BAY ? 0x00665e : 0x101932, 208);
+        shore_label(p, l.bayx + (l.bayw - 3) / 2, y, 12, 0, PAPER, names[s->cfg.bay]);
+    } else if (!s->hidden) {
         if (s->pressed == HIT_BAY)
             shore_box(p, l.bayx - 3, y - f, l.bayw + 5, 2 * f, f, INK, 170);
         if (!short_name) {
@@ -221,6 +258,10 @@ static void hero(paint_t p, const shore_ui_t *s)
     int cx = l.round ? l.w / 2 : l.margin - 2;
     if (s->cfg.panorama)
         cy = l.round ? l.h * 28 / 100 : l.top + (l.sh - l.top) * 22 / 100;
+    if (l.top_bar)
+        cy = s->cfg.panorama ? l.h / 2 : (l.top + 10 + l.sh) / 2;
+    if (!l.round && l.min_target)
+        cy = smax(cy, l.top + smax(l.min_target / 2, l.font) + size / 2 + 3);
     cy = smax(cy, l.top + (f + size) / 2 + 2);
     shore_label(p, cx + 1, cy + 1, size, l.round ? 0 : -1, 0x263558, clock);
     shore_label(p, cx, cy, size, l.round ? 0 : -1, 0xfff9ee, clock);
@@ -316,10 +357,28 @@ static hit_t hit(const shore_ui_t *s, int x, int y)
     }
     int rr = bound(smax(l->font, l->sh / 12), 14, 32);
     int slop = bound(l->sw / 36, 3, 10);
-    if (abs(y - l->ty) <= rr && x >= l->tx - slop && x < l->tx + l->tw + slop)
-        return x < l->divider ? HIT_PLAY : HIT_SPEED;
-    if (abs(y - l->top) <= rr && x >= l->bayx - slop && x < l->bayx + l->bayw + slop)
-        return HIT_BAY;
+    if (l->min_target) {
+        int side = l->min_target;
+        int radius = smax(rr, side / 2);
+        int bar_top = smax(0, l->ty - radius);
+        int bar_bottom = smax(bar_top + side, l->ty + radius + 1);
+        if (l->round && !l->top_bar) {
+            bar_top = smin(bar_top, l->h - 38);
+            bar_bottom = l->h;
+        }
+        int left = l->top_bar ? l->tx : l->tx - slop;
+        if (y >= bar_top && y < bar_bottom && x >= left && x < l->tx + l->tw + slop)
+            return x < l->divider ? HIT_PLAY : HIT_SPEED;
+        int top = smax(0, l->top - radius);
+        if (y >= top && y < smax(top + side, l->top + radius + 1) &&
+            x >= l->bayx - slop && x < l->bayx + l->bayw + slop)
+            return HIT_BAY;
+    } else {
+        if (abs(y - l->ty) <= rr && x >= l->tx - slop && x < l->tx + l->tw + slop)
+            return x < l->divider ? HIT_PLAY : HIT_SPEED;
+        if (abs(y - l->top) <= rr && x >= l->bayx - slop && x < l->bayx + l->bayw + slop)
+            return HIT_BAY;
+    }
     if (x < l->sw && y < l->sh) {
         if (!l->round && y < l->top + rr / 2)
             return HIT_NONE;
@@ -623,6 +682,25 @@ uint32_t shore_texture_bytes(const shore_ui_t *s)
 void shore_set_partial(shore_ui_t *s, bool enabled)
 {
     shore_scene_set_partial(s->scene, enabled);
+}
+bool shore_large_touch(const shore_ui_t *s)
+{
+    return s && s->large_touch;
+}
+bool shore_set_large_touch(shore_ui_t *s, bool enabled)
+{
+    if (!s)
+        return false;
+    if (s->large_touch == enabled)
+        return true;
+    if (s->editing || s->pressed != HIT_NONE || lv_obj_is_pressed(s->root) ||
+        lv_obj_is_pressed(shore_timeline_object(s->chart)))
+        return false;
+    s->large_touch = enabled;
+    place(s);
+    lv_obj_update_layout(s->root);
+    lv_obj_invalidate(s->root);
+    return true;
 }
 void shore_action(shore_ui_t *s, shore_action_t a)
 {

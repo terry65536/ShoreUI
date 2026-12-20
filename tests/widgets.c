@@ -60,10 +60,25 @@ EXPORT(check_targets) int check_targets(void)
     for (int i = 0; i < 208; ++i)
         CHECK(row[i] == SHORE_TARGET_NONE);
     CHECK(bytes[0] == 0xfe && bytes[209] == 0xfe);
+    CHECK(!shore_set_large_touch(NULL, true));
+    CHECK(!shore_large_touch(s));
+    CHECK(shore_set_large_touch(s, true));
+    CHECK(shore_large_touch(s));
+    CHECK(shore_set_large_touch(s, true));
+    cfg.minute = 875;
+    shore_set(s, cfg);
+    CHECK(shore_large_touch(s) && shore_get(s).minute == 875);
+    CHECK(shore_edit_time(s));
+    CHECK(!shore_set_large_touch(s, false) && shore_large_touch(s));
+    CHECK(shore_finish_time(s, false));
     lv_obj_set_size(panel, 160, 128);
     lv_obj_update_layout(panel);
     CHECK(shore_target_row(s, 100, row, 208) == 160);
     CHECK(row[80] == SHORE_TARGET_TIDE);
+    CHECK(shore_large_touch(s));
+    CHECK(shore_target_row(s, 94, row, 208) == 160 && row[80] == SHORE_TARGET_STATS);
+    CHECK(shore_set_large_touch(s, false) && !shore_large_touch(s));
+    CHECK(shore_target_row(s, 94, row, 208) == 160 && row[80] == SHORE_TARGET_TIDE);
     lv_obj_delete(panel);
     return 0;
 }
