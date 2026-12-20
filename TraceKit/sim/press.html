@@ -1,0 +1,58 @@
+<main id="pressPage" class="wrap" aria-label="长按对照">
+ <section class="work">
+  <div class="row trialBar">
+   <div class="caseBox">
+    <select id="case" aria-label="手势样例或日志"></select>
+    <span id="details"></span>
+   </div>
+   <select id="device" aria-label="对照屏幕"></select>
+  </div>
+  <div id="trials">
+   <article class="raw">
+    <h2><span>A</span><b id="msA"></b><em id="evtA"></em></h2>
+    <div class="stage"><div class="bezel"><canvas id="viewA" aria-label="阈值 A 的海岸屏幕"></canvas><canvas id="pinA" aria-hidden="true"></canvas></div></div>
+    <div class="decision"><strong id="stateA"></strong><span id="readingA"></span></div>
+   </article>
+   <article class="clean">
+    <h2><span>B</span><b id="msB"></b><em id="evtB"></em></h2>
+    <div class="stage"><div class="bezel"><canvas id="viewB" aria-label="阈值 B 的海岸屏幕"></canvas><canvas id="pinB" aria-hidden="true"></canvas></div></div>
+    <div class="decision"><strong id="stateB"></strong><span id="readingB"></span></div>
+   </article>
+  </div>
+  <div class="chart" id="history">
+   <div class="row"><h2>输入时序</h2><output id="now"></output></div>
+   <p id="railKey">短线为按下采样，长线为阈值，圆点为长按事件。</p>
+   <canvas id="rail" aria-label="按真实时间排列的采样和长按阈值，点击可跳到最近的采样"></canvas>
+   <div class="row scrub">
+    <button id="playOne">▶ 播放一次</button>
+    <button id="before" aria-label="上一个输入">‹</button>
+    <input type="range" id="at" min="0" aria-label="按采样和抬手逐步查看">
+    <button id="after" aria-label="下一个输入">›</button>
+    <button id="end">末尾</button>
+   </div>
+   <div class="row keyRow"><span id="stepLabel"></span><span id="position"></span></div>
+  </div>
+ </section>
+ <aside>
+  <div class="row"><h2>长按阈值</h2><button id="defaults">恢复默认</button></div>
+  <label class="raw" for="aMs"><span>A　参考</span><output id="aText"></output></label>
+  <input type="range" id="aMs" min="150" max="1500" step="1" value="400">
+  <label class="clean" for="bMs"><span>B　试验</span><output id="bText"></output></label>
+  <input type="range" id="bMs" min="150" max="1500" step="1" value="650">
+  <div class="row quick"><button data-ms="300">300</button><button data-ms="400">400</button><button data-ms="500">500</button><button data-ms="650">650</button><button data-ms="800">800</button></div>
+  <div id="finding">
+   <div class="row"><span>首次差异</span><b id="difference"></b></div>
+   <p id="summary" role="status"></p>
+   <button id="goDiff">查看这一刻 →</button>
+  </div>
+  <label class="check"><input type="checkbox" id="largePress">海岸大触区</label>
+  <label class="check"><input type="checkbox" id="recordFilter" checked>沿用记录中的滤波参数</label>
+  <p id="rule"></p>
+  <button id="results">保存逐点对照 CSV</button>
+  <details><summary>如何理解对照结果</summary>
+   <p>两屏都从暂停的海岸仪表开始。只在记录的采样点和抬手时推进 LVGL 输入，实际长按事件可能晚于设定值。按住海面可进入全景，按住倍速可打开调时滚轮。</p>
+   <p>导入 ST1 日志后按原尺寸试验，输入节奏来自记录。日志没有保存当时的应用、控件状态或长按阈值。A、B 都是本次试验参数。</p>
+   <p>导出的 shore_press_local.h 仅设置 B 的长按时间。复制到板端示例 main 目录并开启 SHORE_PRESS_LOCAL 后生效。</p>
+  </details>
+ </aside>
+</main>

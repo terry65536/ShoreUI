@@ -204,6 +204,11 @@ typedef shore_ui_t app_view_t;
 #endif
 
 #ifdef CONFIG_SHORE_TOUCH
+#ifdef CONFIG_SHORE_PRESS_LOCAL
+#include "shore_press_local.h"
+_Static_assert(SHORE_PRESS_MS >= 150 && SHORE_PRESS_MS <= 1500,
+               "TraceKit long press threshold must be 150..1500 ms");
+#endif
 #ifdef CONFIG_SHORE_TRACE_ONCE
 #include "shore_trace.h"
 #include "esp_timer.h"
@@ -455,6 +460,9 @@ static void add_touch(lv_display_t *display, app_view_t *ui)
 #endif
     lv_indev_set_user_data(pointer, ui);
     lv_indev_set_type(pointer, LV_INDEV_TYPE_POINTER);
+#ifdef CONFIG_SHORE_PRESS_LOCAL
+    lv_indev_set_long_press_time(pointer, SHORE_PRESS_MS);
+#endif
     lv_indev_set_display(pointer, display);
     lv_indev_set_read_cb(pointer, pointer_read);
 }

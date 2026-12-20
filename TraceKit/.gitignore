@@ -12,3 +12,4 @@ examples/esp32s3/main/shore_display_local.h
 examples/esp32s3/main/shore_desk_local.h
 examples/esp32s3/main/shore_countdown_local.h
 examples/esp32s3/main/shore_filter_local.h
+examples/esp32s3/main/shore_press_local.h

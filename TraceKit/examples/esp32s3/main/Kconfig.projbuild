@@ -36,6 +36,12 @@ config SHORE_TOUCH
     bool "FT6x36 touch at I2C address 0x38"
     default y
 if SHORE_TOUCH
+config SHORE_PRESS_LOCAL
+    bool "Use main/shore_press_local.h from the TraceKit timing comparison"
+    default n
+    help
+        Set the LVGL long press threshold on this input device only.
+        The default uses the project's LVGL setting. ST1 does not record it.
 config SHORE_TRACE_ONCE
     bool "Print one complete single-touch trace after release (debug only)"
     default n

@@ -84,6 +84,7 @@ function showTiming(){
     // dial below, particularly when the narrow layout stacks three rows.
     if(!shot||finger)return;
     const use=!!sameShot();
+    by('tryTiming').disabled=!use;
     by('timing').hidden=by('numbers').hidden=!use;
     by('untimed').hidden=use;
     if(!use)return;
@@ -148,6 +149,7 @@ function loadShots(text,isSample){
     by('shots').replaceChildren(...shots.map(({w,h,r},i)=>
         new Option(String(i+1).padStart(2,'0')+'  '+(examples?labels[i]:(r?'圆屏':'矩形'))+' · '+w+' × '+h)));
     applyShot(0);
+    pressView.imported();
 }
 function timelineCSV(){
     const {times,xy,end,cancelled}=shot;
@@ -196,7 +198,7 @@ function startTrace(){
     new ResizeObserver(plotIntervals).observe(by('timing'));
     loadShots(exampleLog,true);
 }
-try{init();startTrace()}catch(err){
+try{init();startTrace();pressView.start()}catch(err){
     by('failure').hidden=false;
     setText('failure','无法启动触摸采样台。'+err.message);
 }

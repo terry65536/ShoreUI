@@ -1115,6 +1115,96 @@ EXPORT(large_touch) int large_touch(int enabled)
         return shore_large_touch(view);
     return !down && (unsigned)enabled < 2 && shore_set_large_touch(view, enabled);
 }
+
+/* TraceKit uses separate, event-mode WASM instances for the two trials.
+ * tick() rereads the previous pointer. Advancing to a recorded timestamp
+ * must never synthesize a press, particularly just before a release. */
+static struct {
+    shore_touch_filter_t filter;
+    shore_xy_t point;
+    unsigned elapsed, count;
+    int long_at, target;
+    bool ready, round, cancelled;
+} trial;
+static void note_long_press(lv_event_t *event)
+{
+    (void)event;
+    if (trial.ready && trial.long_at < 0)
+        trial.long_at = (int)trial.elapsed;
+}
+EXPORT(trial_boot)
+uint16_t *trial_boot(int w, int h, int round, int threshold, int large, int dead, int jump)
+{
+    static bool attached;
+    if ((unsigned)round > 1 || (unsigned)large > 1 || threshold < 150 || threshold > 1500 ||
+        (unsigned)dead > 12 || (unsigned)jump > 4095 || (jump && jump <= dead))
+        return NULL;
+    trial.ready = false;
+    if (down)
+        cancel();
+    uint16_t *ptr = boot(w, h, round);
+    if (!ptr)
+        return NULL;
+    shore_config_t c = SHORE_DEFAULT;
+    c.shape = round ? SHORE_ROUND : SHORE_RECT;
+    c.playing = false;
+    c.still = true;
+    shore_set(ui, c);
+    if (!shore_set_large_touch(ui, large))
+        return NULL;
+    if (!attached) {
+        lv_indev_add_event_cb(mouse, note_long_press, LV_EVENT_LONG_PRESSED, NULL);
+        attached = true;
+    }
+    lv_indev_set_long_press_time(mouse, (uint16_t)threshold);
+    memset(&trial, 0, sizeof trial);
+    shore_filter_config_t cfg = {(uint16_t)dead, (uint16_t)jump};
+    trial.ready = shore_touch_filter_init(&trial.filter, &cfg);
+    trial.round = round;
+    trial.long_at = -1;
+    lv_refr_now(display);
+    return trial.ready ? ptr : NULL;
+}
+/* Absolute milliseconds relative to the first down. The final up is a
+ * separate read even when it has the same timestamp as the last down. */
+EXPORT(trial_step) int trial_step(unsigned ms, int x, int y, int pressed)
+{
+    if (!trial.ready || ms > 600000 || ms < trial.elapsed || (unsigned)pressed > 1 ||
+        (!trial.count && (ms != 0 || !pressed)))
+        return 0;
+    if (pressed) {
+        if (trial.count >= 512 || (unsigned)x >= (unsigned)width || (unsigned)y >= (unsigned)height)
+            return 0;
+        int dx = 2 * x + 1 - width, dy = 2 * y + 1 - height;
+        if (trial.round && dx * dx + dy * dy > width * width)
+            return 0;
+        if (!trial.count) {
+            const uint8_t *row = target_row(y);
+            trial.target = row ? row[x] : 0;
+        }
+    }
+    lv_tick_inc(ms - trial.elapsed);
+    trial.elapsed = ms;
+    if (pressed) {
+        shore_touch_filter_push(&trial.filter, (shore_xy_t){x, y}, &trial.point);
+        trial.count++;
+        send_pointer(trial.point.x, trial.point.y, true);
+    } else {
+        trial.cancelled = !shore_touch_filter_finish(&trial.filter);
+        if (trial.cancelled)
+            cancel();
+        else
+            send_pointer(trial.point.x, trial.point.y, false);
+        trial.ready = false;
+    }
+    return 1;
+}
+EXPORT(trial_info) int trial_info(int field)
+{
+    const int values[] = {trial.long_at, trial.target, trial.point.x, trial.point.y,
+                          trial.cancelled, (int)trial.count, (int)trial.elapsed};
+    return (unsigned)field < sizeof values / sizeof values[0] ? values[field] : -1;
+}
 EXPORT(wheel_open) int wheel_open(void)
 {
     return !down && shore_edit_time(clock_view());

@@ -4,19 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>ShoreUI · 触摸采样台</title>
+<title>ShoreUI · 长按对照与触摸采样台</title>
 <style>@@STYLE@@</style>
 <script type="application/json" id="initial">__FILTER_INIT__</script>
 </head>
 <body>
 <header><div class="wrap row">
  <div class="brand"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#244654"/><circle cx="24" cy="15" r="7" fill="#ffb377"/><path d="M5 22Q12 15 20 21T35 20M5 29Q12 22 20 28T35 27" fill="none" stroke="#70ebd3" stroke-width="3"/></svg><strong>ShoreUI</strong><h1>触摸采样台</h1></div>
+ <nav id="pages" aria-label="调试工具"><button id="pressTab" aria-pressed="true">长按对照</button><button id="filterTab" aria-pressed="false">采样与滤波</button></nav>
  <div class="actions">
   <button id="logOpen">导入串口日志</button><input type="file" id="logFile" accept=".txt,.log,text/plain" hidden>
   <button id="logPaste">粘贴日志</button>
-  <button class="primary" id="saveConfig"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></svg>导出参数 .h</button>
+  <button class="primary" id="saveConfig" hidden><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></svg>导出参数 .h</button>
+  <button class="primary" id="pressSave"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></svg>导出 B 参数 .h</button>
  </div>
 </div></header>
+<p class="wrap" role="status" id="logStatus" hidden></p>
+@@PRESS_VIEW@@
 <section id="capture" class="wrap" aria-label="采样节奏">
  <div id="sourcePanel">
   <div class="row"><span class="eyebrow" id="origin">合成样例</span><button id="examples">恢复样例</button></div>
@@ -38,7 +42,6 @@
  </div>
  <div id="untimed" hidden>当前轨迹只有坐标。选择采集记录或导入 ST1 日志，即可查看相邻采样点的时间间隔。<button id="restoreShot">回到采集记录</button></div>
 </section>
-<p class="wrap" role="status" id="logStatus" hidden></p>
 <dialog id="pasteDialog">
  <form id="pasteForm">
   <div class="row"><h2>粘贴串口记录</h2><button type="button" id="closePaste">取消</button></div>
@@ -47,7 +50,7 @@
   <p role="alert" id="pasteError"></p><button class="primary">读取日志</button>
  </form>
 </dialog>
-<main class="wrap">
+<main id="filterPage" class="wrap">
  <section class="work" aria-label="触摸对照">
   <div class="row toolbar">
    <nav id="scenes" aria-label="内置轨迹"><button>定点抖动</button><button>单点突跳</button><button>转动调光</button><button>快速滑动</button></nav>
@@ -84,6 +87,7 @@
   </div>
  </section>
  <aside>
+  <button id="tryTiming">用这段记录对照长按 →</button>
   <div class="row"><h2>滤波参数</h2><button id="reset">恢复默认</button></div>
   <div id="modes" role="group" aria-label="滤波预设"><button>直通</button><button>轻度</button><button>均衡</button><button>强力</button></div>
   <label for="dead">静止容差<output id="deadText"></output></label>

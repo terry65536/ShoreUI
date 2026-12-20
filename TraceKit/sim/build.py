@@ -11,11 +11,11 @@ def inline(value):
 def b64(data):
     return base64.b64encode(data).decode('ascii')
 def assemble(wasm):
-    css=read(sim/'filter.css')+ '\n'+read(sim/'trace.css')
-    code=read(sim/'filter.js')+ '\n'+read(sim/'trace.js')
+    css='\n'.join(read(sim/s) for s in ('filter.css','trace.css','press.css'))
+    code='\n'.join(read(sim/s) for s in ('filter.js','trial.js','press.js','trace.js'))
     licenses='\n\n'.join(read(p) for p in sorted((root/'licenses').glob('*.txt'))+[root/'LICENSE'])
     page=read(sim/'filter.html')
-    fields={'@@STYLE@@':css,'@@SCRIPT@@':code,'@@PIXELS@@':read(sim/'pixels.js'),
+    fields={'@@PRESS_VIEW@@':read(sim/'press.html'),'@@STYLE@@':css,'@@SCRIPT@@':code,'@@PIXELS@@':read(sim/'pixels.js'),
             '@@SIZES@@':inline(json.loads(read(sim/'sizes.json'))),
             '__FILTER_INIT__':inline(dict(screen=[240,240,1],theme=0)),
             '__FILTER_BYTES__':b64(wasm.read_bytes()),'__FILTER_LEGAL__':b64(licenses.encode()),

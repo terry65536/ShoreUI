@@ -45,10 +45,13 @@ C 测试使用 Node.js 与 Zig。浏览器测试需要 Python Playwright 以及�
 ```sh
 node tests/test.cjs
 python tests/browser.py
+node tests/press.cjs
+python tests/press.py
 ```
 
 - C 测试从[示例源文件](../examples/esp32s3/main/main.c)抽取读取回调，用模拟总线运行 8 种配置。另检查计数器回绕、越界、超长手势、输出失败、取消、冻结和样例日志的逐字节重建。
 - [圆屏测试](../tests/round.c)逐点比较 240 × 240 屏幕上的面板边界、恒等校准和采集器。相对 0.31.0 的未校准判定修复了 337 个边缘位置，原版本文件保留。
 - [无界面浏览器测试](../tests/browser.py)检查 33 种预设、自定义 236 × 206 屏幕、6 种窗口宽度、24 组错误输入、单点按压、时序定位、触摸取消、参数与 CSV 下载。
+- [长按对照](PRESS.md)用 [LVGL 测试](../tests/press.cjs)覆盖 198 组手势、边界时刻、反向定位和像素复现。另有[网页测试](../tests/press.py)检查 7 种窗口宽度、日志导入、两个工具之间的切换、单次播放、停止和导出。
 
 本次另用本地 ESP-IDF 5.5 缓存和 Xtensa 工具链编译了 58 个组件源文件和 36 种板端配置。海岸、灯光、带滤波的桌面示例完成 ELF 链接。未烧录硬件，未测量真实设备的抖动、读触延迟或渲染帧率。

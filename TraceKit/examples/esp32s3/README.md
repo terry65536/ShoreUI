@@ -6,6 +6,10 @@
 
 ## 构建
 
+若要对照长按操作，保留默认海岸启动页。将「长按对照」中导出的 `shore_press_local.h` 放到本例 `main/` 目录，保留已有同名文件的副本。在 **ShoreUI board wiring** 开启 `SHORE_TOUCH` 和 `SHORE_PRESS_LOCAL`。也可将[650 ms 样例](../profiles/press.h)另存为该文件名。固件对该输入设备调用 `lv_indev_set_long_press_time`，支持 150 至 1500 ms。此设置影响使用该指针设备的所有页面。关闭后沿用工程自己的 LVGL 配置。
+
+仅试用长按阈值时可关闭串口采集。需要记录时再启用 `SHORE_TRACE_ONCE`。ST1 不保存长按阈值，请自行记下测试时的配置。不要把长按头文件与 `shore_filter_local.h` 混用。
+
 保留包中的目录结构。在已激活 ESP-IDF 的终端进入本目录，首次解析依赖可能需要联网。
 
 ```sh

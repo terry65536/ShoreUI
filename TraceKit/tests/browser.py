@@ -42,6 +42,7 @@ with sync_playwright() as sp:
         el('clipboard').fill(data)
         el('pasteForm').locator('button.primary').click()
     expect(el('failure')).to_be_hidden()
+    el('filterTab').click()
     check('pointCount','81');check('duration','1396ms');check('peak','88ms')
     check('rawEvents','52');check('stableEvents','41')
     check('intervalInfo','中位数 16 ms · 末点至抬手 18 ms')

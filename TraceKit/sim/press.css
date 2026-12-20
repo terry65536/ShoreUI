@@ -1,0 +1,110 @@
+/* SPDX-License-Identifier: MIT */
+#pages,.caseBox,.quick,.decision,#trials h2{display:flex;align-items:center;gap:8px}
+#pages{gap:4px;background:#071c2a;padding:4px;border-radius:13px;border:1px solid var(--hair)}
+#pages button{border:0;font-size:13px;background:transparent;padding:8px 17px;color:#bcd4df}
+#pages button[aria-pressed=true],.quick [aria-pressed=true]{color:var(--a);background:#214955}
+#pressPage{padding-top:26px;align-items:stretch;gap:clamp(16px,2.3vw,38px)}
+#pressPage .work{gap:18px}
+#case,#device{font-size:14px;padding:10px;max-width:100%}
+#case{color:var(--a);font-weight:600}
+#device{width:180px}
+.caseBox{flex-wrap:wrap}
+#details,#stepLabel,#position,#trials em,.decision span{font-size:12px;font-style:normal;color:#b6d1dc;font-weight:400;letter-spacing:0}
+#trials{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;flex:1}
+#trials article{gap:9px;border:1px solid var(--hair);border-radius:21px;padding:18px 16px 15px;background:linear-gradient(155deg,#173647aa,#0c2636b8)}
+#trials h2,.decision{width:100%}
+#trials h2 span{display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 14%,transparent);width:27px;height:27px;border-radius:9px;font:700 15px/1 system-ui}
+#trials h2 b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+#trials em{margin-left:auto}
+#trials .stage{min-height:clamp(222px,34vh,420px)}
+#trials canvas{cursor:default;touch-action:pan-y}
+#trials .bezel{--rim:clamp(8px,.88vw,14px);border-radius:22px}
+#trials.round .bezel{border-radius:50%}
+.decision{align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;padding-top:12px;border-top:1px solid var(--hair)}
+.decision strong{font-size:16px;font-weight:600;color:var(--accent)}
+#pressPage aside{gap:11px;padding:clamp(18px,1.7vw,27px)}
+#pressPage aside>label{color:var(--accent)}
+#pressPage aside output{color:var(--accent)}
+#aMs{accent-color:var(--raw)}
+#defaults,#goDiff{border:none;background:transparent;color:var(--a);padding:4px 0}
+.quick{gap:6px}
+.quick button{padding:6px 0;flex:1;font-variant-numeric:tabular-nums}
+#finding{background:#071b2aa6;border:1px solid #78e5d63b;border-radius:15px;padding:15px 17px;margin:6px 0 0}
+#finding b{color:var(--a);font-size:18px}
+#summary{color:#cbdee7;margin:7px 0;min-height:44px;font-size:13px}
+#goDiff:disabled{display:none}
+#history{padding:18px 21px}
+#history h2{font-size:15px}
+#now{font-variant-numeric:tabular-nums;color:var(--a)}
+#rail{height:114px;width:100%;display:block;cursor:crosshair;touch-action:pan-y}
+.scrub,.keyRow{gap:8px}
+.scrub button{font-size:13px;padding:6px 11px;min-height:34px}
+#before,#after{font-size:20px;line-height:1}
+#playOne{color:var(--a);min-width:94px;background:#163c47}
+.keyRow{flex-wrap:wrap;margin-top:10px;font-variant-numeric:tabular-nums}
+#rule{min-height:36px}
+#pressPage .check{justify-content:flex-start}
+#pressPage .check:has(:disabled){color:var(--soft)}
+#railKey{margin-top:5px;font-size:11px;color:#aac6d1}
+@media(min-width:931px){#filterPage #notice{min-height:42px}}
+@media(max-width:1080px){
+ header .brand h1{display:none}
+ #trials{gap:9px}
+ #trials article{padding:13px}
+ #trials h2{flex-wrap:wrap}
+ .decision{justify-content:center;flex-direction:column}
+ #trials .stage{min-height:clamp(177px,24vw,330px)}
+}
+@media(max-width:930px){
+ header .row{flex-wrap:wrap}
+ #pages button{padding-inline:11px}
+ #trials .stage{min-height:clamp(190px,35vw,330px)}
+ #pressPage{max-width:800px}
+ #pressPage aside{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}
+ #pressPage aside>*{grid-column:span 2}
+ #pressPage aside .check{grid-column:span 1}
+}
+@media(max-width:730px){
+ header .brand h1{display:block}
+ header .actions{width:100%}
+ header .actions button{flex:1}
+}
+@media(max-width:620px){
+ #pressPage{padding-top:14px}
+ #pressPage .work{gap:11px}
+ #pressPage aside{display:flex}
+ #pressPage aside .check{align-self:stretch}
+ .trialBar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);position:relative;padding-bottom:24px;gap:7px}
+ #case,#device{width:100%;padding:8px 3px;font-size:12px}
+ #details{position:absolute;left:2px;bottom:0;font-size:11px}
+ #trials{gap:6px}
+ #trials article{padding:9px 5px;border-radius:15px;gap:5px}
+ #trials h2{justify-content:center;gap:4px}
+ #trials h2 b{font-size:13px}
+ #trials h2 span{width:21px;height:21px;font-size:12px;border-radius:6px}
+ #trials em{width:100%;text-align:center;font-size:11px}
+ #trials .stage{min-height:clamp(135px,42vw,250px)}
+ #trials .bezel{--rim:6px;border-radius:12px}
+ .decision{padding-top:7px}
+ .decision strong{font-size:14px}
+ .decision span{font-size:11px}
+ #history{padding:12px}
+ #rail{height:105px}
+ #now,#stepLabel,#position{font-size:11px}
+ .scrub{gap:5px}
+ .scrub button{padding:4px 8px}
+ #playOne{min-width:76px;font-size:11px}
+}
+@media(max-width:410px){
+ header .brand h1{font-size:14px}
+ #pages button{font-size:12px;padding:7px 9px}
+ #pressSave{flex:1.25}
+}
+@media(max-width:355px){
+ #history{padding:10px 8px}
+ #pages button{padding-inline:6px}
+ #trials article{padding-inline:2px}
+ #trials h2 b{font-size:12px}
+ header .brand{gap:6px}
+ #history h2{font-size:13px}
+}
