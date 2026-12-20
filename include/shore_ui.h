@@ -43,6 +43,10 @@ shore_ui_t *shore_create(lv_obj_t *parent, const shore_config_t *config);
 lv_obj_t *shore_object(shore_ui_t *s);
 void shore_action(shore_ui_t *s, shore_action_t action);
 void shore_set(shore_ui_t *s, shore_config_t config);
+/* Enabled by default. Disable to request the whole scene on each animation
+ * step, e.g. for comparison with a driver that prefers full-width updates.
+ * This setting survives shore_set() and does not change the clock. */
+void shore_set_partial(shore_ui_t *s, bool enabled);
 shore_config_t shore_get(const shore_ui_t *s);
 /* Cancel an interrupted touch sequence. No new action on release. */
 void shore_cancel_touch(shore_ui_t *s);
@@ -56,6 +60,7 @@ uint32_t shore_texture_bytes(const shore_ui_t *s);
  * phase is an animation frame. No internal timer for this component. */
 shore_scene_t *shore_scene_create(lv_obj_t *parent);
 lv_obj_t *shore_scene_object(shore_scene_t *s);
+void shore_scene_set_partial(shore_scene_t *s, bool enabled);
 void shore_scene_set(shore_scene_t *s, unsigned minute, unsigned height, unsigned bay,
                      unsigned phase);
 

@@ -18,6 +18,57 @@ static uint16_t frame[MAX_PIXELS], buffer[MAX_SIDE * 24];
 static shore_ui_t *ui;
 static unsigned sequence;
 static uint32_t transferred;
+static bool whole_scene;
+static bool panel_buffer;
+// Test option. Set before boot(). The normal simulator keeps the original
+// buffer size so existing screenshots keep the same LVGL strip boundaries.
+EXPORT(panel_rows) void panel_rows(int enable)
+{
+    panel_buffer = enable;
+}
+// Host only. Record the rectangles LVGL really handed to the flush callback.
+// Coalesce adjacent DMA strips only if this leaves the exact area unchanged.
+enum { MAX_AREAS = 128 };
+static uint16_t areas[MAX_AREAS][4];
+static int area_count;
+static void record_area(const lv_area_t *a)
+{
+    if (area_count < 0)
+        return;
+    if (area_count > 0) {
+        uint16_t *p = areas[area_count - 1];
+        if (p[0] == a->x1 && p[2] == a->x2 && p[3] + 1 == a->y1) {
+            p[3] = a->y2;
+            return;
+        }
+    }
+    if (area_count == MAX_AREAS) {
+        area_count = -1;
+        return;
+    }
+    uint16_t *p = areas[area_count++];
+    p[0] = a->x1;
+    p[1] = a->y1;
+    p[2] = a->x2;
+    p[3] = a->y2;
+}
+EXPORT(regions) const uint16_t *regions(void)
+{
+    return &areas[0][0];
+}
+// Returns -1 on overflow. Read regions() before the next display operation.
+EXPORT(take_regions) int take_regions(void)
+{
+    int count = area_count;
+    area_count = 0;
+    return count;
+}
+EXPORT(partial) void partial(int enable)
+{
+    whole_scene = !enable;
+    if (ui)
+        shore_set_partial(ui, enable);
+}
 
 static void flush(lv_display_t *d, const lv_area_t *a, uint8_t *map)
 {
@@ -25,6 +76,7 @@ static void flush(lv_display_t *d, const lv_area_t *a, uint8_t *map)
     for (int y = a->y1; y <= a->y2; y++, map += row)
         memcpy(frame + y * width + a->x1, map, row);
     transferred += (uint32_t)row * (a->y2 - a->y1 + 1);
+    record_area(a);
     sequence++;
     lv_display_flush_ready(d);
 }
@@ -54,8 +106,6 @@ EXPORT(boot) uint16_t *boot(int w, int h, int round)
         display = lv_display_create(w, h);
         lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565);
         lv_display_set_flush_cb(display, flush);
-        lv_display_set_buffers(display, buffer, NULL, sizeof buffer,
-                               LV_DISPLAY_RENDER_MODE_PARTIAL);
         mouse = lv_indev_create();
         lv_indev_set_type(mouse, LV_INDEV_TYPE_POINTER);
         lv_indev_set_read_cb(mouse, read_pointer);
@@ -69,13 +119,17 @@ EXPORT(boot) uint16_t *boot(int w, int h, int round)
         lv_obj_delete(shore_object(ui));
         lv_display_set_resolution(display, w, h);
     }
+    size_t capacity = panel_buffer ? w * 24 * sizeof buffer[0] : sizeof buffer;
+    lv_display_set_buffers(display, buffer, NULL, capacity, LV_DISPLAY_RENDER_MODE_PARTIAL);
     calibrated = rejected = false;
     height = h;
     width = w;
+    area_count = 0;
     c.shape = round ? SHORE_ROUND : SHORE_RECT;
     ui = shore_create(lv_screen_active(), &c);
     if (!ui)
         return NULL;
+    shore_set_partial(ui, !whole_scene);
     lv_refr_now(display);
     return frame;
 }
@@ -83,7 +137,8 @@ EXPORT(preview) uint16_t *preview(int minute, int bay)
 {
     static uint16_t thumb[128 * 76];
     shore_art(thumb, 128, 76, (unsigned)minute % 1440,
-              shore_level_cm((unsigned)minute, bay) * 1000 / 312, (unsigned)bay % 3, 0, false);
+              shore_level_cm((unsigned)minute, bay) * 1000 / 312, (unsigned)bay % 3, 0, false,
+              NULL);
     return thumb;
 }
 EXPORT(redraw) unsigned redraw(void)

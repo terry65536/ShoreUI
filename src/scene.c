@@ -13,15 +13,59 @@ struct shore_scene {
     lv_image_dsc_t image;
     int scale, minute, height, bay;
     unsigned phase;
-    bool round;
+    bool round, whole;
+    shore_motion_t motion;
 };
 
-static void redraw(shore_scene_t *s)
+static void invalidate_motion(shore_scene_t *s, const shore_motion_t *old, unsigned previous)
+{
+    lv_area_t obj;
+    lv_obj_get_coords(s->obj, &obj);
+    int k = s->scale;
+    for (int i = 0; i < MOTION_COUNT; ++i) {
+        if (i == GULLS && previous / 3 == s->phase / 3 && previous / 4 == s->phase / 4)
+            continue;
+        if (i == BOAT && previous / 3 == s->phase / 3 && previous / 5 == s->phase / 5)
+            continue;
+        lv_area_t a = old->box[i], b = s->motion.box[i];
+        if (a.x1 > a.x2)
+            a = b;
+        else if (b.x1 <= b.x2) {
+            a.x1 = smin(a.x1, b.x1);
+            a.y1 = smin(a.y1, b.y1);
+            a.x2 = smax(a.x2, b.x2);
+            a.y2 = smax(a.y2, b.y2);
+        }
+        if (a.x1 > a.x2)
+            continue;
+        // A small boat's sail can cross the horizon. Its submerged end
+        // is already in the water update and need not be submitted twice.
+        if (i != WATER)
+            a.y2 = smin(a.y2, s->motion.box[WATER].y1 - 1);
+        // Convert inclusive texture bounds to absolute display pixels.
+        // Keep a guard texel for LVGL's nearest-neighbour transform.
+        int pad = k == 1 ? 0 : k;
+        lv_area_t r = {smax(obj.x1, obj.x1 + a.x1 * k - pad), smax(obj.y1, obj.y1 + a.y1 * k - pad),
+                       smin(obj.x2, obj.x1 + (a.x2 + 1) * k - 1 + pad),
+                       smin(obj.y2, obj.y1 + (a.y2 + 1) * k - 1 + pad)};
+        if (a.y1 <= a.y2 && r.x1 <= r.x2 && r.y1 <= r.y2)
+            lv_obj_invalidate_area(s->obj, &r);
+    }
+}
+static void redraw(shore_scene_t *s, bool animate, unsigned previous)
 {
     lv_image_dsc_t *im = &s->image;
-    if (im->data)
+    if (im->data) {
+        shore_motion_t old = s->motion;
         shore_art((uint16_t *)im->data, im->header.w, im->header.h, s->minute, s->height, s->bay,
-                  s->phase, s->round);
+                  s->phase, s->round, &s->motion);
+        // Wind streaks and stars are distributed over the entire sky.
+        // Update the whole scene whenever their shared phase changes.
+        if (animate && !s->whole && previous / 6 == s->phase / 6) {
+            invalidate_motion(s, &old, previous);
+            return;
+        }
+    }
     lv_obj_invalidate(s->obj);
 }
 static void scene_event(lv_event_t *e)
@@ -63,7 +107,7 @@ static void scene_event(lv_event_t *e)
                                .data_size = (uint32_t)(sw * sh * 2),
                                .data = pixels};
         s->scale = k;
-        redraw(s);
+        redraw(s, false, 0);
         break;
     }
     case LV_EVENT_DRAW_MAIN: {
@@ -113,18 +157,24 @@ void shore_scene_round(shore_scene_t *s, bool round)
 {
     if (s->round != round) {
         s->round = round;
-        redraw(s);
+        redraw(s, false, 0);
     }
 }
 void shore_scene_set(shore_scene_t *s, unsigned minute, unsigned height, unsigned bay,
                      unsigned phase)
 {
     int m = minute % 1440, b = bay % 3, h = height > 1000 ? 1000 : (int)height;
-    if (s->minute == m && s->height == h && s->bay == b && s->phase == phase)
+    bool animate = s->minute == m && s->height == h && s->bay == b;
+    unsigned previous = s->phase;
+    if (animate && previous == phase)
         return;
     s->minute = m;
     s->height = h;
     s->bay = b;
     s->phase = phase;
-    redraw(s);
+    redraw(s, animate, previous);
+}
+void shore_scene_set_partial(shore_scene_t *s, bool enabled)
+{
+    s->whole = !enabled;
 }

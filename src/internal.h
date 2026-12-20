@@ -36,6 +36,12 @@ void shore_label(paint_t p, int x, int y, int size, int align, uint32_t color, c
 void shore_box(paint_t p, int x, int y, int w, int h, int r, uint32_t rgb, int opa);
 void shore_stroke(paint_t p, int x, int y, int xx, int yy, int width, uint32_t rgb, int opa);
 void shore_disc(paint_t p, int x, int y, int r, uint32_t rgb, int opa);
+/* Inclusive texture coordinates of moving elements. Track both footprints
+ * when an element moves or disappears. An empty box has x1 > x2. */
+enum { WATER, BOAT, GULLS, METEOR, LANDMARK, MOTION_COUNT };
+typedef struct {
+    lv_area_t box[MOTION_COUNT];
+} shore_motion_t;
 void shore_art(uint16_t *buf, int w, int h, int minute, int level, int bay, unsigned phase,
-               bool round);
+               bool round, shore_motion_t *motion);
 void shore_scene_round(shore_scene_t *s, bool round);

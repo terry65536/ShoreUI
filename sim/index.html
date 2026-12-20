@@ -172,6 +172,72 @@ aside{padding-top:22px}
  .stagehead #calibrate span{display:inline}
  #calStep{font-size:13px;padding:4px;margin:4px 5px}
 }
+.viewbar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:0 8px 10px}
+.viewbar #mode{margin:0}
+#compare{font-weight:600;font-size:13px;color:#255261;background:#ffffffcc;box-shadow:inset 0 0 0 1px #c8d9dc;padding:10px 14px;border-radius:11px}
+#compare:hover{background:white;color:#006558}
+.calibrating .viewbar{display:none}
+#report{width:min(840px,95vw);max-width:95vw;max-height:94svh;background:#f8faf9;padding:clamp(14px,2.5vw,26px)}
+#reportTitle{font-size:20px}
+#reportContext,#reportHelp{font-size:13px;color:#556d78;margin:0}
+#reportContext{font-variant-numeric:tabular-nums}
+.sampleSetup{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:0 0 15px;flex-wrap:wrap}
+#testRate{display:flex;gap:3px;align-items:center;background:#e6eeee;padding:3px;border-radius:9px}
+#testRate button{background:none;font-size:12px;line-height:1.5;font-weight:600;padding:4px 10px;color:#4c6673;border-radius:6px}
+#testRate button[aria-pressed=true]{color:#075c55;background:white;box-shadow:0 1px 4px #1026371a}
+#testRate button[hidden]{display:none}
+.totals{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;flex-wrap:wrap}
+.kpi{display:flex;align-items:center;gap:10px;line-height:1.25}
+#saving{font:700 30px var(--mono);letter-spacing:-1px;color:#006f62}
+.kpi span{font-size:13px;color:#355262;font-weight:600}
+#same{padding:4px 10px;border-radius:16px;background:#ddf3ea;color:#086455;font-size:12px;font-weight:600}
+#same.fail{color:#88281e;background:#fbe2dd}
+.sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.result{background:white;border:1px solid #dbe5e6;border-radius:14px;padding:13px 15px;min-width:0;--signal:#e89b54}
+.result:last-child{--signal:#079680}
+.result h2{display:flex;align-items:center;gap:7px;font-size:14px}
+.result h2:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--signal)}
+.result strong{font:600 16px var(--mono)}
+.track{border-radius:3px;height:5px;margin:8px 0 12px;background:#edf1f2;overflow:hidden}
+.callbacks{display:block;font-size:12px;color:#566f7b;font-variant-numeric:tabular-nums;margin-top:2px}
+.track div{background:var(--signal);height:100%}
+.mat{background:#142939;padding:9px;border-radius:8px;display:grid;place-items:center}
+.mat canvas{display:block;image-rendering:pixelated;max-width:100%;max-height:32svh;aspect-ratio:var(--ratio);width:min(100%,calc(32svh * var(--ratio)))}
+.result footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:10px 0 0;font-size:12px;color:#607583}
+.result footer b{font:600 13px var(--mono);color:#143548}
+#framePick{margin:16px 0 10px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+#framePick button{padding:6px 0;display:flex;flex-direction:column;gap:4px;border:1px solid #d6e3e5;color:#4b626f;border-radius:8px;background:white;font:600 12px var(--mono)}
+#framePick button[aria-pressed=true]{border-color:#086b63;color:#06584c;background:#dff4ec}
+#framePick button:hover{border-color:#086b63}
+#framePick i{width:72%;height:4px;border-radius:4px;background:linear-gradient(to right,#139782 var(--fraction),#dde8e9 var(--fraction))}
+#reportHelp{font-size:12px;line-height:1.7}
+.framehead{margin-top:16px;font-size:13px;font-weight:600}
+.framehead+#framePick{margin-top:8px}
+.framehead label{display:flex;align-items:center;gap:4px;font-size:12px;color:#38616b;cursor:pointer}
+#highlight{accent-color:var(--teal)}
+@media(max-width:600px){
+ .sides{gap:7px}.result{padding:9px;border-radius:10px}.result .line{display:block}
+ .result h2{font-size:13px}.result strong{font-size:14px}.callbacks{font-size:11px;margin-top:0}
+ .track{margin:6px 0 9px}.mat{padding:4px}.mat canvas{max-height:28svh;width:min(100%,calc(28svh * var(--ratio)))}
+ .result footer{gap:2px;display:grid;font-size:11px}.result footer b{font-size:12px}
+ .totals{gap:7px;margin-bottom:12px}#reportContext{font-size:12px}.sampleSetup{margin-bottom:10px}#saving{font-size:25px}
+ #same{font-size:11px;padding:3px 7px}#framePick{gap:4px}
+ .viewbar{gap:6px;margin-top:6px}.viewbar #mode button{padding:6px 8px;gap:4px;font-size:12px}
+ #compare{padding:9px;font-size:12px;gap:5px}
+}
+@media(max-width:365px){.viewbar svg{display:none}}
+@media(max-height:720px){
+ #report{padding:14px}
+ .mat canvas{max-height:27svh;width:min(100%,calc(27svh * var(--ratio)))}
+ #closeReport{padding:6px 8px}.sampleSetup{margin:2px 0 9px;gap:5px}
+ #reportTitle{font-size:17px}.totals{margin-bottom:9px;gap:5px}#saving{font-size:22px}
+ .result footer,.framehead{margin-top:7px}
+ .framehead+#framePick{margin:6px 0}#reportHelp{line-height:1.5}
+}
+@media(max-width:365px) and (max-height:720px){
+ .mat canvas{max-height:22svh;width:min(100%,calc(22svh * var(--ratio)))}
+ .kpi{gap:6px}#savingLabel{font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -196,7 +262,8 @@ aside{padding-top:22px}
 <div class="line stagehead"><div class="line"><div class="status"><i></i>LVGL 9.6</div><span> / </span><span class="mono" id="dimensions"></span></div><div class="line"><button id="calibrate" title="体验五点触摸校准" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg><span>触摸校准</span></button><button id="focus" aria-label="切换放大预览" title="切换专注模式"><svg><use href="#i-expand"/></svg><span>放大预览</span></button></div></div>
 <div id="stage"><div id="fit"><div id="device"><canvas id="lcd" tabindex="0" aria-label="潮间模拟器。空格播放暂停，左右箭头调整时间"></canvas></div></div><p hidden id="error"></p></div>
 <div id="calStep" role="status" aria-live="polite"><span id="calTitle"></span><small id="calDetail"></small></div>
-<div id="mode" role="group" aria-label="选择视图"><button><svg viewBox="0 0 24 24"><path d="M2 8c4-6 6 6 11 0s6 6 9 0M2 16c4-6 6 6 11 0s6 6 9 0"/></svg>潮汐仪表</button><button><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>全景时钟</button></div>
+<div class="viewbar"><div id="mode" role="group" aria-label="选择视图"><button><svg viewBox="0 0 24 24"><path d="M2 8c4-6 6 6 11 0s6 6 9 0M2 16c4-6 6 6 11 0s6 6 9 0"/></svg>潮汐仪表</button><button><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>全景时钟</button></div>
+<button id="compare" title="比较同一秒内两种刷新方式的像素传输量"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 16v-3m5 3V8m5 8v-6"/></svg>刷新对比</button></div>
 <div class="foot"><div class="line"><svg><use href="#i-touch"/></svg><span id="touchHint">轻触海面暂停，长按切换视图</span></div><span id="memory"></span></div>
 </section>
 <aside>
@@ -228,9 +295,37 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4m12-8 4 4-4 4"/></svg>左右滑动海面跳到相邻潮次</p>
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 </div>
-<div class="meta">虚构潮汐 · 仅供演示<button id="about">v0.4.0 · 许可</button></div>
+<div class="meta">虚构潮汐 · 仅供演示<button id="about">v0.5.0 · 许可</button></div>
 </aside>
 </main>
+<dialog id="report" aria-labelledby="reportTitle">
+<div class="line"><h1 id="reportTitle">刷新对比</h1><button id="closeReport" aria-label="关闭刷新对比"><svg><use href="#i-close"/></svg></button></div>
+<div class="sampleSetup"><p id="reportContext"></p>
+<div id="testRate" role="group" aria-label="对比倍速">
+<button id="standard" aria-pressed="true">标准 1×</button><button id="selectedRate" aria-pressed="false"></button>
+</div></div>
+<div id="reportBody">
+<div class="totals"><div class="kpi"><span id="savingLabel">传输量减少</span><strong id="saving"></strong></div><span id="same"></span></div>
+<div class="sides">
+<article class="result">
+<div class="line"><h2>整块场景</h2><strong id="fullTotal"></strong></div>
+<span class="callbacks" id="fullCalls"></span>
+<div class="track"><div id="fullBar"></div></div>
+<div class="mat"><canvas id="fullFrame" aria-label="整块场景刷新范围"></canvas></div>
+<footer><span>所选帧</span><b id="fullBytes"></b></footer>
+</article>
+<article class="result">
+<div class="line"><h2>局部刷新</h2><strong id="partTotal"></strong></div>
+<span class="callbacks" id="partCalls"></span>
+<div class="track"><div id="partBar"></div></div>
+<div class="mat"><canvas id="partFrame" aria-label="局部刷新范围"></canvas></div>
+<footer><span>所选帧</span><b id="partBytes"></b></footer>
+</article>
+</div>
+<div class="line framehead"><span id="frameLabel"></span><label><input id="highlight" type="checkbox" checked>标出刷新范围</label></div>
+<div id="framePick" role="group" aria-label="选择动画帧"></div>
+<p id="reportHelp">点数字逐帧查看，绿条表示传输比例。两边均用 24 行缓冲区，独立播放 1 秒动画。只统计 LVGL 提交的 RGB565 像素，排除初始画面、总线指令和硬件耗时。</p>
+</div></dialog>
 <dialog id="seekDialog" aria-labelledby="seekTitle"><form id="seekForm">
 <div class="line"><h1 id="seekTitle">定位时刻</h1><button type="button" id="closeSeek" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
 <label for="targetTime">输入时分，定位后暂停播放</label><input type="time" id="targetTime" step="60" required>
@@ -258,7 +353,7 @@ aside{padding-top:22px}
 const $=id=>document.getElementById(id),canvas=$('lcd'),ctx=canvas.getContext('2d',{alpha:false});
 const profiles=[[[480,320],[160,128],[240,135],[280,140],[320,170],[320,240],[480,272],[536,240],[800,480],[1024,600]],[[320,480],[128,160],[135,240],[170,320],[240,280],[240,320],[240,536],[320,536],[368,448],[410,502],[480,800]],[[240,240],[128,128],[160,160],[320,320],[360,360],[480,480]],[[466,466],[160,160],[240,240],[360,360],[412,412],[480,480]]];
 const presets=[['晨曦',365],['晴昼',740],['暮色',1062],['星夜',1320]];
-let e,ptr,w,h,img,shape=0,seq=-1,active=null,previous='',last=0;
+let engine,e,ptr,w,h,img,shape=0,seq=-1,active=null,previous='',last=0;
 let lastBay=-1;
 function thumbnails(bay){
     [...$('times').children].forEach((button,i)=>{
@@ -269,7 +364,7 @@ function thumbnails(bay){
 }
 const two=n=>String(n).padStart(2,'0');
 function image565(data,addr){
- const view=new Uint16Array(e.memory.buffer,addr,data.width*data.height),out=data.data;
+ const view=typeof addr==='number'?new Uint16Array(e.memory.buffer,addr,data.width*data.height):addr,out=data.data;
  for(let i=0,j=0;i<view.length;i++){
    const v=view[i],r=v>>11,g=v>>5&63,b=v&31;
    out[j++]=(r<<3)|(r>>2);out[j++]=(g<<2)|(g>>4);out[j++]=(b<<3)|(b>>2);out[j++]=255;
@@ -298,6 +393,7 @@ function calibrationPanel(){
 }
 function render(dt=0){
  const n=dt ? e.tick(dt) : e.redraw();
+ e.take_regions();
  if(seq===n)return;
  seq=n;image565(img,ptr);ctx.putImageData(img,0,0);
  const state=[0,1,2,3,5,6,7,8,10].map(i=>e.get(i)).concat(e.cal_info(0),e.cal_info(1)), [minute,speed,bay,playing,theme,panorama,still,bytes,visible]=state;
@@ -356,7 +452,133 @@ function focusMode(){
  const on=document.body.classList.toggle('focus');
  $('focus').querySelector('span').textContent=on?'退出放大':'放大预览';resize();
 }
+// The comparison has its own pair of LVGL instances. The active screen,
+// calibration mapping and running clock never receive the benchmark ticks.
+function compareAnimation(speed){
+ function side(partial){
+   const x=new WebAssembly.Instance(engine,{}).exports;
+   x._initialize();
+   x.panel_rows(1);
+   x.partial(partial);
+   const start=x.boot(w,h,shape===3);
+   if(!start)throw Error('无法建立对照画面');
+   x.set(e.get(0),speed,e.get(2),1);
+   x.style(e.get(5),e.get(6),0);
+   x.redraw();x.take_regions();
+   return ()=>{
+     const before=x.get(9),seq=x.redraw();
+     x.tick(125);
+     const calls=(x.redraw()-seq)>>>0;
+     const count=x.take_regions();
+     if(count<0)throw Error('刷新区域过多');
+     const boxes=new Uint16Array(x.memory.buffer,x.regions(),4*count).slice();
+     return {pixels:new Uint16Array(x.memory.buffer,start,w*h),bytes:(x.get(9)-before)>>>0,boxes,calls};
+   }
+ }
+ const base=side(0),trial=side(1),frames=[];
+ let whole=0,part=0,matches=0;
+ for(let i=0;i<8;i++){
+   const a=base(),b=trial();
+   let equal=true;
+   for(let j=0;j<a.pixels.length;j++){
+     if(a.pixels[j]!==b.pixels[j]){equal=false;break}
+   }
+   whole+=a.bytes;part+=b.bytes;
+   if(equal)matches++;
+   a.pixels=a.pixels.slice();
+   b.pixels=equal?a.pixels:b.pixels.slice();
+   frames.push({full:a,part:b,equal});
+ }
+ if(!whole)throw Error('未收到刷新数据');
+ return {whole,part,matches,frames};
+}
+function drawComparison(id,data,highlight){
+ const target=$(id+'Frame'),c=target.getContext('2d');
+ target.width=w;target.height=h;
+ target.style.setProperty('--ratio',w/h);
+ target.style.borderRadius=shape===3?'50%':'3px';
+ const image=c.createImageData(w,h);
+ image565(image,data.pixels);
+ c.putImageData(image,0,0);
+ $(id+'Bytes').previousElementSibling.textContent='本帧提交 '+data.calls+' 次';
+ $(id+'Bytes').textContent=data.bytes.toLocaleString('en-US')+' B';
+ if(!highlight)return;
+ const mask=id==='part'?'#65ffcc':'#ffc472',line=Math.max(1,Math.round(Math.max(w,h)/260));
+ const boxes=data.boxes;
+ c.fillStyle=mask+'32';c.strokeStyle=mask;c.lineWidth=line;
+ for(let j=0;j<boxes.length;j+=4){
+   const x=boxes[j],y=boxes[j+1],dx=boxes[j+2]-x+1,dy=boxes[j+3]-y+1;
+   c.fillRect(x,y,dx,dy);
+   c.strokeRect(x+line/2,y+line/2,Math.max(0,dx-line),Math.max(0,dy-line));
+ }
+}
+function showComparison(speed){
+ const dialog=$('report');
+ $('reportBody').hidden=true;
+ $('reportContext').textContent='正在比对 8 帧…';
+ $('standard').setAttribute('aria-pressed',speed===1);
+ $('selectedRate').setAttribute('aria-pressed',speed!==1);
+ $('selectedRate').textContent='当前 '+e.get(1)+'×';
+ $('selectedRate').hidden=e.get(1)===1;
+ if(!dialog.open)dialog.showModal();
+ const mode=e.get(6)?'全景时钟':'潮汐仪表';
+ const bay=$('bay').options[e.get(2)].textContent;
+ const context=w+' × '+h+(shape===3?' 圆屏':'')+'  ·  '+bay+'  ·  '+$('clock').textContent+'  ·  '+mode;
+ try{
+   const {whole,part,matches,frames}=compareAnimation(speed);
+   $('reportContext').textContent=context;
+   $('reportBody').hidden=false;
+   const fraction=part/whole,valid=matches===8;
+   $('saving').textContent=valid?(100*Math.abs(1-fraction)).toFixed(1)+'%':'—';
+   $('savingLabel').textContent=!valid?'画面有差异':part===whole?'传输量变化':part<whole?'传输量减少':'传输量增加';
+   $('same').textContent=matches+' / 8 帧逐像素一致';
+   $('same').classList.toggle('fail',!valid);
+   $('fullTotal').textContent=(whole/1024).toFixed(1)+' KiB';
+   $('partTotal').textContent=(part/1024).toFixed(1)+' KiB';
+   for(const id of ['full','part']){
+     const calls=frames.reduce((total,f)=>total+f[id].calls,0);
+     $(id+'Calls').textContent='1 秒内提交 '+calls+' 次';
+   }
+   $('fullBar').style.width=100*whole/Math.max(part,whole)+'%';
+   $('partBar').style.width=100*part/Math.max(part,whole)+'%';
+   const pick=$('framePick');
+   let current=0;
+   function select(index){
+     current=index;
+     const f=frames[index];
+     drawComparison('full',f.full,$('highlight').checked);
+     drawComparison('part',f.part,$('highlight').checked);
+     $('frameLabel').textContent='第 '+(index+1)+' 帧  ·  '+(index+1)*125+' ms'+(f.equal?'':'  ·  有差异');
+     [...pick.children].forEach((el,i)=>el.setAttribute('aria-pressed',i===index));
+   }
+   pick.replaceChildren(...frames.map((f,i)=>{
+     const el=document.createElement('button'),marker=document.createElement('i');
+     const ratio=f.full.bytes?f.part.bytes/f.full.bytes:0;
+     marker.style.setProperty('--fraction',Math.min(100,100*ratio)+'%');
+     el.append(String(i+1),marker);
+     el.setAttribute('aria-label','第 '+(i+1)+' 帧，传输比例 '+(100*ratio).toFixed(1)+'%');
+     el.onclick=()=>select(i);
+     return el;
+   }));
+   $('highlight').checked=true;
+   $('highlight').onchange=()=>select(current);
+   select(0);
+ }catch(err){
+   $('reportBody').hidden=true;
+   $('reportContext').textContent='本次对比未完成，可尝试较小的尺寸。'+err.message;
+ }
+}
 function init(){
+ $('compare').onclick=()=>showComparison(1);
+ $('standard').onclick=()=>showComparison(1);
+ $('selectedRate').onclick=()=>showComparison(e.get(1));
+ $('closeReport').onclick=()=>$('report').close();
+ $('report').onclose=()=>{
+   $('framePick').replaceChildren();
+   $('highlight').onchange=null;
+   for(const id of ['fullFrame','partFrame'])$(id).width=0;
+   last=0;
+ };
  for(const [name,t] of presets){
    const b=document.createElement('button'),c=document.createElement('canvas');
    c.width=128;c.height=76;
@@ -470,7 +692,8 @@ function init(){
 }
 try{
  const bytes=Uint8Array.from(atob('@@WASM@@'),c=>c.charCodeAt(0));
- e=new WebAssembly.Instance(new WebAssembly.Module(bytes),{}).exports;e._initialize();init();
+ engine=new WebAssembly.Module(bytes);
+ e=new WebAssembly.Instance(engine,{}).exports;e._initialize();init();
 }catch(err){$('error').hidden=false;$('error').textContent='启动失败，请使用支持 WebAssembly 的浏览器。'+err.message;console.error(err)}
 </script>
 </body></html>

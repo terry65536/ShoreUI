@@ -222,6 +222,9 @@ void app_main(void)
 #endif
     shore_ui_t *ui = shore_create(lv_display_get_screen_active(display), &start);
     ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
+#ifdef CONFIG_SHORE_WHOLE_SCENE
+    shore_set_partial(ui, false);
+#endif
 #ifdef CONFIG_SHORE_TOUCH
     add_touch(display, ui);
 #endif

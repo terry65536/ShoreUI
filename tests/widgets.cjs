@@ -33,5 +33,32 @@ const day=pixels(0,140),chart=pixels(144,234);
 e.change_art();
 assert.notDeepEqual(pixels(0,140),day,'standalone scene was not updated');
 assert.deepEqual(pixels(144,234),chart,'scene update affected the chart');
+const ref=require('./frame.cjs').load(path.join(cwd,'widgets.wasm'));
+const reference=ref.boot(320,240,0);
+ref.set(1062,60,0,0);
+check(ref.mount_widgets());
+ref.mutate_source();
+ref.change_art();
+let count=0,smaller=0;
+for(const [w,h] of [[293,133],[303,171],[335,251],[37,27],[31,23]]){
+    e.place_art(w,h,0);
+    ref.place_art(w,h,1);
+    for(const minute of [329,330,389,390,1030,1140,1141])
+    for(const bay of [0,1,2])
+    for(const phase of [0,1,2,4,5,7,11,12,14,15,21,22,23,37,39,0xfffffffe,0xffffffff,0]){
+        const a=e.get(9),b=ref.get(9);
+        for(const inst of [e,ref]){
+            inst.animate_art(minute,bay,phase);
+            inst.redraw();
+        }
+        const part=Buffer.from(e.memory.buffer,addr,320*240*2);
+        const full=Buffer.from(ref.memory.buffer,reference,320*240*2);
+        assert(part.equals(full),'offset scene mismatch '+[w,h,minute,bay,phase].join('/'));
+        if(((e.get(9)-a)>>>0)<((ref.get(9)-b)>>>0))smaller++;
+        count++;
+    }
+}
+assert(smaller>count/3);
+console.log(count+' offset scene frames match, including clipped edges, jumps and phase wrap.');
 check(e.test_lifetimes());
 console.log('Independent widgets, data ownership, drag events, resize, instance isolation and deletion passed.');

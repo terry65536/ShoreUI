@@ -115,6 +115,21 @@ EXPORT(change_art) void change_art(void)
 {
     shore_scene_set(scene, 1320, 900, 2, 8);
 }
+/* Exercise the standalone API with a nonzero origin, odd sizes and a
+ * partly cropped parent. No internal renderer functions are used. */
+EXPORT(place_art) void place_art(int w, int h, int full)
+{
+    lv_obj_set_hidden(shore_timeline_object(timeline), true);
+    lv_obj_set_pos(panel, 3, 5);
+    lv_obj_set_pos(shore_scene_object(scene), 11, 7);
+    lv_obj_set_size(shore_scene_object(scene), w, h);
+    shore_scene_set_partial(scene, !full);
+    lv_obj_update_layout(panel);
+}
+EXPORT(animate_art) void animate_art(unsigned minute, unsigned bay, unsigned phase)
+{
+    shore_scene_set(scene, minute, 531, bay, phase);
+}
 EXPORT(test_lifetimes) int test_lifetimes(void)
 {
     lv_obj_delete(panel);

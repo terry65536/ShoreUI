@@ -253,9 +253,13 @@ static int ridge(int x, int scale, unsigned seed)
     int a = hash(seed + i) % 256, b = hash(seed + i + 1) % 256;
     return (a * (scale - f) + b * f) / scale;
 }
-void shore_art(uint16_t *buf, int w, int h, int t, int level, int bay, unsigned phase, bool round)
+void shore_art(uint16_t *buf, int w, int h, int t, int level, int bay, unsigned phase, bool round,
+               shore_motion_t *motion)
 {
     surface s = {buf, w, h};
+    if (motion)
+        for (int i = 0; i < MOTION_COUNT; ++i)
+            motion->box[i] = (lv_area_t){0, 0, -1, -1};
     t = bound(t, 0, 1439);
     key k = palette(t);
     if (w < 32 || h < 24) {
@@ -327,6 +331,8 @@ void shore_art(uint16_t *buf, int w, int h, int t, int level, int bay, unsigned 
         int x = w * (round ? 80 : 68) / 100 - n * w / 44;
         int y = sea * (18 + 3 * n) / 100;
         int tail = smax(6, w / 9), power = smin(5, smin(n + 1, 11 - n)) * 49;
+        if (motion)
+            motion->box[METEOR] = (lv_area_t){x, y - tail / 2, x + tail - 1, y + 1};
         for (int j = 0; j < tail; j++) {
             int a = power * (tail - j) / tail;
             tint(s, x + j, y - j / 2, 0xfffada, a);
@@ -361,6 +367,8 @@ void shore_art(uint16_t *buf, int w, int h, int t, int level, int bay, unsigned 
         fill(s, x, sea - dh, 1, dh, k.near);
     }
     // Bands of specular reflections move independently of the terrain.
+    if (motion)
+        motion->box[WATER] = (lv_area_t){0, sea, w - 1, h - 1};
     for (int y = sea; y < h; y++) {
         int f = (y - sea) * 256 / (h - sea);
         rgb water = mix(k.sea, k.deep, smin(256, f * 5 / 4));
@@ -381,6 +389,9 @@ void shore_art(uint16_t *buf, int w, int h, int t, int level, int bay, unsigned 
     // Distant sailboat and gulls.
     int bx = w * (round ? 46 : 37) / 100 + drift(phase / 5, w / 11);
     int by = sea + h / 9 + (int)(phase / 3 % 2);
+    if (motion)
+        motion->box[BOAT] =
+            (lv_area_t){bx - 5 * unit, by - 11 * unit, bx + 5 * unit, by + 2 * unit};
     fill(s, bx - 5 * unit, by, 10 * unit, unit, k.shade);
     fill(s, bx - 4 * unit, by + unit, 7 * unit, unit, k.shade);
     fill(s, bx, by - 11 * unit, 1, 11 * unit, k.shade);
@@ -392,6 +403,17 @@ void shore_art(uint16_t *buf, int w, int h, int t, int level, int bay, unsigned 
         int x = w * (46 - i * 2) / 100 + drift(phase / 4, 10) - 5;
         int y = sea * (i == 0 ? 42 : i == 1 ? 33 : 55) / 100;
         int up = (phase / 3 + i) % 3;
+        if (motion) {
+            lv_area_t *b = &motion->box[GULLS];
+            if (!i)
+                *b = (lv_area_t){x - 3, y - 3, x + 3, y};
+            else {
+                b->x1 = smin(b->x1, x - 3);
+                b->y1 = smin(b->y1, y - 3);
+                b->x2 = smax(b->x2, x + 3);
+                b->y2 = smax(b->y2, y);
+            }
+        }
         for (int n = -3; n <= 3; n++)
             dot(s, x + n, y - abs(n) * up / 3 - (abs(n) == 2), k.shade);
     }
@@ -431,6 +453,11 @@ void shore_art(uint16_t *buf, int w, int h, int t, int level, int bay, unsigned 
         house(s, tx - ht / 3, ty + 2, unit, k, lit);
         house(s, tx + ht / 3, ty + 1, unit, k, lit);
         mill(s, tx, ty + 1, ht, k, lit, phase);
+        if (motion) {
+            int r = smax(6, ht * 39 / 100), cy = ty + 1 - ht * 57 / 100;
+            int reach = r + r / 6 + 3; // spar + sail width + last 2x2 dot
+            motion->box[LANDMARK] = (lv_area_t){tx - reach, cy - reach, tx + reach, cy + reach};
+        }
     } else if (bay == 2) {
         pine(s, tx - ht / 3, ty + 2, ht / 2, k);
         pine(s, tx + ht / 3, ty + 1, ht * 3 / 4, k);
@@ -451,6 +478,19 @@ void shore_art(uint16_t *buf, int w, int h, int t, int level, int bay, unsigned 
             }
         }
         tower(s, tx, ty + 1, ht, k, lit, phase);
+        if (motion && lit) {
+            int lamp = ty - ht * 3 / 4 - smax(3, ht / 9) / 2;
+            int r = smax(1, ht / 32) + 1;
+            lv_area_t a = {tx - 1 - r, lamp - r, tx - 1 + r, lamp + r};
+            if (night) {
+                int dx = w - tx - 1, dy = dx * (drift(phase, 24) - 16) / 52;
+                int spread = 1 + dx / 9;
+                a.x2 = w - 1;
+                a.y1 = smin(a.y1, lamp + smin(0, dy) - spread);
+                a.y2 = smax(a.y2, lamp + smax(0, dy) + spread);
+            }
+            motion->box[LANDMARK] = a;
+        }
     }
     // Foreground rocks, rim light and foam.
     for (int i = 0; i < 18; i++) {

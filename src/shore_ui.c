@@ -499,6 +499,10 @@ uint32_t shore_texture_bytes(const shore_ui_t *s)
 {
     return shore_scene_bytes(s->scene);
 }
+void shore_set_partial(shore_ui_t *s, bool enabled)
+{
+    shore_scene_set_partial(s->scene, enabled);
+}
 void shore_action(shore_ui_t *s, shore_action_t a)
 {
     shore_config_t c = s->cfg;

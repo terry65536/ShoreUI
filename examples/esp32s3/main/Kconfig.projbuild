@@ -72,4 +72,11 @@ config SHORE_PANORAMA
 config SHORE_STILL
     bool "Reduce motion and only update on minute changes or interaction"
     default n
+config SHORE_WHOLE_SCENE
+    bool "Refresh the whole scene on every animation step"
+    default n
+    help
+        Default off uses local redraws for the moving parts of the scene.
+        Enable to compare the same animation on a driver that prefers
+        large contiguous updates. This does not change the LVGL buffer mode.
 endmenu
