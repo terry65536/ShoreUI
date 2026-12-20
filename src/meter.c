@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "internal.h"
+#include "shore_targets.h"
 #include "shore_meter.h"
 #include "shore_feed.h"
 #include <stdio.h>
@@ -701,6 +702,36 @@ static void detail_controls(const shore_meter_t *m, paint_t p, layout_t l,
         }
     }
 }
+static bool inside_plot_widget(layout_t l, int x, int y)
+{
+    int dx = 2 * x - l.w, dy = 2 * y - l.h;
+    return x >= 0 && x < l.w && y >= 0 && y < l.h &&
+           (!l.round || dx * dx + dy * dy <= l.w * l.w);
+}
+enum { DRAG_GRAPH = FORWARD_ONE + 1, TAP_LATEST };
+static int press_part(const shore_meter_t *m, layout_t l, int x, int y)
+{
+    int button = m->detail ? button_at(l, x, y) : 0;
+    if (button || !m->count)
+        return button;
+    int slop = bound(l.h / 16, 6, 22);
+    if (y >= l.top - slop && y <= l.bottom + slop && (!l.split || x >= l.left - slop))
+        return DRAG_GRAPH;
+    return !m->detail || y < l.top || (l.split && x < l.left) ? TAP_LATEST : 0;
+}
+size_t shore_meter_target_row(const shore_meter_t *m, int y, uint8_t *row, size_t capacity)
+{
+    if (!m || !row)
+        return 0;
+    layout_t l = layout(m);
+    if (l.right <= l.left || y < 0 || y >= l.h || capacity < (size_t)l.w)
+        return 0;
+    static const uint8_t ids[] = {SHORE_TARGET_NONE, SHORE_TARGET_PREVIOUS, SHORE_TARGET_OVERVIEW,
+                                  SHORE_TARGET_NEXT, SHORE_TARGET_GRAPH, SHORE_TARGET_LATEST};
+    for (int x = 0; x < l.w; ++x)
+        row[x] = inside_plot_widget(l, x, y) ? ids[press_part(m, l, x, y)] : SHORE_TARGET_NONE;
+    return (size_t)l.w;
+}
 static void input(shore_meter_t *m, lv_event_t *e)
 {
     lv_indev_t *d = lv_event_get_indev(e);
@@ -714,23 +745,19 @@ static void input(shore_meter_t *m, lv_event_t *e)
     layout_t l = layout(m);
     if (l.right <= l.left)
         return;
-    int dx = 2 * x - l.w, dy = 2 * y - l.h;
-    bool inside =
-        x >= 0 && x < l.w && y >= 0 && y < l.h && (!l.round || dx * dx + dy * dy <= l.w * l.w);
+    bool inside = inside_plot_widget(l, x, y);
     lv_event_code_t code = lv_event_get_code(e);
     if (code == LV_EVENT_PRESSED) {
         if (!inside)
             return;
         m->start_x = x;
         m->start_y = y;
-        m->button = m->detail ? button_at(l, x, y) : 0;
-        int slop = bound(l.h / 16, 6, 22);
+        int part = press_part(m, l, x, y);
+        m->button = part <= FORWARD_ONE ? part : 0;
         m->frozen = shore_meter_window(m);
-        m->dragging = !m->button && m->count && y >= l.top - slop && y <= l.bottom + slop &&
-                      (!l.split || x >= l.left - slop);
+        m->dragging = part == DRAG_GRAPH;
         m->stationary = m->dragging;
-        m->tapping = !m->dragging && !m->button && m->count &&
-                     (!m->detail || y < l.top || (l.split && x < l.left));
+        m->tapping = part == TAP_LATEST;
         if (m->dragging || m->button)
             lv_obj_invalidate(m->obj);
     }

@@ -17,6 +17,8 @@ function pixels(first,last){
     e.redraw();
     return new Uint16Array(e.memory.buffer,addr,320*240).slice(first*320,last*320);
 }
+check(e.check_targets());
+console.log('Target row capacity, sentinels, offsets, empty meter and resize passed.');
 check(e.check_palette());
 check(e.clock_pair(0));e.redraw();
 function clockAction(index,field,pressedOnly=false){

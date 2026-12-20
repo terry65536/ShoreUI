@@ -40,14 +40,26 @@
  <section id="grid" aria-label="屏幕预览列表"></section>
  <nav id="pages" class="row" hidden><button id="previous">上一页</button><span id="page"></span><button id="next">下一页</button></nav>
 </main>
-<footer class="container row"><span>点屏幕查看原图 · 仅导出本页画面，图中可见读数会保留</span><button id="legal">关于与许可</button></footer>
+<footer class="container row"><span>点屏幕查看原图和触摸热区 · 仅导出本页画面，图中可见读数会保留</span><button id="legal">关于与许可</button></footer>
 <dialog id="detail" aria-labelledby="sizeTitle">
  <div class="row top"><h3 id="sizeTitle"></h3><div class="row">
+   <button id="showTargets" aria-pressed="false" aria-controls="zones"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>触摸热区</button>
    <button class="icon" id="prevTile" aria-label="上一屏"><svg><use href="#back"/></svg></button>
    <button class="icon" id="nextTile" aria-label="下一屏"><svg><use href="#forward"/></svg></button>
    <button class="icon" id="return" aria-label="关闭原图"><svg><use href="#cross"/></svg></button>
  </div></div>
- <div id="stage" tabindex="0"><canvas id="native"></canvas></div>
+ <div id="inspection">
+   <div id="stage" tabindex="0"><div id="screenFrame"><canvas id="native"></canvas><canvas id="overlay" hidden aria-label="触摸热区，点按查询按下位置"></canvas></div></div>
+   <aside id="zones" aria-label="触摸热区" hidden>
+     <div class="row zoneHead"><h4>触摸热区</h4><button id="allZones">显示全部</button></div>
+     <div class="row zoneRule"><label for="threshold">标出边长小于</label>
+        <select id="threshold"><option value="16">16 px</option><option value="24">24 px</option><option selected value="32">32 px</option><option value="44">44 px</option><option value="48">48 px</option><option value="64">64 px</option></select></div>
+     <div id="zoneList" role="group" aria-label="各热区内最大正方形边长"></div>
+     <div id="zoneRead" role="status"></div>
+     <button id="zoneCsv"><svg><use href="#download"/></svg><span>导出本页热区 CSV</span></button>
+     <small>边长取热区内最大的正方形。阈值仅供比较。点击只查询位置，不触发操作。</small>
+   </aside>
+ </div>
  <div class="row readouts"><div><small>RGB565 整帧</small><b id="bytes"></b></div><div><small>24 行单缓冲</small><b id="rows"></b></div><button id="zoom" aria-pressed="false">原大 1:1</button></div>
  <div class="row actions">
    <div class="row"><button id="png">下载 PNG</button><select id="endian" aria-label="RGB565 字节顺序"><option value="be">高字节优先</option><option value="le">低字节优先</option></select><button id="binary">下载 BIN</button></div>
@@ -59,6 +71,7 @@
 <script>
 'use strict';
 @@DEVICE@@
+@@TARGETS@@
 @@SCRIPT@@
 </script>
 </body></html>

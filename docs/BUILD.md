@@ -46,6 +46,18 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.24.0 触摸热区验证
+
+构建完成后执行以下命令。浏览器测试需要 Python 的 Playwright 和 Chromium。
+
+```sh
+node tests/targets.cjs build/ShoreUI.html
+python tests/targets.py build/ShoreUI.html build/target-samples
+node tests/widgets.cjs build
+```
+
+第一条穷举三值 3 × 3 图，并使用 LVGL 模拟指针检查 39 种规格的实际操作。第二条离线检查热区开关、选点、CSV、取消、原始文件和嵌入模拟器。第三条用 C 代码验证短缓冲区、写入边界、空仪表、偏移和改尺寸。详见[热区说明](TARGETS.md)。
+
 ## 0.23.0 屏型总览验证
 
 运行 `sim/build.py` 时会在模拟器旁生成独立的 `atlas.html`。构建脚本使用随库的 `examples/projects/themed.shore.json` 作为仪表演示数据。测试需要 Python 的 Playwright、Chromium 和 Pillow。在仓库根目录执行以下命令，输出目录可省略。

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "internal.h"
+#include "shore_targets.h"
 #include <stdlib.h>
 
 enum { NONE, HOUR, MINUTE, CANCEL, ACCEPT };
@@ -178,6 +179,19 @@ static int hit(layout_t a, int x, int y)
         if (abs(x - a.x[i]) <= a.cell / 2)
             return HOUR + i;
     return NONE;
+}
+size_t shore_timewheel_target_row(const shore_timewheel_t *m, int y, uint8_t *row, size_t capacity)
+{
+    if (!m || !row)
+        return 0;
+    layout_t a = layout(m);
+    if (!fits(a) || y < 0 || y >= a.h || capacity < (size_t)a.w)
+        return 0;
+    static const uint8_t ids[] = {SHORE_TARGET_NONE, SHORE_TARGET_HOUR, SHORE_TARGET_MINUTE,
+                                  SHORE_TARGET_CANCEL, SHORE_TARGET_ACCEPT};
+    for (int x = 0; x < a.w; ++x)
+        row[x] = ids[hit(a, x, y)];
+    return (size_t)a.w;
 }
 void shore_timewheel_cancel_touch(shore_timewheel_t *m)
 {

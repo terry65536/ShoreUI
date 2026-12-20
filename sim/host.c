@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "internal.h"
+#include "shore_targets.h"
 #include "shore_calibration.h"
 #include "shore_meter.h"
 #include "shore_light.h"
@@ -42,6 +43,17 @@ static unsigned sequence;
 static uint32_t transferred;
 static bool whole_scene;
 static bool panel_buffer;
+// Scratch lasts until the next row call. Keep the full map out of firmware.
+EXPORT(target_row) const uint8_t *target_row(int y)
+{
+    static uint8_t row[MAX_SIDE];
+    if (!ui || desk || card || wizard || picker || ruler)
+        return NULL;
+    size_t n = light   ? shore_light_target_row(light, y, row, sizeof(row))
+               : meter ? shore_meter_target_row(meter, y, row, sizeof(row))
+                       : shore_target_row(ui, y, row, sizeof(row));
+    return n && n == (size_t)width ? row : NULL;
+}
 // Test option. Set before boot(). The normal simulator keeps the original
 // buffer size so existing screenshots keep the same LVGL strip boundaries.
 EXPORT(panel_rows) void panel_rows(int enable)

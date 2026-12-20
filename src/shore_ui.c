@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "internal.h"
+#include "shore_targets.h"
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -327,6 +328,32 @@ static hit_t hit(const shore_ui_t *s, int x, int y)
     if (x >= l->px && y >= l->py && y < l->py + l->stats)
         return HIT_STATS;
     return HIT_NONE;
+}
+size_t shore_target_row(const shore_ui_t *s, int y, uint8_t *row, size_t capacity)
+{
+    if (!s || !row || s->tile || s->asleep || y < 0 || y >= s->l.h || s->l.w < 1 ||
+        capacity < (size_t)s->l.w)
+        return 0;
+    if (s->editing)
+        return shore_timewheel_target_row(s->wheel, y, row, capacity);
+    static const uint8_t ids[] = {SHORE_TARGET_NONE, SHORE_TARGET_BAY, SHORE_TARGET_PLAY,
+                                  SHORE_TARGET_SPEED, SHORE_TARGET_SCENE, SHORE_TARGET_STATS,
+                                  SHORE_TARGET_WAKE};
+    // The LVGL timeline child receives input before its parent.
+    lv_obj_t *chart = shore_timeline_object(s->chart);
+    lv_area_t a, b;
+    lv_obj_get_coords(s->root, &a);
+    lv_obj_get_coords(chart, &b);
+    bool on_chart = !lv_obj_is_hidden(chart) && y + a.y1 >= b.y1 &&
+                    y + a.y1 <= b.y2;
+    for (int x = 0; x < s->l.w; ++x) {
+        hit_t part = hit(s, x, y);
+        if (s->hidden && part != HIT_NONE)
+            part = HIT_WAKE;
+        row[x] = on_chart && x + a.x1 >= b.x1 && x + a.x1 <= b.x2 ? SHORE_TARGET_TIDE
+                                                                    : ids[part];
+    }
+    return (size_t)s->l.w;
 }
 void shore_cancel_touch(shore_ui_t *s)
 {

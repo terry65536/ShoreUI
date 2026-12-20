@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "internal.h"
+#include "shore_targets.h"
 #include "shore_light.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -74,7 +75,7 @@ typedef struct {
     int power_y, power_r;
     bool round;
 } layout_t;
-static layout_t layout(shore_light_t *m)
+static layout_t layout(const shore_light_t *m)
 {
     layout_t l = {0};
     int w = l.w = lv_obj_get_width(m->obj), h = l.h = lv_obj_get_height(m->obj);
@@ -314,6 +315,20 @@ static int hit(layout_t l, int x, int y)
         a <= l.span + 12)
         return RING;
     return NONE;
+}
+size_t shore_light_target_row(const shore_light_t *m, int y, uint8_t *row, size_t capacity)
+{
+    if (!m || !row)
+        return 0;
+    layout_t l = layout(m);
+    if (l.w < 128 || l.h < 128 || y < 0 || y >= l.h || capacity < (size_t)l.w)
+        return 0;
+    static const uint8_t ids[] = {SHORE_TARGET_NONE, SHORE_TARGET_POWER, SHORE_TARGET_BRIGHTNESS,
+                                  SHORE_TARGET_KELVIN, SHORE_TARGET_NIGHT, SHORE_TARGET_READ,
+                                  SHORE_TARGET_DAY};
+    for (int x = 0; x < l.w; ++x)
+        row[x] = ids[hit(l, x, y)];
+    return (size_t)l.w;
 }
 static void input(shore_light_t *m, lv_event_t *e)
 {

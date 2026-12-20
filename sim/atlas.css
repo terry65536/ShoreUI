@@ -63,7 +63,28 @@ dialog::backdrop{background:#061724a3}
 .top{position:sticky;top:0;background:white;z-index:1}
 h3{font-size:18px}
 #stage{overflow:auto;height:min(54svh,588px);background-color:#162a37;background-image:radial-gradient(#334954 1px,transparent 1px);background-size:15px 15px;display:flex;padding:18px}
-#native{margin:auto;flex-shrink:0;image-rendering:pixelated}
+#screenFrame{position:relative;margin:auto;flex:none}
+#native{display:block;image-rendering:pixelated}
+#overlay{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;image-rendering:pixelated}
+#showTargets[aria-pressed=true]{background:#d6f2eb;border-color:#96d8c7;color:#00645a}
+#detail.mapping{width:min(96vw,1130px)}
+.mapping #inspection{display:grid;grid-template-columns:minmax(0,1fr) 266px}
+.mapping #stage{height:100%;min-height:min(54svh,588px);max-height:max(535px,62svh)}
+#zones{padding:17px;background:#f4f8fa;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+.zoneHead,.zoneRule{justify-content:space-between}
+.zoneHead h4{margin:0;font-size:17px}
+#allZones{min-height:32px;background:none;border:0;padding:3px;color:var(--mint);font-size:13px}
+.zoneRule{font-size:13px;margin:10px 0;color:var(--muted)}
+#threshold{font-size:13px;padding:4px;min-height:34px}
+#zoneList{display:grid;gap:5px}
+#zoneList button{gap:8px;justify-content:start;padding:7px 9px 7px 11px;border-radius:8px;font-size:13px;min-height:39px}
+#zoneList button::before{content:"";border-radius:3px;width:11px;height:11px;background:var(--swatch);box-shadow:inset 0 0 0 1px #1628361e}
+#zoneList button[aria-pressed=true]{border-color:var(--mint);box-shadow:0 0 0 1px var(--mint);background:#e8faf6}
+#zoneList span{margin-left:auto;font:600 12px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif;color:#436179}
+#zoneList .warn span{color:#a14308;background:#fff0db;padding-inline:5px;border-radius:5px}
+#zoneRead{margin:12px 0;font-size:13px;font-weight:550;min-height:21px}
+#zoneCsv{width:100%;font-size:13px;color:#00645a;border-color:#b2d7cc}
+#zones small{display:block;margin-top:9px;font-size:12px;color:var(--muted)}
 .readouts{justify-content:flex-start;gap:28px;border-bottom:1px solid #e2eaec}
 .readouts small,.readouts b{display:block}
 .readouts small,#detailNote{font-size:12px;color:var(--muted)}
@@ -73,6 +94,16 @@ h3{font-size:18px}
 #problem{background:#ffede6;color:#993a1c;margin-bottom:15px;border-radius:8px;padding:12px}
 pre{padding:0 18px 18px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
 @media(max-width:810px){
+ .mapping #inspection{display:block}
+ .mapping #stage{height:39svh;min-height:174px}
+ #zones{padding:10px 14px}
+ #zoneList{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #zoneList button{padding:6px;font-size:12px;gap:5px}
+ #zoneList .warn span{font-size:0;padding-inline:3px}
+ #zoneList .warn span::after{content:attr(data-short);font-size:12px;line-height:1.6}
+ .zoneHead{float:left;height:34px;gap:14px}
+ .zoneRule{justify-content:flex-end;margin:0 0 9px}
+ #zoneRead{margin:9px 0}
  .container{width:94%}
  .row{gap:6px}
  .lead,.toolbar,.actions{flex-wrap:wrap}
@@ -126,4 +157,19 @@ pre{padding:0 18px 18px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12
  .brand svg{display:none}
  .meta small{display:none}
  #filters button span{display:none}
+}
+@media(max-width:560px){
+ #showTargets{font-size:12px;padding:5px 7px;min-height:36px}
+ #showTargets svg{display:none}
+ #detail .top{gap:4px;padding:8px}
+ #detail .top .row{gap:3px}
+ #detail h3{font-size:13px}
+ #zones{padding-inline:9px}
+ .zoneHead h4{display:none}
+ #zoneList button::before{width:8px;height:10px}
+ #zoneList span{font-size:11px}
+}
+@media(max-width:360px){
+ #zoneList button{gap:3px;padding:5px}
+ #detail .top .icon{min-width:30px;padding:4px}
 }

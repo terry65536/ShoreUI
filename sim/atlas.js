@@ -93,7 +93,7 @@ function renderFrame(d,canvas,copyRaw=false){
 function makeTile(d,i){
     const tile=document.createElement('button');
     tile.className='tile';tile.disabled=true;
-    tile.setAttribute('aria-label',screenCaption(d)+'，查看原图');
+    tile.setAttribute('aria-label',screenCaption(d)+'，查看原图和触摸热区');
     tile.innerHTML='<span class="pad"></span><span class="meta"><i></i><b></b><small></small></span>';
     tile.querySelector('b').textContent=dimensions(d);
     tile.querySelector('i').className='s'+d.group;
@@ -164,7 +164,7 @@ function start(){
            notice('已绘制 '+(i+1)+' / '+items.length+' 屏');
         }
         ready=true;controls();
-        notice('本页 '+items.length+' 屏 · 点开查看原图');
+        notice('本页 '+items.length+' 屏 · 点开查看原图和触摸热区');
     }
     render().catch(err=>{if(ticket===epoch)fail(err)});
 }
@@ -191,6 +191,7 @@ function resize(){
 }
 function inspect(i){
     if(packing||!items[i]||$('grid').children[i].disabled)return;
+    releaseTargets();
     selected=i;
     const d=items[i];
     renderFrame(d,$('native'),true);
@@ -203,6 +204,7 @@ function inspect(i){
     $('detailNote').textContent='BIN 按行从左上角开始，无文件头。'+(d.round?'PNG 圆外透明，BIN 保留完整方形帧。':'')+
        (seed.source?'切换只应用尺寸。':'')+(seed.calibrated&&!d.reference?'换屏会重置模拟触摸校准。':'');
     if(!$('detail').open){zoom=false;$('detail').showModal()}
+    if(!$('zones').hidden)showMap(d);
     resize();
 }
 function binary(){
@@ -327,6 +329,7 @@ async function exportPage(make){
     }
 }
 function init(){
+    initTargets();
     $('close').hidden=$('use').hidden=!seed.source;
     $('close').onclick=()=>parent.postMessage({type:'atlas-close'},'*');
     $('use').textContent=seed.source==='lab'?'用于第 1 屏':'用于主屏';
@@ -345,7 +348,7 @@ function init(){
     $('nextTile').onclick=()=>inspect(selected+1);
     $('return').onclick=()=>$('detail').close();
     $('detail').onclose=()=>{
-        if(!$('detail').open){raw=null;$('native').width=0}
+        if(!$('detail').open){releaseTargets();setTargets(false);raw=null;$('native').width=0}
     };
     document.addEventListener('keydown',ev=>{
         if($('detail').open){

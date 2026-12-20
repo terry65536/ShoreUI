@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Linked into a separate test build. Only public ShoreUI / LVGL APIs are used.
 #include "shore_ui.h"
+#include "shore_targets.h"
 #include "shore_touch.h"
 #include "shore_meter.h"
 #include "shore_light.h"
@@ -21,6 +22,51 @@
         if (!(condition))                                                                          \
             return __LINE__;                                                                       \
     } while (0)
+
+EXPORT(check_targets) int check_targets(void)
+{
+    lv_obj_t *panel = lv_obj_create(lv_screen_active());
+    lv_obj_remove_style_all(panel);
+    lv_obj_set_pos(panel, 45, 21);
+    lv_obj_set_size(panel, 208, 160);
+    shore_config_t cfg = SHORE_DEFAULT;
+    shore_light_config_t lamp = SHORE_LIGHT_DEFAULT;
+    shore_meter_config_t sensor = SHORE_METER_DEFAULT;
+    shore_timewheel_config_t clock = SHORE_TIMEWHEEL_DEFAULT;
+    shore_ui_t *s = shore_create(panel, &cfg);
+    shore_light_t *l = shore_light_create(panel, &lamp);
+    shore_meter_t *m = shore_meter_create(panel, &sensor);
+    shore_timewheel_t *t = shore_timewheel_create(panel, &clock);
+    CHECK(s && l && m && t);
+    lv_obj_update_layout(panel);
+    uint8_t bytes[210];
+    memset(bytes, 0xfe, sizeof bytes);
+    CHECK(!shore_target_row(s, 159, bytes, 207));
+    CHECK(!shore_target_row(s, 160, bytes, 208));
+    CHECK(!shore_target_row(NULL, 4, bytes, 210));
+    CHECK(!shore_light_target_row(l, -1, bytes, 208));
+    CHECK(!shore_light_target_row(l, 20, bytes, 207));
+    CHECK(!shore_timewheel_target_row(t, 20, bytes, 207));
+    CHECK(!shore_meter_target_row(m, 20, bytes, 207));
+    CHECK(!shore_target_row(s, 20, NULL, 208));
+    for (unsigned i = 0; i < sizeof bytes; ++i)
+        CHECK(bytes[i] == 0xfe);
+    uint8_t *row = bytes + 1;
+    CHECK(shore_target_row(s, 129, row, 208) == 208);
+    CHECK(row[104] == SHORE_TARGET_TIDE);
+    CHECK(shore_light_target_row(l, 0, row, 208) == 208);
+    CHECK(shore_timewheel_target_row(t, 0, row, 208) == 208);
+    CHECK(shore_meter_target_row(m, 40, row, 208) == 208);
+    for (int i = 0; i < 208; ++i)
+        CHECK(row[i] == SHORE_TARGET_NONE);
+    CHECK(bytes[0] == 0xfe && bytes[209] == 0xfe);
+    lv_obj_set_size(panel, 160, 128);
+    lv_obj_update_layout(panel);
+    CHECK(shore_target_row(s, 100, row, 208) == 160);
+    CHECK(row[80] == SHORE_TARGET_TIDE);
+    lv_obj_delete(panel);
+    return 0;
+}
 
 static uint32_t background(lv_obj_t *obj)
 {
