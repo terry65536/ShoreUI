@@ -12,6 +12,14 @@
 
 **数据说明**　白屿湾、松岬港、月牙岛和潮汐数据均为虚构。一天内有两次高低潮，按 24 小时循环。适用于交互演示，不能用于出海、赶海或通行判断。
 
+## 把试好的触摸布局带到设备上
+
+打开[暮潮圆屏](examples/demos/harbor-ui.html)，拖动底部潮线，长按顶部的倍速调时。要换屏幕，在[模拟器](sim/ShoreUI.html)点「方案」→「载入 JSON」，选择[暮潮方案](examples/projects/harbor.shore.json)。点「试触对照」并选「应用大触区」，或直接在右侧切换布局。点「接入代码」即可下载当前页面的 C 文件。
+
+![160 × 160 圆屏上的暮潮方案与触摸布局开关](docs/layout-main.png)
+
+[操作与接入](docs/LAYOUT_PROJECT.md) · [三页桌面](examples/demos/harbor.html) · [单页 C 文件](examples/profiles/harbor-coast.c) · [桌面头文件](examples/profiles/harbor.h)
+
 ## 用同一块屏试两种触摸布局
 
 打开[大触区对照](examples/demos/reach.html)，左右两块屏都能点按、拖动和长按。试试 160 × 160 圆屏。右侧把播放键移到顶部，给底部潮汐曲线更多高度。点「潮汐曲线」就能比较两边的热区。固件默认保留标准布局。

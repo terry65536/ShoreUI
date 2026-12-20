@@ -46,6 +46,18 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.26.0 触摸布局与方案验证
+
+完成上方模拟器构建后，在项目根目录运行。Python 测试使用 Playwright 的无界面 Chromium。Node 测试使用构建目录的 `cc.rsp` 和 Zig。请只编译本地测试生成的源码。
+
+```sh
+python tests/layout_project.py build/ShoreUI.html build/harbor-samples
+node tests/themed_export.cjs build build/harbor-samples harbor
+node tests/desk_export.cjs build build/harbor-samples/harbor.h build/harbor-samples/harbor.html
+```
+
+检查试触回传、三种方案格式、取消、撤销、无效文件、换屏、移动端和离线导出。第二条命令编译浏览器下载的六个 C 文件，在 33 种规格上逐像素比较三个页面，共 99 帧。第三条编译导出的桌面头文件，对照桌面演示的 231 帧。样例与接入方法见[触摸布局与方案](LAYOUT_PROJECT.md)。
+
 ## 0.25.0 大触区布局验证
 
 `sim/build.py` 同时生成 `reach.html` 和 `atlas.html`。在仓库根目录执行以下命令，第二条使用第一条实际下载的 CSV。

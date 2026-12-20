@@ -47,6 +47,7 @@ for(const [i,presets] of profiles.entries())for(const [w,h] of presets){
     new Int16Array(e.memory.buffer,e.meter_data(),m.data.length).set(m.data.map(v=>v===null?-32768:v));
     assert(e.desk_open(m.kind,m.theme,m.first,m.step,m.data.length,m.selected,+m.detail,
                        l.level,l.kelvin,+l.on,l.theme));
+    if(c.largeTouch)assert.equal(e.large_touch(1),1);
     const extra=scene.state.extra||[];
     for(const s of extra){
         new Int16Array(e.memory.buffer,e.meter_data(),s.data.length).set(s.data.map(v=>v===null?-32768:v));

@@ -199,7 +199,16 @@ function initReach(engine){
     function open(){
         if(packing||$('reachOpen').hidden)return;
         const sc=currentScene();
-        base={...sc,state:{...sc.state,playing:false,hidden:false,idle:0}};
+        // Always measure the two alternatives, even if the main screen
+        // already uses large targets. Never import the trial clock.
+        base={...sc,state:{...sc.state,largeTouch:false,playing:false,hidden:false,idle:0}};
+        $('applyLayout').hidden=seed.source!=='main';
+        if(seed.source==='main'){
+            const large=sc.state.largeTouch===true;
+            $('layoutOrigin').textContent='主屏 · '+screenCaption(sc.screen)+' · '+(large?'大触区':'标准布局');
+            $('applyStandard').disabled=!large;
+            $('applyLarge').disabled=large;
+        }
         pick.replaceChildren(...all.map((s,i)=>new Option(screenCaption(s),String(i))));
         const index=all.findIndex(s=>s.reference);
         pick.selectedIndex=index>=0?index:Math.max(0,all.findIndex(s=>s.round&&s.w===160));
@@ -220,6 +229,11 @@ function initReach(engine){
         $('reachOpen').focus();
     }
     $('reachOpen').onclick=open;$('reachBack').onclick=close;
+    function apply(large){
+        if(seed.source==='main')parent.postMessage({type:'atlas-layout',large},'*');
+    }
+    $('applyStandard').onclick=()=>apply(false);
+    $('applyLarge').onclick=()=>apply(true);
     $('reachLegal').onclick=()=>$('legal').click();
     $('reachExport').onclick=exportAll;
     $('reachTry').onclick=()=>{if(mapping)reset()};

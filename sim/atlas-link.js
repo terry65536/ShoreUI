@@ -25,19 +25,20 @@ function atlasScene(source){
 function initAtlas(){
  const dialog=$('atlas'),frame=$('atlasFrame');
  let source=null;
- function open(from){
+ function open(from,reach=false){
     if(dialog.open)return;
     if(from==='lab')labCancel();
     if(active!==null){active=null;e.cancel();render()}
     source=from;
     const payload={scenes:[atlasScene(from)],sizes:profiles,defaults:originalSizes.map(group=>group.length),
-      source,calibrated:from==='main'&&e.cal_info(0)===4};
+      source,reach,calibrated:from==='main'&&e.cal_info(0)===4};
     const encode=t=>bytes64(new TextEncoder().encode(t));
     frame.srcdoc=atlasSource.replace('__ATLAS_SEED__',encode(JSON.stringify(payload)))
        .replace('__ATLAS_WASM__',bytes64(projectBytes)).replace('__ATLAS_LEGAL__',encode($('legal').textContent));
     dialog.showModal();
  }
  $('atlasOpen').onclick=()=>open('main');
+ $('touchCompare').onclick=()=>open('main',true);
  $('labAtlas').onclick=()=>open('lab');
  dialog.onclose=()=>{
     if(dialog.open)return;
@@ -47,6 +48,11 @@ function initAtlas(){
  window.addEventListener('message',ev=>{
     if(!dialog.open||ev.source!==frame.contentWindow)return;
     if(ev.data?.type==='atlas-close'){dialog.close();return}
+    if(ev.data?.type==='atlas-layout'){
+       if(source==='main'&&typeof ev.data.large==='boolean'&&changeCoastLayout(ev.data.large))
+          dialog.close();
+       return;
+    }
     if(ev.data?.type!=='atlas-select')return;
     const {group,index}=ev.data;
     if(!Number.isInteger(group)||!Number.isInteger(index)||!profiles[group]?.[index])return;

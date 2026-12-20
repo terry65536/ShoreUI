@@ -11,6 +11,9 @@ function wheelLabel(api){
 function setDevicePalette(api,colors){
  if(!(colors?api.palette(1,...colors):api.palette(0,0,0,0,0)))throw Error('未能切换配色，请松开触点后再试。');
 }
+function enableLargeTouch(api){
+ if(api.large_touch(1)!==1)throw Error('未能启用海岸大触区。');
+}
 function bootDevice(module,scene,coast=null){
  const api=new WebAssembly.Instance(module,{}).exports;
  api._initialize();
@@ -27,6 +30,7 @@ function mountDevice(api,scene,coast=null){
    api.style(c.theme,+c.panorama,+c.still);
    api.set(c.minute,c.speed,c.bay,+c.playing);
    if(!api.scene_restore(c.phase,c.fraction,c.idle,+c.hidden))throw Error('海岸动画进度无效。');
+   if(c.largeTouch&&view!=='desk')enableLargeTouch(api);
  }
  if(view==='desk'){
    const m=s.meter,l=s.light;
@@ -34,6 +38,7 @@ function mountDevice(api,scene,coast=null){
    data.set(m.data.map(v=>v===null?-32768:v));
    if(!api.desk_open(m.kind,m.theme,m.first,m.step,m.data.length,m.selected,+m.detail,
       l.level,l.kelvin,+l.on,l.theme))throw Error('无法创建触屏桌面。');
+   if(c.largeTouch)enableLargeTouch(api);
    if(s.extra){
       for(const q of s.extra){
          new Int16Array(api.memory.buffer,api.meter_data(),q.data.length)

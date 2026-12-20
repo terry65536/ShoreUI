@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// ShoreUI 0.25.0. This header embeds all three sensor histories.
+// ShoreUI 0.26.0. This header embeds all three sensor histories.
 #pragma once
 #include "shore_desk.h"
 #include "shore_palette.h"

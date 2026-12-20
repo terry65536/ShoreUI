@@ -36,10 +36,15 @@
     <button id="reachReset"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 3 6.7M3 5v7h7"/></svg>复位</button>
    </div>
   </div>
+  <div class="row" id="applyLayout" hidden>
+   <div><b id="layoutOrigin"></b><p>只应用布局，主屏尺寸、时间和配色保持不变。</p></div>
+   <button id="applyStandard">应用标准布局</button>
+   <button id="applyLarge" class="primary">应用大触区</button>
+  </div>
   <details id="reachCode"><summary>在 ESP32-S3 上启用大触区</summary>
    <p>在海岸组件创建成功后调用。桌面页面可用 <code>shore_desk_coast(desk)</code> 取得海岸实例。</p>
    <pre>shore_set_large_touch(ui, true);</pre>
-   <p>示例固件也可开启 <code>CONFIG_SHORE_LARGE_TOUCH</code>。标准布局始终是默认值。试触不会改写原方案。</p>
+   <p>示例固件也可开启 <code>CONFIG_SHORE_LARGE_TOUCH</code>。标准布局始终是默认值。试触后可在主模拟器选择布局并保存方案。</p>
   </details>
   <div class="row reachFoot"><span id="reachScope"></span><button id="reachLegal">关于与许可</button></div>
  </div>

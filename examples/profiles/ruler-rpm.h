@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// ShoreUI 0.25.0. Units are fixed point with 0 decimal places.
+// ShoreUI 0.26.0. Units are fixed point with 0 decimal places.
 #pragma once
 #include "shore_ruler.h"
 

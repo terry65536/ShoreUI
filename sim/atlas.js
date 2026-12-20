@@ -143,7 +143,7 @@ function start(){
     const list=all.filter(d=>matches(d,chosen));
     items=list.slice(offset,offset+pageSize);
     scene=currentScene();
-    $('title').textContent=scene.title;
+    $('title').textContent=scene.title+(scene.view==='coast'&&!scene.editTime&&scene.state.largeTouch?' · 大触区':'');
     $('context').textContent='';
     $('pages').hidden=list.length<=pageSize;
     $('page').textContent=(offset+1)+' – '+(offset+items.length)+' / '+list.length;

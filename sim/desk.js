@@ -44,7 +44,7 @@ function deskCode(scene){
  if(extra.length)extra.push('    shore_desk_show(desk, '+(scene.state.compare?'SHORE_DESK_COMPARE':'SHORE_DESK_SENSORS')+');');
  return [
  '// SPDX-License-Identifier: MIT',
- '// ShoreUI 0.25.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
+ '// ShoreUI 0.26.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
  '#pragma once',
  '#include "shore_desk.h"',
  ...(scene.palette?['#include "shore_palette.h"']:[]),
@@ -72,6 +72,11 @@ function deskCode(scene){
  '    };',
  '    shore_desk_t *desk = shore_desk_create(parent, &cfg);',
  '    if (!desk) return NULL;',
+ ...(c.largeTouch?[
+ '    if (!shore_set_large_touch(shore_desk_coast(desk), true)) {',
+ '        lv_obj_delete(shore_desk_object(desk));',
+ '        return NULL;',
+ '    }']:[]),
  '    shore_meter_t *meter = shore_desk_meter(desk);',
  '    if (!shore_meter_load_slots(meter, '+m.first+', data, sizeof data / sizeof data[0]) ||',
  '        !shore_meter_select(meter, '+m.selected+')) {',
@@ -103,7 +108,7 @@ function openDesk(p){
     $('deskOne').setAttribute('aria-pressed',!all);
     $('deskAll').setAttribute('aria-pressed',all&&!compare);
     $('deskCompare').setAttribute('aria-pressed',compare);
-    $('deskStatus').textContent=(all?'导出包含温度、湿度和电压共 '+total+' 条记录。':
+    $('deskStatus').textContent=(p.coast.largeTouch?'海岸页使用大触区。':'')+(all?'导出包含温度、湿度和电压共 '+total+' 条记录。':
        '导出仅含 '+total+' 条'+sensors[m.kind].name+'记录。')+'试用操作不会写回方案。';
     $('deskHTML').onclick=()=>downloadProject('ShoreUI-'+title+(compare?'-compare':all?'-sensors':'-desk')+'.html',html,'text/html;charset=utf-8');
     $('deskHeader').onclick=()=>downloadProject('shore_desk_local.h',deskCode(scene),'text/plain;charset=utf-8');

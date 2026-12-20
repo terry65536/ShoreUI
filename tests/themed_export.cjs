@@ -6,13 +6,14 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {execFileSync}=require('node:child_process');
 const build=path.resolve(process.argv[2]||'build');
 const samples=path.resolve(process.argv[3]||path.join(build,'themed-samples'));
+const stem=process.argv[4]||'themed';
 const root=path.resolve(__dirname,'..');
 const read=file=>fs.readFileSync(file,'utf8');
 const boot=require('node:vm').runInNewContext(read(path.join(root,'sim/device.js'))+'\nbootDevice');
 const profiles=JSON.parse(read(path.join(root,'sim/ShoreUI.html')).match(/const profiles=(.*);/)[1]);
 const views=['ui','meter','light'];
 const demos=views.map(name=>{
-    const html=read(path.join(samples,'themed-'+name+'.html'));
+    const html=read(path.join(samples,stem+'-'+name+'.html'));
     const scene=JSON.parse(Buffer.from(html.match(/decode\('([\w+/=]+)'\)/)[1],'base64'));
     assert.equal(scene.view,name==='ui'?'coast':name);
     assert.equal(scene.palette.length,4);
@@ -22,7 +23,7 @@ const demos=views.map(name=>{
 function compile(round){
     const cwd=fs.mkdtempSync(path.join(build,'snippet-check-'));
     for(const name of views){
-        const src='themed-'+name+(round?'-round':'')+'.c';
+        const src=stem+'-'+name+(round?'-round':'')+'.c';
         fs.copyFileSync(path.join(samples,src),path.join(cwd,name+'.c'));
     }
     fs.writeFileSync(path.join(cwd,'mount.c'),[

@@ -39,6 +39,16 @@ button.reachLine:is(:hover,[aria-pressed=true]){background:#e5f8f1;border-color:
 #reachReset{margin-left:auto}
 #reachCode{margin-top:17px;padding:16px 21px;border-radius:13px}
 #reachCode summary{font-size:14px;font-weight:600;cursor:pointer}
+#applyLayout{margin-top:16px;padding:13px 18px;gap:12px;border-radius:14px;border:1px solid #b8ded4;background:#e3f5ef}
+#applyLayout div{flex:1}
+#applyLayout p{font-size:13px;color:#436677;margin-top:3px}
+#applyLayout .primary{background:#006a5c;border-color:#006a5c}
+#applyLayout button:disabled{cursor:default;opacity:.58}
+@media(max-width:770px){
+ #applyLayout{flex-wrap:wrap;padding:12px;gap:8px}
+ #applyLayout div{flex-basis:100%}
+ #applyLayout button{flex:1;font-size:13px;padding:8px}
+}
 #reachCode p{margin-top:12px}
 #reachCode pre{background:#132a39;color:#8af3d3;border-radius:10px;padding:12px}
 .reachFoot{padding:10px 4px 18px;gap:15px}

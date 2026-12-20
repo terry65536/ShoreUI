@@ -222,6 +222,16 @@ button.reachLine:is(:hover,[aria-pressed=true]){background:#e5f8f1;border-color:
 #reachReset{margin-left:auto}
 #reachCode{margin-top:17px;padding:16px 21px;border-radius:13px}
 #reachCode summary{font-size:14px;font-weight:600;cursor:pointer}
+#applyLayout{margin-top:16px;padding:13px 18px;gap:12px;border-radius:14px;border:1px solid #b8ded4;background:#e3f5ef}
+#applyLayout div{flex:1}
+#applyLayout p{font-size:13px;color:#436677;margin-top:3px}
+#applyLayout .primary{background:#006a5c;border-color:#006a5c}
+#applyLayout button:disabled{cursor:default;opacity:.58}
+@media(max-width:770px){
+ #applyLayout{flex-wrap:wrap;padding:12px;gap:8px}
+ #applyLayout div{flex-basis:100%}
+ #applyLayout button{flex:1;font-size:13px;padding:8px}
+}
 #reachCode p{margin-top:12px}
 #reachCode pre{background:#132a39;color:#8af3d3;border-radius:10px;padding:12px}
 .reachFoot{padding:10px 4px 18px;gap:15px}
@@ -366,10 +376,15 @@ button.reachLine:is(:hover,[aria-pressed=true]){background:#e5f8f1;border-color:
     <button id="reachReset"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 3 6.7M3 5v7h7"/></svg>复位</button>
    </div>
   </div>
+  <div class="row" id="applyLayout" hidden>
+   <div><b id="layoutOrigin"></b><p>只应用布局，主屏尺寸、时间和配色保持不变。</p></div>
+   <button id="applyStandard">应用标准布局</button>
+   <button id="applyLarge" class="primary">应用大触区</button>
+  </div>
   <details id="reachCode"><summary>在 ESP32-S3 上启用大触区</summary>
    <p>在海岸组件创建成功后调用。桌面页面可用 <code>shore_desk_coast(desk)</code> 取得海岸实例。</p>
    <pre>shore_set_large_touch(ui, true);</pre>
-   <p>示例固件也可开启 <code>CONFIG_SHORE_LARGE_TOUCH</code>。标准布局始终是默认值。试触不会改写原方案。</p>
+   <p>示例固件也可开启 <code>CONFIG_SHORE_LARGE_TOUCH</code>。标准布局始终是默认值。试触后可在主模拟器选择布局并保存方案。</p>
   </details>
   <div class="row reachFoot"><span id="reachScope"></span><button id="reachLegal">关于与许可</button></div>
  </div>
@@ -390,6 +405,9 @@ function wheelLabel(api){
 function setDevicePalette(api,colors){
  if(!(colors?api.palette(1,...colors):api.palette(0,0,0,0,0)))throw Error('未能切换配色，请松开触点后再试。');
 }
+function enableLargeTouch(api){
+ if(api.large_touch(1)!==1)throw Error('未能启用海岸大触区。');
+}
 function bootDevice(module,scene,coast=null){
  const api=new WebAssembly.Instance(module,{}).exports;
  api._initialize();
@@ -406,6 +424,7 @@ function mountDevice(api,scene,coast=null){
    api.style(c.theme,+c.panorama,+c.still);
    api.set(c.minute,c.speed,c.bay,+c.playing);
    if(!api.scene_restore(c.phase,c.fraction,c.idle,+c.hidden))throw Error('海岸动画进度无效。');
+   if(c.largeTouch&&view!=='desk')enableLargeTouch(api);
  }
  if(view==='desk'){
    const m=s.meter,l=s.light;
@@ -413,6 +432,7 @@ function mountDevice(api,scene,coast=null){
    data.set(m.data.map(v=>v===null?-32768:v));
    if(!api.desk_open(m.kind,m.theme,m.first,m.step,m.data.length,m.selected,+m.detail,
       l.level,l.kelvin,+l.on,l.theme))throw Error('无法创建触屏桌面。');
+   if(c.largeTouch)enableLargeTouch(api);
    if(s.extra){
       for(const q of s.extra){
          new Int16Array(api.memory.buffer,api.meter_data(),q.data.length)
@@ -860,7 +880,16 @@ function initReach(engine){
     function open(){
         if(packing||$('reachOpen').hidden)return;
         const sc=currentScene();
-        base={...sc,state:{...sc.state,playing:false,hidden:false,idle:0}};
+        // Always measure the two alternatives, even if the main screen
+        // already uses large targets. Never import the trial clock.
+        base={...sc,state:{...sc.state,largeTouch:false,playing:false,hidden:false,idle:0}};
+        $('applyLayout').hidden=seed.source!=='main';
+        if(seed.source==='main'){
+            const large=sc.state.largeTouch===true;
+            $('layoutOrigin').textContent='主屏 · '+screenCaption(sc.screen)+' · '+(large?'大触区':'标准布局');
+            $('applyStandard').disabled=!large;
+            $('applyLarge').disabled=large;
+        }
         pick.replaceChildren(...all.map((s,i)=>new Option(screenCaption(s),String(i))));
         const index=all.findIndex(s=>s.reference);
         pick.selectedIndex=index>=0?index:Math.max(0,all.findIndex(s=>s.round&&s.w===160));
@@ -881,6 +910,11 @@ function initReach(engine){
         $('reachOpen').focus();
     }
     $('reachOpen').onclick=open;$('reachBack').onclick=close;
+    function apply(large){
+        if(seed.source==='main')parent.postMessage({type:'atlas-layout',large},'*');
+    }
+    $('applyStandard').onclick=()=>apply(false);
+    $('applyLarge').onclick=()=>apply(true);
     $('reachLegal').onclick=()=>$('legal').click();
     $('reachExport').onclick=exportAll;
     $('reachTry').onclick=()=>{if(mapping)reset()};
@@ -1047,7 +1081,7 @@ function start(){
     const list=all.filter(d=>matches(d,chosen));
     items=list.slice(offset,offset+pageSize);
     scene=currentScene();
-    $('title').textContent=scene.title;
+    $('title').textContent=scene.title+(scene.view==='coast'&&!scene.editTime&&scene.state.largeTouch?' · 大触区':'');
     $('context').textContent='';
     $('pages').hidden=list.length<=pageSize;
     $('page').textContent=(offset+1)+' – '+(offset+items.length)+' / '+list.length;

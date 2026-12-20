@@ -190,6 +190,16 @@ aside{padding-top:22px}
 #wheelDraft{font:600 19px var(--mono);color:#0b685c}
 #wheelOpen{width:100%;background:#e8f6f3;color:#076c61;gap:8px;font-size:13px;margin-top:11px;padding:9px}
 #wheelOpen svg{width:17px;height:17px}
+.meter #touchLayout,.lamp #touchLayout{display:none}
+#touchLayout{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:13px}
+#touchLayout h2{font-size:13px}
+#touchModes{display:flex;gap:2px;padding:3px;border-radius:10px;background:#edf3f4;flex:1;max-width:182px}
+#touchModes button{padding:7px 8px;font-size:13px;flex:1;white-space:nowrap;color:#4b6573}
+#touchModes [aria-pressed=true]{color:#006b60;font-weight:650;background:#fff;box-shadow:0 1px 4px #17324524;border-radius:8px}
+#touchCompare{padding:7px 0 7px 2px;gap:4px;color:#05796b;font-size:13px;font-weight:600}
+#touchCompare svg{width:16px;height:16px}
+#touchCompare:hover{background:#eaf7f3}
+@media(max-width:370px){#touchModes button{padding:7px 5px}#touchCompare svg{display:none}}
 .settingTime aside{opacity:.62}
 #report{width:min(840px,95vw);max-width:95vw;max-height:94svh;background:#f8faf9;padding:clamp(14px,2.5vw,26px)}
 #reportTitle{font-size:20px}
@@ -303,6 +313,10 @@ aside{padding-top:22px}
 #csvDialog label{display:block}
 #csvDialog label.line{display:flex;align-items:center;margin-top:12px}
 #hint{font-size:12px}
+#snippet .codeTools{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
+#snippet .codeTools #hint{margin-right:auto}
+#downloadSource{padding:10px 14px;background:#dff5ed;color:#006c60;font-size:13px;font-weight:650}
+@media(max-width:540px){#snippet .codeTools #hint{flex-basis:100%}#snippet .codeTools button{flex:1;white-space:nowrap}}
 @media(max-width:1120px){.viewbar{gap:6px}.viewbar #mode button{padding:7px 9px}#meterTab,#compare{padding:9px}}
 @media(max-width:600px){#meterTab{font-size:12px;padding:8px}.viewbar svg{display:none}}
 @media(max-width:370px){.viewbar #mode button{padding:6px 5px}#meterTab,#compare{padding:8px 5px}.viewbar{gap:4px}}
@@ -459,6 +473,14 @@ aside{padding-top:22px}
 </div>
 <div id="themes" role="group" aria-label="仪表配色">
 <button><i style="--a:#0b1b2d;--b:#54e1ce"></i>深海</button><button><i style="--a:#ffefce;--b:#00776c"></i>浅沙</button><button><i style="--a:#000;--b:#b7f95b"></i>纯黑</button></div>
+<div id="touchLayout">
+ <h2>触摸布局</h2>
+ <div id="touchModes" role="group" aria-label="海岸触摸布局">
+  <button id="standardTouch" aria-pressed="true">标准</button>
+  <button id="largeTouch" aria-pressed="false">大触区</button>
+ </div>
+ <button id="touchCompare" title="比较两种布局，试用后可应用到主屏"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="8" height="16" rx="2"/><rect x="14" y="4" width="8" height="16" rx="2"/></svg>试触对照</button>
+</div>
 </div>
 <div id="lightPanel" class="group">
 <div class="line"><h2>灯光调节</h2><button id="lightPower" role="switch" aria-label="灯光电源" aria-checked="true">已开</button></div>
@@ -516,7 +538,7 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 <p><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>长按倍速调时，上下滑动选时分</p>
 </div>
-<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.25.0 · 许可</button></div>
+<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.26.0 · 许可</button></div>
 </aside>
 </main>
 <dialog id="repairDialog" aria-labelledby="repairTitle"><form id="repairForm">
@@ -726,7 +748,7 @@ aside{padding-top:22px}
 </form></dialog>
 <dialog id="modal"><div class="line"><h1 id="title"></h1><button id="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
 <div id="snippet"><p>在 LVGL 显示器和触摸输入初始化后，在界面线程或持有 LVGL 锁时调用。下面的代码会沿用当前场景和播放设置。</p><pre id="sample"></pre>
-<div class="line"><span id="hint">分辨率由父容器决定</span><button class="solid" id="copy">复制代码</button></div></div>
+<div class="codeTools"><span id="hint">分辨率由父容器决定</span><button id="downloadSource">下载 .c</button><button class="solid" id="copy">复制代码</button></div></div>
 <div id="licenses" hidden><p>ShoreUI 以 MIT 许可提供。模拟器与固件共用 C 代码，硬件的引脚与触摸坐标需要按板子配置。</p><pre id="legal">@@LICENSES@@</pre></div>
 </dialog>
 <script>
@@ -831,10 +853,24 @@ function resize(){
  canvas.style.width=Math.max(1,Math.floor(w*scale))+'px';
  canvas.style.height=Math.max(1,Math.floor(h*scale))+'px';
 }
+function syncLayoutChoice(){
+ $('standardTouch').setAttribute('aria-pressed',!projectLargeTouch);
+ $('largeTouch').setAttribute('aria-pressed',projectLargeTouch);
+}
+function changeCoastLayout(large){
+ if(meterMode||lightMode||e.wheel_info(0)>=0||![0,4].includes(e.cal_info(0)))return false;
+ if(active!==null){active=null;e.cancel()}
+ if(e.large_touch(+large)!==1)return false;
+ projectLargeTouch=large;
+ syncLayoutChoice();
+ previous='';seq=-1;render();
+ return true;
+}
 function display(){
  if(meterMode)currentSeries().selected=e.meter_info(1);
  [w,h]=profiles[shape][$('resolution').selectedIndex];
  active=null;ptr=e.boot(w,h,shape===3);if(!ptr)throw Error('分辨率超出缓冲区');
+ if(projectLargeTouch)enableLargeTouch(e);
  if(meterMode)loadSeries(kind,currentSeries());
  if(lightMode)writeLight(e,light);
  if(!meterMode&&projectPalette)setDevicePalette(e,projectPalette);
@@ -876,6 +912,7 @@ function compareAnimation(speed){
    if(!start)throw Error('无法建立对照画面');
    x.set(e.get(0),speed,e.get(2),1);
    x.style(e.get(5),e.get(6),0);
+   if(projectLargeTouch)enableLargeTouch(x);
    if(projectPalette)setDevicePalette(x,projectPalette);
    x.redraw();x.take_regions();
    return ()=>{
@@ -1008,6 +1045,8 @@ function init(){
  [...$('mode').children].forEach((b,i)=>b.onclick=()=>{if(meterMode)closeMeter();if(lightMode)closeLight();e.style(e.get(5),i,e.get(7));render()});
  [...$('themes').children].forEach((b,i)=>b.onclick=()=>{if(lightMode){editLight({theme:i});return}if(meterMode){meterTheme=i;e.meter_style(i)}else e.style(i,e.get(6),e.get(7));render()});
  $('still').onchange=ev=>{e.style(e.get(5),e.get(6),ev.target.checked);render()};
+ $('standardTouch').onclick=()=>changeCoastLayout(false);
+ $('largeTouch').onclick=()=>changeCoastLayout(true);
  const sx=$('pixelsX'),sy=$('pixelsY');
  function matchCircle(){sy.readOnly=$('circle').checked;if(sy.readOnly)sy.value=sx.value}
  $('circle').onchange=matchCircle;sx.oninput=matchCircle;
@@ -1049,7 +1088,7 @@ function init(){
  $('rate').onchange=ev=>set(undefined,+ev.target.value);
  $('bay').onchange=ev=>set(undefined,undefined,ev.target.selectedIndex);
  $('play').onclick=()=>action(0);$('prev').onclick=()=>action(2);$('next').onclick=()=>action(3);
- $('reset').onclick=()=>{paletteBar(null);if(meterMode)closeMeter();if(lightMode)closeLight();light=lightDefault();e.style(0,0,0);choose(0);set(1062,60,0,1)};
+ $('reset').onclick=()=>{paletteBar(null);if(meterMode)closeMeter();if(lightMode)closeLight();projectLargeTouch=false;syncLayoutChoice();light=lightDefault();e.style(0,0,0);choose(0);set(1062,60,0,1)};
  $('focus').onclick=focusMode;
  $('calibrate').onclick=()=>{
     cancelPointer();
@@ -1110,8 +1149,11 @@ function init(){
     $('title').textContent=legal?'开源许可':'接入 LVGL 9.6';
     $('snippet').hidden=legal;$('licenses').hidden=!legal;
     $('hint').textContent=w+' × '+h+' · '+(shape===3?'圆屏':'矩形显示区');
-    const create=projectPalette?['    shore_ui_t *ui = shore_create(parent, &cfg);',
-       '    if (!ui) return;',...paletteCode(projectPalette,'ui','ui')]:['    shore_create(parent, &cfg);'];
+    const create=projectPalette||projectLargeTouch?['    shore_ui_t *ui = shore_create(parent, &cfg);',
+       '    if (!ui) return;',
+       ...(projectLargeTouch?['    shore_set_large_touch(ui, true);']:[]),
+       ...paletteCode(projectPalette,'ui','ui')]:['    shore_create(parent, &cfg);'];
+    if(projectLargeTouch&&!meterMode&&!lightMode)$('hint').textContent+=' · 大触区';
     $('sample').textContent=['#include "shore_ui.h"','','void show_shore(lv_obj_t *parent)','{',
        '    shore_config_t cfg = SHORE_DEFAULT;',
        '    cfg.minute = '+e.get(0)+';',
@@ -1128,6 +1170,10 @@ function init(){
     $('copy').textContent='复制代码';$('modal').showModal()
  }
  $('code').onclick=()=>modal(false);$('about').onclick=()=>modal(true);
+ $('downloadSource').onclick=()=>{
+    const kind=meterMode?'meter':lightMode?'light':'coast';
+    downloadProject('shore_'+kind+'.c',$('sample').textContent+'\n','text/plain;charset=utf-8');
+ };
  $('close').onclick=()=>$('modal').close();
  $('copy').onclick=async()=>{
     try{await navigator.clipboard.writeText($('sample').textContent);$('copy').textContent='已复制'}

@@ -62,6 +62,7 @@ function labMount(specs){
     p.select.value=labKey(spec);
     p.ptr=api.boot(x,y,round);
     if(!p.ptr)throw Error('无法初始化 '+labName(spec));
+    if(!lab.series&&!lab.lamp&&projectLargeTouch)enableLargeTouch(api);
     c.width=x;c.height=y;c.classList.toggle('round',round);
     c.setAttribute('aria-label',labName(spec)+' 模拟触屏');
     p.image=p.ctx.createImageData(x,y);p.frame=-1;
@@ -105,7 +106,7 @@ function labDraw(leader=null){
        const first=api.meter_info(10),count=api.meter_info(11);
        p.meta.textContent=(s.detail?'精读 ':'全程 ')+meterTime(timeAt(series,first))+' – '+meterTime(timeAt(series,first+count-1))+' · '+count+' 点';
     }else{
-       p.meta.textContent='RGB565  ·  '+(c.width*c.height*2/1024).toFixed(1)+' KiB / 帧';
+       p.meta.textContent=(projectLargeTouch?'大触区  ·  ':'RGB565  ·  ')+(c.width*c.height*2/1024).toFixed(1)+' KiB / 帧';
     }
  }
  const editing=s.draft>=0;
