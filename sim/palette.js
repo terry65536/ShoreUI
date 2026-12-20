@@ -13,7 +13,7 @@ const presets=[
  ['杏仁',0xfff3de,0x302439,0x007667,0xab413b],
  ['霓虹',0x030512,0xf5fbff,0x42ddff,0xff80b9]
 ];
-const names=['触屏桌面','温度曲线','刻度尺','数字键盘','灯光','海岸','三项总览','同刻对照','取色盘'];
+const names=['触屏桌面','温度曲线','刻度尺','数字键盘','灯光','海岸','三项总览','同刻对照','取色盘','滚轮调时'];
 const hex=n=>n.toString(16).padStart(6,'0').toUpperCase();
 const css=n=>'#'+hex(n);
 const same=(a,b)=>a.every((v,i)=>v===b[i]);
@@ -28,6 +28,7 @@ function mountMode(e,mode){
         series.forEach((n,i)=>values[i]=k===0?n:k===1?792-n:430-i-Math.round(Math.sin(i*.52)*4));
     }
     if(mode===5)return true;
+    if(mode===9)return e.wheel_open();
     if(mode===2||mode===3)return e.ruler_mount(0,0,160,320,5,235,1)&&(mode===2||e.keypad_open());
     if(mode===4)return e.light_set(68,4000,1,0);
     if(mode===8)return e.picker_mount(0,1720,704,918,0xff886b,0xffd07e,0x50e5cf,0xb19dff);
@@ -67,7 +68,11 @@ class Device {
             if(ev.altKey||ev.ctrlKey||ev.metaKey||this.finger!==null)return;
             const arrows=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Home','End'].indexOf(ev.key);
             const e=this.api;
-            if(this.mode===2||this.mode===3){
+            if(e.wheel_info(0)>=0){
+                const i=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter','Escape'].indexOf(ev.key);
+                if(i<0)return;
+                e.wheel_key(i);
+            }else if(this.mode===2||this.mode===3){
                 const key=({Enter:10,Escape:27,Delete:127,Backspace:8})[ev.key]||
                      (/^[0-9.+-]$/.test(ev.key)?ev.key.charCodeAt(0):0);
                 if(e.keypad_info(0)>=0&&key)e.keypad_press(key);
@@ -289,7 +294,7 @@ function download(name,body,type){
     setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function header(){
-    return ['// SPDX-License-Identifier: MIT','// ShoreUI 0.21.0. RGB888 panel, text, accent, marker.',
+    return ['// SPDX-License-Identifier: MIT','// ShoreUI 0.22.0. RGB888 panel, text, accent, marker.',
       '#pragma once','#include "shore_palette.h"','',
       'static const shore_palette_t shore_project_palette = {',
       '    '+colors.map(c=>'0x'+hex(c)).join(', '),

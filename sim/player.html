@@ -165,16 +165,21 @@ function paint(ms=0){
  ctx.putImageData(image,0,0);
  if(desk){
    const page=api.desk_info(0),kind=api.desk_info(8);
-   if(by('tabs').dataset.page!==String(page)||by('tabs').dataset.kind!==String(kind)){
+   const editing=api.wheel_info(0)>=0;
+   if(by('tabs').dataset.page!==String(page)||by('tabs').dataset.kind!==String(kind)||by('tabs').dataset.editing!==String(editing)){
+      by('tabs').dataset.editing=editing;
       by('tabs').dataset.page=page;
       by('tabs').dataset.kind=kind;
       by('view').textContent=['触屏桌面','海岸时钟',['温度','湿度','电压'][kind]+'记录','灯光调节','传感器总览','同刻对照'][page];
       by('hint').classList.toggle('compareHint',page===5);
       by('hint').textContent=page===5?'拖动曲线对齐时间，点箭头逐点查看，点时间回到最新。横线表示该时刻没有采样点。':
-        ['轻点海景、读数或亮度，打开对应页面。','拖动潮线或长按海面。','拖动曲线，长按切换精读。','拖动外环调亮度，点电源开关灯。','轻点卡片查看曲线，长按进入同刻对照。'][page]+(page?' 轻点底部短横条返回'+(multi&&page===2?'总览':'桌面')+'。':'');
+        ['轻点海景、读数或亮度，打开对应页面。','长按倍速调时，拖动潮线定位。','拖动曲线，长按切换精读。','拖动外环调亮度，点电源开关灯。','轻点卡片查看曲线，长按进入同刻对照。'][page]+(page?' 轻点底部短横条返回'+(multi&&page===2?'总览':'桌面')+'。':'');
       [...by('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===(page===4?2:page===5?4:page)));
    }
-   if(page===5){
+   if(editing){
+      by('hint').textContent='滑动选择时分，点勾确认，点叉取消。';
+      cv.setAttribute('aria-label',wheelLabel(api));
+   }else if(page===5){
       const t=api.compare_info(1),mask=api.compare_info(4);
       cv.setAttribute('aria-label',t<0?'同刻对照，暂无数据':'同刻对照 '+String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0')+'，'+labels.map((title,k)=>{
          const raw=api.compare_info(6+k);
@@ -182,6 +187,19 @@ function paint(ms=0){
       }).join('，'));
    }else cv.setAttribute('aria-label',by('view').textContent+'触摸屏');
    return;
+ }
+ const draft=api.wheel_info(0);
+ if(draft>=0){
+    by('view').textContent='滚轮调时';
+    by('value').textContent=wheelTime(draft);
+    by('hint').textContent='上下滑动或点相邻数字。左右键换列，上下键调值。';
+    cv.setAttribute('aria-label',wheelLabel(api));
+    by('act').textContent='确认';by('alt').textContent='取消';
+    return;
+ }
+ if(!light&&!meter){
+    cv.setAttribute('aria-label',sceneName(scene)+'触摸屏');
+    by('hint').textContent='轻点海面播放或暂停，长按切换视图。长按倍速调时。';
  }
  by('value').textContent=sceneValue(scene,api);
  by('view').textContent=light?'灯光调节':meter?['温度','湿度','电压'][scene.state.kind]+(api.meter_info(9)?'精读':'记录'):api.get(6)?'全景时钟':'潮汐仪表';
@@ -205,6 +223,9 @@ function cancel(){
 }
 function control(action){
  cancel();
+ if(api.wheel_info(0)>=0){
+    api.wheel_key({prev:3,next:2,act:4,alt:5}[action]);paint();return;
+ }
  if(light){
     let [level,k,on,theme]=[0,1,2,6].map(i=>api.light_info(i));
     if(action==='act')on^=1;
@@ -267,6 +288,11 @@ function init(){
  for(const id of ['prev','act','next','alt'])by(id).onclick=()=>control(id);
  document.addEventListener('keydown',ev=>{
     if(by('info').open)return;
+    if(api.wheel_info(0)>=0){
+       const k=wheelKeys.indexOf(ev.key);
+       if(k>=0&&!(k===4&&ev.target.closest('button'))){ev.preventDefault();cancel();api.wheel_key(k);paint()}
+       return;
+    }
     if(desk){
        const n=({Home:0,'0':0,'1':1,'2':2,'3':3})[ev.key];
        if(n!==undefined){ev.preventDefault();showPage(n)}

@@ -953,6 +953,51 @@ EXPORT(style) void style(int theme, int panorama, int still)
     c.still = still;
     shore_set(ui, c);
 }
+static shore_ui_t *clock_view(void)
+{
+    if (!ui || meter || light || picker || ruler || wizard || card)
+        return NULL;
+    return desk ? shore_desk_coast(desk) : ui;
+}
+EXPORT(wheel_open) int wheel_open(void)
+{
+    return !down && shore_edit_time(clock_view());
+}
+EXPORT(wheel_info) int wheel_info(int i)
+{
+    shore_ui_t *view = clock_view();
+    if (!view)
+        return -1;
+    if (i == 12 || i == 13)
+        return shore_sim_speed_center(view, i - 12);
+    shore_timewheel_t *wheel = shore_time_editor(view);
+    shore_timewheel_config_t c;
+    if (!shore_timewheel_read(wheel, &c))
+        return -1;
+    if (i == 0)
+        return c.minute;
+    shore_timewheel_geometry_t g;
+    if (!shore_timewheel_geometry(wheel, &g))
+        return -1;
+    const int values[] = {c.minute,   g.hour.x,   g.minute.x, g.hour.y,       g.pitch, g.cancel.x,
+                          g.cancel.y, g.accept.x, g.accept.y, g.minute_focus, g.rows,  c.step};
+    return (unsigned)i < sizeof values / sizeof values[0] ? values[i] : -1;
+}
+EXPORT(wheel_set) int wheel_set(int minute)
+{
+    return !down && shore_timewheel_set(shore_time_editor(clock_view()), minute);
+}
+EXPORT(wheel_key) int wheel_key(int i)
+{
+    const uint32_t keys[] = {LV_KEY_LEFT, LV_KEY_RIGHT, LV_KEY_UP,
+                             LV_KEY_DOWN, LV_KEY_ENTER, LV_KEY_ESC};
+    shore_timewheel_t *wheel = shore_time_editor(clock_view());
+    if (!wheel || down || (unsigned)i >= sizeof keys / sizeof keys[0])
+        return 0;
+    uint32_t key = keys[i];
+    lv_obj_send_event(shore_timewheel_object(wheel), LV_EVENT_KEY, &key);
+    return 1;
+}
 EXPORT(action) void action(int a)
 {
     shore_action(ui, (shore_action_t)a);

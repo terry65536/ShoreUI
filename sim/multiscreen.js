@@ -24,7 +24,8 @@ function labRead(api){
  if(lab.lamp)return readLight(api);
  return lab.series?{...lab.state,index:api.meter_info(1),detail:api.meter_info(9)}:
   {minute:api.get(0),speed:api.get(1),bay:api.get(2),playing:api.get(3),
-   theme:api.get(5),panorama:api.get(6),still:api.get(7)};
+   theme:api.get(5),panorama:api.get(6),still:api.get(7),
+   draft:api.wheel_info(0),field:api.wheel_info(9)};
 }
 function labApply(api,s){
  if(lab.lamp){writeLight(api,s);return}
@@ -35,6 +36,11 @@ function labApply(api,s){
    if(api.get(5)!==s.theme||api.get(6)!==s.panorama||api.get(7)!==s.still)
       api.style(s.theme,s.panorama,s.still);
    api.set(s.minute,s.speed,s.bay,s.playing);
+   if(s.draft>=0){
+      if(api.wheel_info(0)<0)api.wheel_open();
+      if(api.wheel_info(0)!==s.draft)api.wheel_set(s.draft);
+      if(api.wheel_info(9)!==s.field)api.wheel_key(s.field?1:0);
+   }else if(api.wheel_info(0)>=0)api.wheel_key(5);
  }
 }
 function labFit(){
@@ -75,6 +81,7 @@ function labMount(specs){
  pinLabel();labFit();labDraw();
 }
 function labStatus(s){
+ if(s.draft>=0)return s.field?'分钟':'小时';
  if(lab.lamp)return (s.on?'已开':'已关')+'  ·  '+s.kelvin+' K';
  if(!lab.series)return $('bay').options[s.bay].text+'  ·  '+s.speed+'×';
  const v=lab.series.data[s.index],k=lab.quantity;
@@ -101,17 +108,19 @@ function labDraw(leader=null){
        p.meta.textContent='RGB565  ·  '+(c.width*c.height*2/1024).toFixed(1)+' KiB / 帧';
     }
  }
- const index=lab.lamp?s.level:series?s.index:s.minute;
+ const editing=s.draft>=0;
+ const index=lab.lamp?s.level:series?s.index:editing?s.draft:s.minute;
  const time=lab.lamp?index+'%':meterTime(series?timeAt(series,index):index);
- const sig=[time,index,s.detail,s.panorama,s.playing,s.speed,s.bay,s.theme,s.kelvin,s.on].join();
+ const sig=[time,index,s.detail,s.panorama,s.playing,s.speed,s.bay,s.theme,s.kelvin,s.on,editing,s.field].join();
  if(sig===lab.signature)return;
  lab.signature=sig;
  $('labTime').textContent=time;
  $('labSeek').value=index;
  $('labSeek').setAttribute('aria-valuetext',time+' '+labStatus(s));
- $('labValue').textContent=labStatus(s);
+ $('labValue').textContent=editing?'调时 · '+(s.field?'分钟':'小时')+' · 任一屏确认或取消':labStatus(s);
+ for(const id of ['labView','labPlay','labSeek'])$(id).disabled=editing;
  $('labTheme').selectedIndex=projectPalette?3:s.theme;
- $('labTheme').disabled=!!s.panorama||!!projectPalette;
+ $('labTheme').disabled=editing||!!s.panorama||!!projectPalette;
  if(lab.lamp){
    $('labView').textContent=s.on?'关灯':'开灯';
    $('labView').setAttribute('aria-pressed',!!s.on);
@@ -121,8 +130,8 @@ function labDraw(leader=null){
  }
  $('labView').textContent=series?(s.detail?'查看全程':'精读曲线'):(s.panorama?'潮汐仪表':'全景时钟');
  $('labView').setAttribute('aria-pressed',!!(s.detail||s.panorama));
- $('labBack').disabled=!!series&&!index;
- $('labNext').disabled=!!series&&index===series.data.length-1;
+ $('labBack').disabled=editing||!!series&&!index;
+ $('labNext').disabled=editing||!!series&&index===series.data.length-1;
  $('labPlay').setAttribute('aria-label',s.playing?'暂停三屏':'播放三屏');
  $('labPlay').querySelector('use').setAttribute('href',s.playing?'#i-pause':'#i-play');
 }
@@ -152,7 +161,7 @@ function labWake(){
  // Panorama controls have their own idle timers. Start a shared idle
  // period after the native display has handled a wake-only contact.
  const s=lab.state;
- if(!s.panorama||!s.playing)return;
+ if(!s.panorama||!s.playing||s.draft>=0)return;
  for(const {api} of lab.screens){
     api.set(s.minute,s.speed,s.bay,0);
     api.set(s.minute,s.speed,s.bay,1);
@@ -195,6 +204,11 @@ function labSlot(i){
  c.onpointercancel=c.onlostpointercapture=ev=>{if(current(ev))labCancel()};
  c.oncontextmenu=ev=>ev.preventDefault();
  c.onkeydown=ev=>{
+   if(api.wheel_info(0)>=0){
+      const k=wheelKeys.indexOf(ev.key);
+      if(k>=0){ev.preventDefault();labCancel();api.wheel_key(k);labDraw(p)}
+      return;
+   }
    if(ev.key==='ArrowLeft'||ev.key==='ArrowRight')labStep(ev.key==='ArrowLeft'?-1:1);
    else if(lab.lamp&&(ev.key==='ArrowUp'||ev.key==='ArrowDown')){
       labCancel();
@@ -246,7 +260,7 @@ function labSheet(){
  }
  text('ShoreUI',margin+39,44,23,'#f0f8f9',true);
  const s=lab.state;
- const caption=lab.lamp?'灯光调节':lab.series?(s.detail?'精读曲线':'传感器仪表'):(s.panorama?'全景时钟':'潮汐仪表');
+ const caption=lab.lamp?'灯光调节':lab.series?(s.detail?'精读曲线':'传感器仪表'):s.draft>=0?'滚轮调时':(s.panorama?'全景时钟':'潮汐仪表');
  text(caption,margin+148,43,14,'#b1c7d3');
  text(labStatus(s),W-margin-83,43,14,'#c5d8de',true,'right');
  text($('labTime').textContent,W-margin,44,21,'#80ead3',true,'right');
@@ -297,7 +311,7 @@ function labOpen(){
  $('labSeek').max=lab.lamp?100:series?series.data.length-1:1439;
  $('labSeek').setAttribute('aria-label',lab.lamp?'三屏亮度':'三屏同步定位');
  $('labTip').textContent=lab.lamp?'拖动任一屏的亮度环或色温条，点电源键同步开关。关闭后保留主屏设置。':series?'拖动任一曲线同步选点，长按切换精读。关闭后保留主屏读数。':
-   '轻触海面播放或暂停，左右滑动切换高低潮，长按切换视图。关闭后保留主屏设置。';
+   '长按倍速调时，三屏同步。点勾确认，点叉取消。关闭预览后保留主屏设置。';
  $('lab').showModal();
  $('lab').scrollTop=0;
  try{

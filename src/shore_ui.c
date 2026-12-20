@@ -14,13 +14,14 @@ struct shore_ui {
     lv_obj_t *root;
     shore_scene_t *scene;
     shore_timeline_t *chart;
+    shore_timewheel_t *wheel;
     lv_timer_t *timer;
     shore_config_t cfg;
     layout_t l;
     unsigned phase, last_tick, fraction;
     int start_x, start_y;
     hit_t pressed;
-    bool moved, hidden, tile, asleep;
+    bool moved, hidden, tile, asleep, editing;
     uint32_t idle_since;
 };
 static unsigned normalized(unsigned t, unsigned b)
@@ -329,10 +330,66 @@ static hit_t hit(const shore_ui_t *s, int x, int y)
 }
 void shore_cancel_touch(shore_ui_t *s)
 {
+    if (s->editing)
+        shore_timewheel_cancel_touch(s->wheel);
     if (s->pressed != HIT_NONE) {
         s->pressed = HIT_NONE;
         lv_obj_invalidate(s->root);
     }
+}
+shore_timewheel_t *shore_time_editor(shore_ui_t *s)
+{
+    return s && s->editing ? s->wheel : NULL;
+}
+bool shore_finish_time(shore_ui_t *s, bool accept)
+{
+    if (!shore_time_editor(s))
+        return false;
+    shore_timewheel_config_t c;
+    if (!shore_timewheel_read(s->wheel, &c))
+        return false;
+    shore_timewheel_cancel_touch(s->wheel);
+    s->editing = false;
+    lv_obj_set_hidden(shore_timewheel_object(s->wheel), true);
+    s->last_tick = s->idle_since = lv_tick_get();
+    if (accept) {
+        s->cfg.minute = c.minute;
+        s->cfg.playing = false;
+        s->fraction = 0;
+        sync_widgets(s, false);
+    } else if (s->cfg.playing && !s->asleep)
+        lv_timer_resume(s->timer);
+    lv_obj_invalidate(s->root);
+    return true;
+}
+static void finish_editor(lv_event_t *ev)
+{
+    shore_finish_time(lv_event_get_user_data(ev), lv_event_get_code(ev) == LV_EVENT_READY);
+}
+bool shore_edit_time(shore_ui_t *s)
+{
+    if (!s || s->editing || s->tile || s->asleep || s->l.w < 128 || s->l.h < 128 ||
+        (s->l.round && s->l.w != s->l.h))
+        return false;
+    shore_timewheel_config_t c = {s->cfg.shape, s->cfg.theme, s->cfg.minute, 1};
+    if (!s->wheel) {
+        s->wheel = shore_timewheel_create(s->root, &c);
+        if (!s->wheel)
+            return false;
+        lv_obj_t *obj = shore_timewheel_object(s->wheel);
+        lv_obj_add_event_cb(obj, finish_editor, LV_EVENT_READY, s);
+        lv_obj_add_event_cb(obj, finish_editor, LV_EVENT_CANCEL, s);
+    } else if (!shore_timewheel_configure(s->wheel, &c))
+        return false;
+    shore_palette_t p = shore_skin_copy(&s->skin);
+    shore_timewheel_palette(s->wheel, s->skin.active ? &p : NULL);
+    shore_cancel_touch(s);
+    lv_timer_pause(s->timer);
+    s->editing = true;
+    s->hidden = false;
+    lv_obj_set_hidden(shore_timewheel_object(s->wheel), false);
+    lv_obj_invalidate(s->root);
+    return true;
 }
 static void pointer(shore_ui_t *s, lv_event_code_t code, int x, int y)
 {
@@ -365,6 +422,10 @@ static void pointer(shore_ui_t *s, lv_event_code_t code, int x, int y)
         return;
     }
     if (code == LV_EVENT_LONG_PRESSED) {
+        if (!s->moved && start == HIT_SPEED && hit(s, x, y) == start) {
+            shore_edit_time(s);
+            return;
+        }
         if (!s->moved && (start == HIT_WAKE || (start == HIT_SCENE && hit(s, x, y) == start))) {
             shore_cancel_touch(s);
             shore_action(s, SHORE_CHANGE_VIEW);
@@ -407,7 +468,7 @@ static void root_event(lv_event_t *e)
         free(s);
     } else if (code == LV_EVENT_SIZE_CHANGED)
         place(s);
-    else if (s->tile)
+    else if (s->tile || s->editing)
         return;
     else if (code == LV_EVENT_DRAW_POST) {
         paint_t p = shore_paint(e);
@@ -489,6 +550,8 @@ void shore_set(shore_ui_t *s, shore_config_t c)
     if (!resize && !series && old->minute == c.minute && old->speed == c.speed &&
         old->theme == c.theme && old->playing == c.playing && old->still == c.still)
         return;
+    if (s->editing)
+        shore_finish_time(s, false);
     s->hidden = false;
     s->idle_since = lv_tick_get();
     if (c.playing && !s->asleep)
@@ -506,6 +569,8 @@ void shore_set(shore_ui_t *s, shore_config_t c)
 void shore_coast_embed(shore_ui_t *s, bool tile, bool asleep)
 {
     if (s->asleep != asleep || s->tile != tile) {
+        if (s->editing)
+            shore_finish_time(s, false);
         s->last_tick = s->idle_since = lv_tick_get();
         s->hidden = false;
         s->asleep = asleep;
@@ -599,5 +664,13 @@ bool shore_ui_palette(shore_ui_t *s, const shore_palette_t *p)
     if (!s || !shore_skin_set(&s->skin, s->root, s->cfg.theme, p))
         return false;
     shore_timeline_palette(s->chart, p);
+    if (s->editing)
+        shore_timewheel_palette(s->wheel, p);
     return true;
 }
+#ifdef SHORE_SIM_SNAPSHOT
+int shore_sim_speed_center(const shore_ui_t *s, int vertical)
+{
+    return vertical ? s->l.ty : (s->l.divider + s->l.tx + s->l.tw) / 2;
+}
+#endif

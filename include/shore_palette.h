@@ -3,6 +3,7 @@
 #include "shore_desk.h"
 #include "shore_keypad.h"
 #include "shore_picker.h"
+#include "shore_timewheel.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -26,6 +27,7 @@ bool shore_light_palette(shore_light_t *light, const shore_palette_t *palette);
 bool shore_ruler_palette(shore_ruler_t *ruler, const shore_palette_t *palette);
 bool shore_keypad_palette(shore_keypad_t *pad, const shore_palette_t *palette);
 bool shore_picker_palette(shore_picker_t *picker, const shore_palette_t *palette);
+bool shore_timewheel_palette(shore_timewheel_t *wheel, const shore_palette_t *palette);
 bool shore_desk_palette(shore_desk_t *desk, const shore_palette_t *palette);
 #ifdef __cplusplus
 }

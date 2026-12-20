@@ -8,6 +8,7 @@
 #include "shore_keypad.h"
 #include "shore_picker.h"
 #include "shore_palette.h"
+#include "../examples/timewheel/clock_form.h"
 #include <string.h>
 #include "shore_desk.h"
 #include "shore_feed_freertos.h"
@@ -24,6 +25,98 @@
 static uint32_t background(lv_obj_t *obj)
 {
     return lv_color_to_u32(lv_obj_get_style_bg_color(obj, LV_PART_MAIN)) & 0xffffff;
+}
+
+static clock_form_t clocks[2];
+static lv_obj_t *clock_parent[2];
+static int changes, accepted, dismissed;
+static void clock_changes(lv_event_t *ev)
+{
+    lv_event_code_t code = lv_event_get_code(ev);
+    changes += code == LV_EVENT_VALUE_CHANGED;
+    accepted += code == LV_EVENT_READY;
+    dismissed += code == LV_EVENT_CANCEL;
+}
+EXPORT(clock_pair) int clock_pair(int phase)
+{
+    clock_form_t *a = &clocks[0], *b = &clocks[1];
+    shore_timewheel_config_t cfg = SHORE_TIMEWHEEL_DEFAULT;
+    if (phase == 0) {
+        CHECK(!shore_timewheel_create(NULL, NULL));
+        CHECK(!shore_timewheel_set(NULL, 0) && !shore_timewheel_read(NULL, &cfg));
+        CHECK(!shore_timewheel_object(NULL) && !shore_timewheel_geometry(NULL, NULL));
+        CHECK(!shore_edit_time(NULL) && !shore_finish_time(NULL, true));
+        CHECK(!shore_timewheel_palette(NULL, NULL));
+        for (int i = 0; i < 2; i++) {
+            lv_obj_t *o = clock_parent[i] = lv_obj_create(lv_screen_active());
+            lv_obj_remove_style_all(o);
+            lv_obj_set_scrollable(o, false);
+            lv_obj_set_pos(o, 8 + i * 160, 26);
+            lv_obj_set_size(o, 144, 144);
+            clocks[i].minute = i ? 375 : 1435;
+            CHECK(clock_form_open(&clocks[i], o, i ? SHORE_ROUND : SHORE_RECT));
+            lv_obj_add_event_cb(shore_timewheel_object(clocks[i].wheel), clock_changes,
+                                LV_EVENT_ALL, NULL);
+            lv_obj_update_layout(o);
+        }
+        CHECK(a->wheel != b->wheel);
+        CHECK(!clock_form_open(a, clock_parent[1], SHORE_RECT));
+        shore_palette_t palette = {0x24182e, 0xffffee, 0xffb89a, 0x50e5cf};
+        CHECK(shore_timewheel_palette(a->wheel, &palette));
+        palette.text = 0x1000000;
+        CHECK(!shore_timewheel_palette(a->wheel, &palette));
+        CHECK(background(shore_timewheel_object(a->wheel)) == 0x24182e);
+        CHECK(background(shore_timewheel_object(b->wheel)) != 0x24182e);
+        CHECK(!shore_timewheel_set(a->wheel, 1436) && !shore_timewheel_set(a->wheel, 1440));
+        CHECK(shore_timewheel_set(a->wheel, 5) && shore_timewheel_set(a->wheel, 1435));
+        for (int step = 0; step <= 60; step++) {
+            cfg.step = step;
+            cfg.minute = 0;
+            bool good = step > 0 && step <= 30 && 60 % step == 0;
+            CHECK(shore_timewheel_configure(b->wheel, &cfg) == good);
+        }
+        cfg.shape = (shore_shape_t)2;
+        cfg.step = 5;
+        CHECK(!shore_timewheel_configure(b->wheel, &cfg));
+        CHECK(clock_form_open(b, clock_parent[1], SHORE_ROUND));
+        CHECK(!changes && !accepted && !dismissed);
+    } else if (phase == 1) {
+        CHECK(shore_timewheel_read(a->wheel, &cfg) && cfg.minute == 1380 && cfg.step == 5);
+        CHECK(a->minute == 1435 && b->minute == 375);
+        CHECK(changes == 1 && !accepted && !dismissed);
+    } else if (phase == 2) {
+        CHECK(a->minute == 1380 && b->minute == 375);
+        CHECK(accepted == 1 && dismissed == 1 && changes == 2);
+        CHECK(clock_form_open(a, clock_parent[0], SHORE_RECT));
+        CHECK(clock_form_open(b, clock_parent[1], SHORE_ROUND));
+        CHECK(shore_timewheel_read(b->wheel, &cfg) && cfg.minute == 375);
+        CHECK(shore_timewheel_palette(a->wheel, NULL));
+        CHECK(background(shore_timewheel_object(a->wheel)) ==
+              background(shore_timewheel_object(b->wheel)));
+    } else if (phase == 3) {
+        lv_obj_set_size(clock_parent[0], 144, 208);
+        lv_obj_update_layout(clock_parent[0]);
+        shore_timewheel_geometry_t g;
+        CHECK(shore_timewheel_geometry(a->wheel, &g) && g.rows == 5);
+    } else {
+        CHECK(accepted == 1 && dismissed == 1 && changes == 2);
+        for (int i = 0; i < 2; i++) {
+            lv_obj_delete(clock_parent[i]);
+            CHECK(!clocks[i].wheel);
+        }
+    }
+    return 0;
+}
+EXPORT(clock_position) int clock_position(int index, int field)
+{
+    shore_timewheel_geometry_t g;
+    shore_timewheel_t *m = clocks[index].wheel;
+    if (!shore_timewheel_geometry(m, &g))
+        return -1;
+    lv_area_t box;
+    lv_obj_get_coords(shore_timewheel_object(m), &box);
+    lv_point_t p = field < 2 ? g.minute : field < 4 ? g.cancel : g.accept;
+    return field % 2 ? box.y1 + p.y + (field == 1 ? g.pitch : 0) : box.x1 + p.x;
 }
 EXPORT(check_palette) int check_palette(void)
 {

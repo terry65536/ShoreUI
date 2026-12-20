@@ -44,7 +44,7 @@ function deskCode(scene){
  if(extra.length)extra.push('    shore_desk_show(desk, '+(scene.state.compare?'SHORE_DESK_COMPARE':'SHORE_DESK_SENSORS')+');');
  return [
  '// SPDX-License-Identifier: MIT',
- '// ShoreUI 0.21.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
+ '// ShoreUI 0.22.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
  '#pragma once',
  '#include "shore_desk.h"',
  ...(scene.palette?['#include "shore_palette.h"']:[]),

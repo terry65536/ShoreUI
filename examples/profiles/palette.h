@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// ShoreUI 0.21.0. RGB888 panel, text, accent, marker.
+// ShoreUI 0.22.0. RGB888 panel, text, accent, marker.
 #pragma once
 #include "shore_palette.h"
 

@@ -46,6 +46,18 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.22.0 时分滚轮验证
+
+构建模拟器后，在仓库根目录运行以下命令。
+
+```sh
+node tests/timewheel.cjs build/ShoreUI.html
+python tests/timewheel.py build/ShoreUI.html build/wheel-samples
+node tests/widgets.cjs build
+```
+
+第一条使用实际 WASM 指针驱动，在 33 个预设与 6 个边界尺寸上覆盖三种主题设置、短按与长按、午夜回绕、滑动、撤销、无操作时的刷新和局部重绘一致性。第二条使用 Playwright 离线运行 Chromium，验证五点校准、三屏草稿、桌面换页和四种屏形的互动演示。第三条编译[表单示例](../examples/timewheel/clock_form.h)，检查两个独立控件的事件、步长、颜色、非零偏移、改尺寸和释放。
+
 ## 0.21.0 方案配色验证
 
 在仓库根目录完成模拟器构建后运行以下命令。
@@ -300,6 +312,7 @@ python tests/multiscreen.py build/ShoreUI.html build/multiscreen
 | --- | --- |
 | `include/shore_ui.h` | 外部接口和句柄生命周期 |
 | `include/shore_palette.h`、`src/palette.c` | 独立实例的配色、派生颜色和内置主题还原 |
+| `include/shore_timewheel.h`、`src/timewheel.c` | 时分滚轮、选值步长、触摸命中与按键 |
 | `include/shore_picker.h`、`src/picker.c` | 触摸取色盘、常用色与定点颜色换算 |
 | `include/shore_keypad.h`、`src/keypad.c` | 触屏数字键盘、定点数校验和独立输入事件 |
 | `include/shore_ruler.h`、`src/ruler.c` | 刻度尺、滑条和按需打开的数字键盘 |

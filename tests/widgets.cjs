@@ -18,6 +18,19 @@ function pixels(first,last){
     return new Uint16Array(e.memory.buffer,addr,320*240).slice(first*320,last*320);
 }
 check(e.check_palette());
+check(e.clock_pair(0));e.redraw();
+function clockAction(index,field,pressedOnly=false){
+    const x=e.clock_position(index,field),y=e.clock_position(index,field+1);
+    e.touch(x,y,1);
+    if(!pressedOnly)e.touch(x,y,0);
+    return [x,y];
+}
+clockAction(0,0);check(e.clock_pair(1));
+clockAction(0,4);clockAction(1,0);clockAction(1,2);check(e.clock_pair(2));e.redraw();
+const pendingClock=clockAction(0,4,true);
+check(e.clock_pair(3));e.touch(...pendingClock,0);e.redraw();
+check(e.clock_pair(4));
+console.log('Offset 5-minute timewheels, isolation, silent writes, cancel, resize, commit and deletion passed.');
 console.log('Palette isolation, child inheritance, atomic rejection and preset restoration passed.');
 check(e.check_rgb());
 console.log('All 16,777,216 RGB888 colors round-trip through HSV and match RGB565.');

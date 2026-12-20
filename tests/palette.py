@@ -98,9 +98,13 @@ with TemporaryDirectory() as temp,sync_playwright() as app:
         expect(el('notice')).to_contain_text('未载入')
         assert val()==initial
     assert el('size0').locator('option').count()==33
-    for mode in range(9):
+    for mode in range(10):
         el('mode0').select_option(str(mode))
         assert state()[0][0]==mode
+    assert p.evaluate('devices[0].api.wheel_info(0)')==1062
+    p.evaluate('devices[0].cv.focus()')
+    p.keyboard.press('ArrowUp')
+    assert p.evaluate('devices[0].api.wheel_info(0)')==1122
     el('reset').click()
     p.locator('#presets button').nth(2).tap()
     el('mode0').select_option('6')
@@ -133,5 +137,5 @@ with TemporaryDirectory() as temp,sync_playwright() as app:
     el('closeRuler').click()
     assert p.evaluate('readProject()')==orig
     assert not errors,errors
-    print('Three live screens, nine modes, touch, keyboard, RGB565 contrast, undo, import, 8 rejected files, C, standalone HTML, embedded and mobile passed.')
+    print('Three live screens, ten modes, touch, keyboard, RGB565 contrast, undo, import, 8 rejected files, C, standalone HTML, embedded and mobile passed.')
     browser.close()

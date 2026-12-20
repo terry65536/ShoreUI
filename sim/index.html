@@ -177,6 +177,14 @@ aside{padding-top:22px}
 #compare{font-weight:600;font-size:13px;color:#255261;background:#ffffffcc;box-shadow:inset 0 0 0 1px #c8d9dc;padding:10px 14px;border-radius:11px}
 #compare:hover{background:white;color:#006558}
 .calibrating .viewbar{display:none}
+.settingTime .viewbar{display:none}
+#wheelActions{display:none}
+.settingTime #wheelActions{display:flex;justify-content:center;align-items:center;gap:13px;margin:0 6px 10px}
+#wheelActions button{border:1px solid #bfd6d7;padding:9px 16px}
+#wheelDraft{font:600 19px var(--mono);color:#0b685c}
+#wheelOpen{width:100%;background:#e8f6f3;color:#076c61;gap:8px;font-size:13px;margin-top:11px;padding:9px}
+#wheelOpen svg{width:17px;height:17px}
+.settingTime aside{opacity:.62}
 #report{width:min(840px,95vw);max-width:95vw;max-height:94svh;background:#f8faf9;padding:clamp(14px,2.5vw,26px)}
 #reportTitle{font-size:20px}
 #reportContext,#reportHelp{font-size:13px;color:#556d78;margin:0}
@@ -423,6 +431,7 @@ aside{padding-top:22px}
 <div class="line stagehead"><div class="line"><div class="status"><i></i>LVGL 9.6</div><span> / </span><span class="mono" id="dimensions"></span></div><div class="line"><button id="calibrate" title="体验五点触摸校准" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg><span>触摸校准</span></button><button id="focus" aria-label="切换放大预览" title="切换专注模式"><svg><use href="#i-expand"/></svg><span>放大预览</span></button></div></div>
 <div id="stage"><div id="fit"><div id="device"><canvas id="lcd" tabindex="0" aria-label="潮间模拟器。空格播放暂停，左右箭头调整时间"></canvas></div></div><p hidden id="error"></p></div>
 <div id="calStep" role="status" aria-live="polite"><span id="calTitle"></span><small id="calDetail"></small></div>
+<div id="wheelActions"><button id="wheelCancel">取消</button><output id="wheelDraft"></output><button class="solid" id="wheelAccept">确认时刻</button></div>
 <div class="viewbar"><div id="mode" role="group" aria-label="选择视图"><button><svg viewBox="0 0 24 24"><path d="M2 8c4-6 6 6 11 0s6 6 9 0M2 16c4-6 6 6 11 0s6 6 9 0"/></svg>潮汐仪表</button><button><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>全景时钟</button></div>
 <button id="meterTab" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 13h4l3-8 5 14 3-9 2 3h3"/></svg>传感器</button>
 <button id="lightTab" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>灯光</button>
@@ -490,6 +499,7 @@ aside{padding-top:22px}
 <button id="next" title="下一次高低潮" aria-label="下一次高低潮"><svg><use href="#i-next"/></svg></button></div>
 <select id="rate" aria-label="播放速度"><option value="1">1×</option><option value="60">60×</option><option value="300">300×</option><option value="900">900×</option></select>
 </div>
+<button id="wheelOpen" title="也可长按屏幕内的播放倍速"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>滚轮调时</button>
 </div>
 <label class="switchline" title="保留时钟和潮位变化，停止海浪、风车等逐帧动画"><input type="checkbox" id="still">减少动画，仅随模拟时间更新</label>
 <div class="note">
@@ -497,8 +507,9 @@ aside{padding-top:22px}
 <p><svg><use href="#i-touch"/></svg>轻触海面播放或暂停，长按切换视图</p>
 <p><svg viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4m12-8 4 4-4 4"/></svg>左右滑动海面跳到相邻潮次</p>
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
+<p><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>长按倍速调时，上下滑动选时分</p>
 </div>
-<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.21.0 · 许可</button></div>
+<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.22.0 · 许可</button></div>
 </aside>
 </main>
 <dialog id="repairDialog" aria-labelledby="repairTitle"><form id="repairForm">
@@ -747,10 +758,21 @@ function calibrationPanel(){
  button.querySelector('span').textContent=busy?'退出校准':stage===4?'还原触摸':'触摸校准';
  button.title=busy?'取消并恢复原有播放状态':stage===4?'取消模拟偏差和校正映射':'体验五点触摸校准';
  document.body.classList.toggle('calibrating',busy);
- document.querySelector('aside').inert=busy;
- $('code').disabled=busy;
- $('labOpen').disabled=busy;
- $('projectOpen').disabled=busy;
+ const draft=e.wheel_info(0),editing=draft>=0;
+ if(document.body.classList.contains('settingTime')!==editing){
+   document.body.classList.toggle('settingTime',editing);resize();
+ }
+ document.querySelector('aside').inert=busy||editing;
+ $('code').disabled=busy||editing;
+ $('labOpen').disabled=busy||editing;
+ $('projectOpen').disabled=busy||editing;
+ $('calibrate').disabled=editing;
+ if(editing){
+   canvas.setAttribute('aria-label',wheelLabel(e));
+   $('wheelDraft').textContent=wheelTime(draft);
+   $('touchHint').textContent='上下滑动选时分，也可轻点相邻数字';
+   return;
+ }
  if(busy){
    const errors=['','参数不匹配','触点重复或接近一条直线','四个角的偏差太大','第五点未通过独立验证'];
    $('calTitle').textContent=stage===1?(step<4?'请点亮圈  ·  '+(step+1)+' / 5':'点第五个亮圈，验证位置'):
@@ -771,8 +793,9 @@ function render(dt=0){
  if(lightMode){lightPanel();return}
  if(e.cal_info(0)===0||e.cal_info(0)===4)coastPlaying=!!e.get(3);
  const state=[0,1,2,3,5,6,7,8,10].map(i=>e.get(i)).concat(e.cal_info(0),e.cal_info(1)), [minute,speed,bay,playing,theme,panorama,still,bytes,visible]=state;
- if(String(state)===previous)return;
- previous=String(state);
+ const signature=state.concat(e.wheel_info(0),e.wheel_info(9)).join();
+ if(signature===previous)return;
+ previous=signature;
  if(bay!==lastBay)thumbnails(bay);
  $('memory').textContent='RGB565  /  场景纹理 '+(bytes/1024).toFixed(1)+' KiB';
  $('still').checked=!!still;
@@ -992,6 +1015,15 @@ function init(){
     if(index<0)index=profiles[n].push([x,y])-1;
     $('sizing').close();choose(n,index);
  };
+ $('wheelOpen').onclick=()=>{
+    cancelPointer();
+    if(e.wheel_open()){render();canvas.focus({preventScroll:true})}
+ };
+ function wheelKey(index){
+    cancelPointer();e.wheel_key(index);render();canvas.focus({preventScroll:true});
+ }
+ $('wheelCancel').onclick=()=>wheelKey(5);
+ $('wheelAccept').onclick=()=>wheelKey(4);
  $('setTime').onclick=()=>{
     $('targetTime').value=$('clock').textContent;
     $('seekDialog').showModal();$('targetTime').focus()
@@ -1027,6 +1059,11 @@ function init(){
  };
  document.addEventListener('keydown',ev=>{
     if(document.querySelector('dialog[open]'))return;
+    if(e.wheel_info(0)>=0){
+       const k=wheelKeys.indexOf(ev.key);
+       if(k>=0&&!(k===4&&ev.target.closest('button'))){ev.preventDefault();wheelKey(k)}
+       return;
+    }
     if(e.cal_info(0)>0&&e.cal_info(0)<4){
        if(ev.key==='Escape'){$('calibrate').click();ev.preventDefault()}
        return

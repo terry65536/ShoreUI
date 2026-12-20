@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Shared between the editor's isolated import preview and standalone demos.
 // A scene contains only one view. No references to editor globals here.
+const wheelKeys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter','Escape'];
+function wheelTime(minute){
+ return String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
+}
+function wheelLabel(api){
+ return '滚轮调时 '+wheelTime(api.wheel_info(0))+'，已选'+(api.wheel_info(9)?'分钟':'小时')+'，左右换列，上下调值，回车确认，Esc 取消';
+}
 function setDevicePalette(api,colors){
  if(!(colors?api.palette(1,...colors):api.palette(0,0,0,0,0)))throw Error('未能切换配色，请松开触点后再试。');
 }
@@ -42,6 +49,7 @@ function bootDevice(module,scene,coast=null){
        throw Error('传感器记录无法载入。');
  }
  if(scene.palette)setDevicePalette(api,scene.palette);
+ if(view==='coast'&&scene.editTime&&!api.wheel_open())throw Error('无法打开时分滚轮。');
  api.redraw();api.take_regions();
  return {api,address};
 }

@@ -77,6 +77,7 @@ void shore_meter_icon(paint_t p, int x, int y, int r, uint32_t ink, int kind);
 #ifdef SHORE_SIM_SNAPSHOT
 /* Browser-only session state. No additional fields on the device. */
 uint32_t shore_sim_clock(const shore_ui_t *s, int field);
+int shore_sim_speed_center(const shore_ui_t *s, int vertical);
 bool shore_sim_restore(shore_ui_t *s, uint32_t phase, uint32_t fraction, unsigned idle,
                        unsigned hidden);
 #endif
