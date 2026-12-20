@@ -6,6 +6,7 @@
 #include "shore_light.h"
 #include "shore_ruler.h"
 #include "shore_keypad.h"
+#include "shore_picker.h"
 #include <string.h>
 #include "shore_desk.h"
 #include "shore_feed_freertos.h"
@@ -19,6 +20,82 @@
             return __LINE__;                                                                       \
     } while (0)
 
+static shore_picker_t *first_picker, *second_picker;
+static int color_events, store_events;
+static void color_event(lv_event_t *ev)
+{
+    if (lv_event_get_code(ev) == LV_EVENT_READY) {
+        unsigned *index = lv_event_get_param(ev);
+        if (index && *index == 0)
+            ++store_events;
+    } else
+        ++color_events;
+}
+EXPORT(check_rgb) int check_rgb(void)
+{
+    shore_hsv_t h = {0};
+    shore_swatch_t sw = {0};
+    CHECK(!shore_hsv_from_rgb(0x1000000, 0, &h) && !shore_hsv_from_rgb(0, 3600, &h));
+    CHECK(!shore_hsv_from_rgb(0, 0, NULL) && !shore_hsv_color(h, NULL));
+    CHECK(!shore_hsv_color(((shore_hsv_t){3600, 0, 0}), &sw));
+    CHECK(!shore_hsv_color(((shore_hsv_t){0, 1001, 0}), &sw));
+    CHECK(!shore_hsv_color(((shore_hsv_t){0, 0, 1001}), &sw));
+    for (uint32_t i = 0; i < 0x1000000; i++) {
+        CHECK(shore_hsv_from_rgb(i, 1521, &h) && shore_hsv_color(h, &sw));
+        CHECK(sw.rgb == i);
+        CHECK(sw.rgb565 == (((i >> 8) & 0xf800) | ((i >> 5) & 0x7e0) | ((i >> 3) & 31)));
+        if (!h.saturation)
+            CHECK(h.hue == 1521);
+    }
+    return 0;
+}
+EXPORT(check_picker) int check_picker(int stage)
+{
+    shore_picker_config_t c = SHORE_PICKER_DEFAULT, other = SHORE_PICKER_DEFAULT;
+    shore_picker_geometry_t g;
+    if (!stage) {
+        CHECK(!shore_picker_create(NULL, NULL) && !shore_picker_object(NULL));
+        CHECK(!shore_picker_read(NULL, &c) && !shore_picker_geometry(NULL, &g));
+        CHECK(!shore_picker_store(NULL, 0) && !shore_picker_recall(NULL, 0));
+        first_picker = shore_picker_create(lv_screen_active(), NULL);
+        c.theme = SHORE_SAND;
+        second_picker = shore_picker_create(lv_screen_active(), &c);
+        CHECK(first_picker && second_picker);
+        lv_obj_t *a = shore_picker_object(first_picker), *b = shore_picker_object(second_picker);
+        lv_obj_set_pos(a, 12, 40);
+        lv_obj_set_size(a, 128, 128);
+        lv_obj_set_pos(b, 170, 40);
+        lv_obj_set_size(b, 128, 128);
+        lv_obj_add_event_cb(a, color_event, LV_EVENT_VALUE_CHANGED, NULL);
+        lv_obj_add_event_cb(a, color_event, LV_EVENT_READY, NULL);
+        lv_obj_update_layout(lv_screen_active());
+        CHECK(shore_picker_geometry(first_picker, &g) && g.center.x == 64 && g.center.y == 59);
+        CHECK(!shore_picker_read(first_picker, NULL) && !shore_picker_geometry(first_picker, NULL));
+        c.slots[2] = 0x1000000;
+        CHECK(!shore_picker_create(lv_screen_active(), &c));
+        CHECK(!shore_picker_configure(first_picker, &c));
+        CHECK(!shore_picker_set_rgb(first_picker, 0x1000000));
+        CHECK(!shore_picker_store(first_picker, 4) && !shore_picker_recall(first_picker, 4));
+    } else if (stage == 1) {
+        CHECK(shore_picker_read(first_picker, &c) && c.hsv.saturation == 0);
+        CHECK(c.hsv.hue == 1720 && color_events == 1 && store_events == 1);
+        CHECK(c.slots[0] == 0xeaeaea);
+        CHECK(shore_picker_read(second_picker, &c) && c.hsv.saturation == 704);
+        CHECK(c.slots[0] == other.slots[0]);
+        CHECK(shore_picker_set_rgb(second_picker, 0x123456));
+        CHECK(shore_picker_store(second_picker, 0) && shore_picker_recall(second_picker, 0));
+        CHECK(shore_picker_read(second_picker, &c) && c.slots[0] == 0x123456);
+        lv_obj_set_size(shore_picker_object(first_picker), 148, 148);
+        lv_obj_update_layout(lv_screen_active());
+    } else {
+        CHECK(shore_picker_read(first_picker, &c) && c.hsv.saturation == 0);
+        CHECK(color_events == 1 && store_events == 1);
+        lv_obj_delete(shore_picker_object(first_picker));
+        CHECK(shore_picker_read(second_picker, &c) && c.theme == SHORE_SAND);
+        lv_obj_delete(shore_picker_object(second_picker));
+    }
+    return 0;
+}
 static shore_keypad_t *solo;
 static int ready_count, cancel_count, accepted;
 static void entry_event(lv_event_t *ev)

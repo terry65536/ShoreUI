@@ -177,7 +177,7 @@ function download(name,body,type){
 }
 function header(c){
     return ['// SPDX-License-Identifier: MIT',
-    '// ShoreUI 0.18.0. Units are fixed point with '+c.decimals+' decimal places.',
+    '// ShoreUI 0.19.0. Units are fixed point with '+c.decimals+' decimal places.',
     '#pragma once','#include "shore_ruler.h"','',
     'static inline shore_ruler_t *shore_ruler_from_project(lv_obj_t *parent, shore_shape_t shape)',
     '{',
@@ -203,7 +203,10 @@ function init(){
     });
     [...by('themes').children].forEach((b,i)=>b.onclick=()=>mount({...cfg,theme:i},dirty));
     by('params').oninput=()=>edited(true);
-    by('params').onsubmit=apply;
+    by('apply').onclick=apply;
+    by('params').onkeydown=ev=>{
+        if(ev.key==='Enter'&&!ev.isComposing&&ev.target.matches('input'))apply(ev);
+    };
     by('reset').onclick=()=>mount(initial);
     by('exact').onclick=()=>{
         cv.focus({preventScroll:true});

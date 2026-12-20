@@ -46,6 +46,21 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.19.0 触摸取色盘验证
+
+```sh
+node tests/picker.cjs
+python tests/picker.py
+node tests/widgets.cjs build
+node tests/picker_export.cjs build
+```
+
+- Node.js 验证 33 种预设与 6 种边界尺寸，覆盖 3 个主题。1,521 帧局部更新与完整重绘逐像素一致。每组从正右拖到正下方的刷新面积占全屏至多 24.40%，此比例只对应这组模拟手势。
+- Python Playwright 和 Chromium 在离线模式验证触摸、键盘、长按、色值校验、导出与重开、主方案隔离。可传入 `build/ShoreUI.html` 和样本目录作为两个参数。构建同时生成 `build/picker.html`。
+- 后两条使用上文的 Zig 构建目录。组件测试枚举 16,777,216 种 RGB888 颜色，验证转为 HSV 后再转回原色，并逐项核对 RGB565。导出测试编译两套可信的随包 C 配置，核对 396 帧原生画面。
+- 使用 ESP-IDF 5.5 本地缓存依赖和编译参数，交叉编译 72 种示例配置，链接 15 份 ESP32-S3 ELF。没有烧录实机。
+- 色盘纹理和字体已随包提供。需要重新生成时，在前述字体临时目录运行 `tools/picker_assets.py`，使用相同的 Space Grotesk 字体和转换器。
+
 ## 0.18.0 精确输入验证
 
 ```sh
@@ -256,6 +271,7 @@ python tests/multiscreen.py build/ShoreUI.html build/multiscreen
 | 位置 | 内容 |
 | --- | --- |
 | `include/shore_ui.h` | 外部接口和句柄生命周期 |
+| `include/shore_picker.h`、`src/picker.c` | 触摸取色盘、常用色与定点颜色换算 |
 | `include/shore_keypad.h`、`src/keypad.c` | 触屏数字键盘、定点数校验和独立输入事件 |
 | `include/shore_ruler.h`、`src/ruler.c` | 刻度尺、滑条和按需打开的数字键盘 |
 | `include/shore_meter.h`、`src/meter.c` | 传感器仪表、数据窗口、统计值和触摸回看 |

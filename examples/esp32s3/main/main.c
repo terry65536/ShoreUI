@@ -114,6 +114,22 @@ static shore_desk_t *default_desk(lv_obj_t *parent)
     return desk;
 }
 #endif
+#elif defined(CONFIG_SHORE_PICKER_DEMO)
+#include "shore_picker.h"
+#ifdef CONFIG_SHORE_PICKER_LOCAL
+#include "shore_picker_local.h"
+#endif
+typedef shore_picker_t app_view_t;
+static void picker_changed(lv_event_t *e)
+{
+    shore_picker_config_t cfg;
+    shore_swatch_t c;
+    if (shore_picker_read(lv_event_get_user_data(e), &cfg) && shore_hsv_color(cfg.hsv, &c)) {
+        if (lv_event_get_code(e) == LV_EVENT_READY)
+            ESP_LOGI(TAG, "Saved swatch %u in RAM", 1 + *(const unsigned *)lv_event_get_param(e));
+        ESP_LOGI(TAG, "Color #%06X, RGB565 0x%04X", (unsigned)c.rgb, (unsigned)c.rgb565);
+    }
+}
 #elif defined(CONFIG_SHORE_RULER_DEMO)
 #include "shore_ruler.h"
 #ifdef CONFIG_SHORE_RULER_LOCAL
@@ -174,6 +190,8 @@ static void cancel_view(lv_indev_t *dev)
     shore_testcard_cancel_touch(lv_indev_get_user_data(dev));
 #elif defined(CONFIG_SHORE_DESK_DEMO)
     shore_desk_cancel_touch(lv_indev_get_user_data(dev));
+#elif defined(CONFIG_SHORE_PICKER_DEMO)
+    shore_picker_cancel_touch(lv_indev_get_user_data(dev));
 #elif defined(CONFIG_SHORE_RULER_DEMO)
     shore_ruler_cancel_touch(lv_indev_get_user_data(dev));
 #elif defined(CONFIG_SHORE_LIGHT_DEMO)
@@ -189,7 +207,7 @@ static i2c_master_dev_handle_t ft;
 static shore_calibration_t *wizard;
 static shore_touch_map_t map;
 #if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO) &&   \
-    !defined(CONFIG_SHORE_RULER_DEMO)
+    !defined(CONFIG_SHORE_RULER_DEMO) && !defined(CONFIG_SHORE_PICKER_DEMO)
 static shore_config_t before;
 static shore_ui_t *clock_view(app_view_t *view)
 {
@@ -210,7 +228,7 @@ static void read_calibration(lv_indev_t *dev, bool down, shore_xy_t raw)
     lv_obj_delete(shore_calibration_object(wizard));
     wizard = NULL;
 #if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO) &&   \
-    !defined(CONFIG_SHORE_RULER_DEMO)
+    !defined(CONFIG_SHORE_RULER_DEMO) && !defined(CONFIG_SHORE_PICKER_DEMO)
     shore_set(clock_view(lv_indev_get_user_data(dev)), before);
 #else
     (void)dev;
@@ -329,7 +347,7 @@ static void add_touch(lv_display_t *display, app_view_t *ui)
                                           SHORE_LCD_ROUND);
         ESP_ERROR_CHECK(wizard ? ESP_OK : ESP_ERR_NO_MEM);
 #if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO) &&   \
-    !defined(CONFIG_SHORE_RULER_DEMO)
+    !defined(CONFIG_SHORE_RULER_DEMO) && !defined(CONFIG_SHORE_PICKER_DEMO)
         before = shore_get(clock_view(ui));
         shore_config_t paused = before;
         paused.playing = false;
@@ -410,6 +428,18 @@ void app_main(void)
 #ifdef CONFIG_SHORE_FEED_DEMO
     prepare_samples(ui);
 #endif
+#elif defined(CONFIG_SHORE_PICKER_DEMO)
+#ifdef CONFIG_SHORE_PICKER_LOCAL
+    app_view_t *ui = shore_picker_from_project(lv_display_get_screen_active(display), FACE);
+#else
+    shore_picker_config_t palette = SHORE_PICKER_DEFAULT;
+    palette.shape = FACE;
+    palette.theme = (shore_theme_t)CONFIG_SHORE_THEME;
+    app_view_t *ui = shore_picker_create(lv_display_get_screen_active(display), &palette);
+#endif
+    ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
+    lv_obj_add_event_cb(shore_picker_object(ui), picker_changed, LV_EVENT_VALUE_CHANGED, ui);
+    lv_obj_add_event_cb(shore_picker_object(ui), picker_changed, LV_EVENT_READY, ui);
 #elif defined(CONFIG_SHORE_RULER_DEMO)
 #ifdef CONFIG_SHORE_RULER_LOCAL
     app_view_t *ui = shore_ruler_from_project(lv_display_get_screen_active(display), FACE);

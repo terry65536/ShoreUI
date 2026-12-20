@@ -281,15 +281,22 @@ function initProjects(){
     ticket++;
     try{openDesk(projectCheck(readProject(name.value)))}catch(err){notice(err.message,true)}
  };
- $('projectRuler').onclick=()=>{
+ function openControl(isPicker){
     const d=$('rulerDialog'),frame=$('rulerFrame');
-    const initial={screen:[w,h,+(shape===3)],theme:e.get(5),mode:0,lo:160,hi:320,step:5,value:235,decimals:1};
-    frame.srcdoc=rulerSource.replace('__RULER_INIT__',JSON.stringify(initial))
-       .replace('__RULER_BYTES__',bytes64(projectBytes)).replace('__RULER_LEGAL__',bytes64(new TextEncoder().encode($('legal').textContent)));
+    const common={screen:[w,h,+(shape===3)],theme:e.get(5)};
+    const initial=isPicker?{...common,hsv:[1720,704,918],slots:[0xff886b,0xffd07e,0x50e5cf,0xb19dff]}:
+       {...common,mode:0,lo:160,hi:320,step:5,value:235,decimals:1};
+    frame.title=isPicker?'触摸取色盘':'触摸刻度尺';
+    d.setAttribute('aria-label',frame.title);
+    const prefix=isPicker?'__PICKER_':'__RULER_';
+    frame.srcdoc=(isPicker?pickerSource:rulerSource).replace(prefix+'INIT__',JSON.stringify(initial))
+       .replace(prefix+'BYTES__',bytes64(projectBytes)).replace(prefix+'LEGAL__',bytes64(new TextEncoder().encode($('legal').textContent)));
     $('closeRuler').onclick=()=>d.close();
     d.onclose=()=>{if(!d.open)frame.removeAttribute('srcdoc')};
     d.showModal();
  };
+ $('projectRuler').onclick=()=>openControl(false);
+ $('projectPicker').onclick=()=>openControl(true);
  $('projectSave').onclick=()=>save(false);
  $('projectDemo').onclick=()=>save(true);
 }

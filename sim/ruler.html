@@ -30,7 +30,7 @@
   <nav id="modes" aria-label="应用示例">
    <button>温度</button><button>转速</button><button>增益</button><button>比例</button><button>数值</button>
   </nav>
-  <form id="params" novalidate>
+  <div id="params" role="group" aria-label="刻度参数">
    <div class="fields">
     <label>最小值<input id="lo" inputmode="decimal" maxlength="10" autocomplete="off"></label>
     <label>最大值<input id="hi" inputmode="decimal" maxlength="10" autocomplete="off"></label>
@@ -39,8 +39,8 @@
    </div>
    <label class="precision">小数位数<select id="decimals"><option value="0">整数</option><option value="1">1 位</option><option value="2">2 位</option></select></label>
    <div id="notice" role="status"></div>
-   <button id="apply" type="submit">应用刻度</button>
-  </form>
+   <button id="apply" type="button">应用刻度</button>
+  </div>
   <div class="line"></div>
   <label>屏幕尺寸<select id="size"></select></label>
   <div id="themes" role="group" aria-label="主题"><button><i></i>深海</button><button><i></i>浅沙</button><button><i></i>纯黑</button></div>

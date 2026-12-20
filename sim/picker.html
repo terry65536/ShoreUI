@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>ShoreUI · 触摸取色盘</title>
+<style>@@STYLE@@</style>
+<script type="application/json" id="initial">__PICKER_INIT__</script>
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="11" fill="#1b4052"/><circle cx="24" cy="14" r="7" fill="#ffae6c"/><path d="M5 22Q12 15 20 21T35 20M5 29Q12 22 20 28T35 27" stroke="#70ebd3" stroke-width="3"/></svg><strong>ShoreUI</strong><h1>触摸取色盘</h1></div>
+ <div class="actions">
+  <button id="reset" aria-label="还原初始颜色和色板" title="还原初始颜色和色板"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6"/></svg><span>还原</span></button>
+  <button id="exportDemo">保存演示</button>
+  <button id="exportC" class="primary"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></svg>导出 C 头文件</button>
+ </div>
+</header>
+<main>
+ <section aria-label="LVGL 实时预览">
+  <div class="previewTitle"><i></i><span id="caption"></span><span>RGB565</span></div>
+  <div id="stage"><div id="device"><canvas id="screen" role="group" tabindex="0" aria-describedby="tip"></canvas></div></div>
+  <p id="tip">拖动选色，滑条调亮度。轻点色块取色，长按松手保存。</p>
+  <div class="keys"><kbd>← →</kbd> 色相 <b></b><kbd>− +</kbd> 饱和度 <b></b><kbd>↑ ↓</kbd> 亮度</div>
+ </section>
+ <aside>
+  <div class="split"><h2>调色</h2><output id="live" aria-live="polite"></output></div>
+  <div class="preview" aria-label="颜色对照"><div id="sample"><span>RGB888</span><strong id="raw"></strong></div><div id="panel"><span>RGB565</span><strong id="packed"></strong></div></div>
+  <div id="hexForm" role="group" aria-label="输入色值">
+    <label for="hex">HEX</label><input id="hex" maxlength="16" spellcheck="false" autocomplete="off" placeholder="#45EAD4">
+    <button id="apply" type="button">应用</button>
+  </div>
+  <div id="adjust">
+   <label>色相<input type="range" id="hue" min="0" max="3599"><output id="hVal"></output></label>
+   <label>饱和度<input type="range" id="sat" min="0" max="1000"><output id="sVal"></output></label>
+   <label>亮度<input type="range" id="val" min="0" max="1000"><output id="vVal"></output></label>
+  </div>
+  <div class="split"><div id="slots" role="group" aria-label="四个常用色"><button></button><button></button><button></button><button></button></div><button id="save" aria-pressed="false">存入色板</button></div>
+  <div id="notice" role="status"></div>
+  <div class="line"></div>
+  <label>屏幕尺寸<select id="size"></select></label>
+  <div id="themes" role="group" aria-label="主题"><button><i></i>深海</button><button><i></i>浅沙</button><button><i></i>纯黑</button></div>
+ </aside>
+</main>
+<footer><span>LVGL · 本地模拟，未连接设备</span><button id="license">开源许可</button></footer>
+<dialog id="legal"><div class="split"><strong>关于与许可</strong><button id="close">关闭</button></div><pre id="licenseText"></pre></dialog>
+<p id="error" hidden role="alert"></p>
+<script>@@SCRIPT@@</script>
+</body></html>

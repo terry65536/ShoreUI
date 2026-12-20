@@ -17,6 +17,14 @@ function pixels(first,last){
     e.redraw();
     return new Uint16Array(e.memory.buffer,addr,320*240).slice(first*320,last*320);
 }
+check(e.check_rgb());
+console.log('All 16,777,216 RGB888 colors round-trip through HSV and match RGB565.');
+check(e.check_picker(0));e.redraw();
+e.touch(76,99,1);e.touch(76,99,0);
+e.touch(34,157,1);e.tick(650);e.touch(34,157,0);
+e.touch(62,157,1);check(e.check_picker(1));e.touch(62,157,0);
+check(e.check_picker(2));
+console.log('Two offset pickers, hold-to-save, invalid updates, resize and teardown passed.');
 check(e.check_keypad(0));e.redraw();
 e.touch(108,80,1);e.touch(108,80,0);
 check(e.check_keypad(1));e.redraw();

@@ -91,9 +91,20 @@ config SHORE_FEED_DEMO
         Send a finite set of packets through a FreeRTOS queue. Return from
         a sensor detail page to apply the next three packets on the LVGL
         thread. The example uses no external sensors or additional tasks.
+config SHORE_PICKER_DEMO
+    bool "Show the HSV touch color picker"
+    depends on !SHORE_DESK_DEMO
+    default n
+    help
+        Select a color on the disk and set its value with the brightness bar.
+        Logs the RGB888 and RGB565 values. Does not drive any LED hardware.
+config SHORE_PICKER_LOCAL
+    bool "Use main/shore_picker_local.h from the color editor"
+    depends on SHORE_PICKER_DEMO
+    default n
 config SHORE_RULER_DEMO
     bool "Show the touch ruler"
-    depends on !SHORE_DESK_DEMO
+    depends on !SHORE_DESK_DEMO && !SHORE_PICKER_DEMO
     default n
     help
         A signed fixed-point scale. User changes go to the log only.
@@ -109,14 +120,14 @@ config SHORE_KEYPAD_START
         Start with the current value selected. Tap the readout to edit again.
 config SHORE_LIGHT_DEMO
     bool "Show the touch light controller"
-    depends on !SHORE_DESK_DEMO && !SHORE_RULER_DEMO
+    depends on !SHORE_DESK_DEMO && !SHORE_RULER_DEMO && !SHORE_PICKER_DEMO
     default n
     help
         Preview brightness and white temperature. Reports relative channel
         levels to the serial log. No PWM outputs or lamp wiring required.
 config SHORE_METER_DEMO
     bool "Show the sensor history demo instead of the coast"
-    depends on !SHORE_LIGHT_DEMO && !SHORE_DESK_DEMO && !SHORE_RULER_DEMO
+    depends on !SHORE_LIGHT_DEMO && !SHORE_DESK_DEMO && !SHORE_RULER_DEMO && !SHORE_PICKER_DEMO
     default n
     help
         The example uses a synthetic temperature series. One sample every

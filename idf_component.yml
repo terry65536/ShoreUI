@@ -1,5 +1,5 @@
-version: "0.18.0"
-description: "ShoreUI responsive LVGL seascape, sensor history, touch ruler and numeric keypad"
+version: "0.19.0"
+description: "ShoreUI responsive LVGL seascape, sensors, numeric and HSV touch controls"
 license: "MIT"
 dependencies:
   idf: ">=5.5"

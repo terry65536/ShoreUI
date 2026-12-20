@@ -12,6 +12,14 @@
 
 **数据说明**　白屿湾、松岬港、月牙岛和潮汐数据均为虚构。一天内有两次高低潮，按 24 小时循环。适用于交互演示，不能用于出海、赶海或通行判断。
 
+## 触摸取色盘
+
+打开[横屏取色盘](examples/demos/picker.html)或[圆屏色板](examples/demos/picker-round.html)，在色盘上拖出想要的颜色，再用渐变条调整亮度。长按下方色块后松手即可存色。右侧同时显示 RGB888 和 RGB565，选好的颜色和四个常用色都能导出为独立 HTML 或板端 C 头文件。
+
+![横屏触摸取色盘与色值对照](docs/picker.png)
+
+[操作与接入](docs/PICKER.md) · [C 接口](include/shore_picker.h) · [手机圆屏预览](docs/picker-mobile.png) · [板端配置](examples/profiles/picker.h)
+
 ## 数字键盘
 
 打开[精确输入演示](examples/demos/keypad.html)，把增益从 −12.30 dB 调到 −7.45 dB。点「确定」前原值保持不变。输入超出范围、位数或步长时，键盘会提示修正。横屏左右分栏，竖屏和圆屏把按键排在读数下方。

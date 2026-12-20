@@ -5,6 +5,7 @@
 #include "shore_light.h"
 #include "shore_ruler.h"
 #include "shore_keypad.h"
+#include "shore_picker.h"
 #include "shore_testcard.h"
 #include "shore_desk.h"
 #include "shore_feed.h"
@@ -29,6 +30,8 @@ static unsigned page_events;
 static shore_meter_t *meter;
 static shore_light_t *light;
 static shore_ruler_t *ruler;
+static shore_picker_t *picker;
+static unsigned picker_changes, picker_saves;
 static unsigned ruler_events;
 static unsigned light_events;
 static int light_theme;
@@ -143,8 +146,8 @@ EXPORT(light_close) void light_close(void)
 }
 EXPORT(light_set) int light_set(int level, int kelvin, int on, int theme)
 {
-    if (!ui || ruler || desk || wizard || meter || card || down || level < 1 || level > 100 ||
-        kelvin < 2700 || kelvin > 6500 || kelvin % 100 || (unsigned)on > 1 ||
+    if (!ui || picker || ruler || desk || wizard || meter || card || down || level < 1 ||
+        level > 100 || kelvin < 2700 || kelvin > 6500 || kelvin % 100 || (unsigned)on > 1 ||
         (unsigned)theme > SHORE_OLED)
         return 0;
     shore_light_config_t cfg = {shore_get(ui).shape, (shore_theme_t)theme, {level, kelvin, on}};
@@ -200,9 +203,9 @@ EXPORT(meter_data) int16_t *meter_data(void)
 // Replace the active view only after the entire new history validates.
 static int open_history(int kind, int theme, int first, int interval, int n, bool gaps)
 {
-    if (!ui || ruler || desk || wizard || card || light || down || (unsigned)kind > SHORE_VOLTAGE ||
-        (unsigned)theme > SHORE_OLED || (unsigned)first >= 1440 || interval < 1 || interval > 15 ||
-        n < 1 || n > SHORE_METER_CAPACITY)
+    if (!ui || picker || ruler || desk || wizard || card || light || down ||
+        (unsigned)kind > SHORE_VOLTAGE || (unsigned)theme > SHORE_OLED || (unsigned)first >= 1440 ||
+        interval < 1 || interval > 15 || n < 1 || n > SHORE_METER_CAPACITY)
         return 0;
     shore_meter_config_t cfg = {(shore_quantity_t)kind, shore_get(ui).shape, (shore_theme_t)theme,
                                 (uint16_t)first, (uint8_t)interval};
@@ -305,6 +308,81 @@ EXPORT(meter_info) int meter_info(int field)
         return -1;
     }
 }
+static void on_picker(lv_event_t *ev)
+{
+    if (lv_event_get_code(ev) == LV_EVENT_READY)
+        picker_saves++;
+    else
+        picker_changes++;
+}
+EXPORT(picker_mount)
+int picker_mount(int theme, int hue, int sat, int v, uint32_t a, uint32_t b, uint32_t c, uint32_t d)
+{
+    if (!ui || down || desk || light || card || wizard || meter || ruler ||
+        (unsigned)theme > SHORE_OLED || (unsigned)hue >= 3600 || (unsigned)sat > 1000 ||
+        (unsigned)v > 1000)
+        return 0;
+    shore_config_t pause = shore_get(ui);
+    shore_picker_config_t cfg = {pause.shape, (shore_theme_t)theme, {hue, sat, v}, {a, b, c, d}};
+    if (picker)
+        return shore_picker_configure(picker, &cfg);
+    picker = shore_picker_create(lv_screen_active(), &cfg);
+    if (!picker)
+        return 0;
+    picker_changes = picker_saves = 0;
+    lv_obj_add_event_cb(shore_picker_object(picker), on_picker, LV_EVENT_READY, NULL);
+    lv_obj_add_event_cb(shore_picker_object(picker), on_picker, LV_EVENT_VALUE_CHANGED, NULL);
+    pause.playing = false;
+    shore_set(ui, pause);
+    lv_obj_set_hidden(shore_object(ui), true);
+    return 1;
+}
+EXPORT(picker_info) int picker_info(int i)
+{
+    shore_picker_config_t c;
+    if (!shore_picker_read(picker, &c))
+        return -1;
+    if (i < 10) {
+        shore_swatch_t sw;
+        shore_hsv_color(c.hsv, &sw);
+        const int fields[] = {c.hsv.hue, c.hsv.saturation, c.hsv.value,  sw.rgb,
+                              sw.rgb565, picker_changes,   picker_saves, c.theme};
+        return (unsigned)i < 8 ? fields[i] : -1;
+    }
+    if (i < 14)
+        return c.slots[i - 10];
+    shore_picker_geometry_t g;
+    if (!shore_picker_geometry(picker, &g))
+        return -1;
+    if (i >= 30 && i < 38)
+        return i % 2 ? g.slots[(i - 30) / 2].y : g.slots[(i - 30) / 2].x;
+    const int geom[] = {g.center.x,    g.center.y,      g.radius,     g.track_start.x,
+                        g.track_end.x, g.track_start.y, g.slot_radius};
+    return i >= 20 && i < 27 ? geom[i - 20] : -1;
+}
+EXPORT(picker_set) int picker_set(int hue, int s, int v)
+{
+    return !down && (unsigned)hue < 3600 && (unsigned)s <= 1000 && (unsigned)v <= 1000 &&
+           shore_picker_set(picker, (shore_hsv_t){hue, s, v});
+}
+EXPORT(picker_rgb) int picker_rgb(uint32_t color)
+{
+    return !down && shore_picker_set_rgb(picker, color);
+}
+EXPORT(picker_slot) int picker_slot(int i, int store)
+{
+    return !down && (store ? shore_picker_store(picker, i) : shore_picker_recall(picker, i));
+}
+EXPORT(picker_key) int picker_key(int i)
+{
+    const uint32_t keys[] = {LV_KEY_LEFT, LV_KEY_RIGHT, LV_KEY_UP, LV_KEY_DOWN, '+',
+                             '-',         '1',          '2',       '3',         '4'};
+    if (!picker || down || (unsigned)i >= 10)
+        return 0;
+    uint32_t key = keys[i];
+    lv_obj_send_event(shore_picker_object(picker), LV_EVENT_KEY, &key);
+    return 1;
+}
 static void on_ruler_change(lv_event_t *e)
 {
     (void)e;
@@ -313,8 +391,9 @@ static void on_ruler_change(lv_event_t *e)
 EXPORT(ruler_mount)
 int ruler_mount(int theme, int mode, int lo, int hi, int step, int value, int decimals)
 {
-    if (!ui || down || desk || light || card || wizard || meter || (unsigned)decimals > 2 ||
-        (unsigned)theme > SHORE_OLED || (unsigned)mode > SHORE_RULER_NUMBER)
+    if (!ui || picker || down || desk || light || card || wizard || meter ||
+        (unsigned)decimals > 2 || (unsigned)theme > SHORE_OLED ||
+        (unsigned)mode > SHORE_RULER_NUMBER)
         return 0;
     shore_config_t pause = shore_get(ui);
     shore_ruler_config_t c = {
@@ -422,6 +501,11 @@ EXPORT(boot) uint16_t *boot(int w, int h, int round)
         lv_indev_set_mode(mouse, LV_INDEV_MODE_EVENT);
     } else {
         remove_wizard();
+        if (picker) {
+            shore_picker_cancel_touch(picker);
+            lv_obj_delete(shore_picker_object(picker));
+            picker = NULL;
+        }
         if (ruler) {
             shore_ruler_cancel_touch(ruler);
             lv_obj_delete(shore_ruler_object(ruler));
@@ -540,7 +624,7 @@ static void send_pointer(int x, int y, int pressed)
 void cancel(void);
 EXPORT(cal_begin) int cal_begin(void)
 {
-    if (!ui || desk || ruler || wizard || card)
+    if (!ui || picker || desk || ruler || wizard || card)
         return 0;
     cancel();
     saved = shore_get(ui);
@@ -639,6 +723,7 @@ EXPORT(touch) void touch(int x, int y, int pressed)
 }
 EXPORT(cancel) void cancel(void)
 {
+    shore_picker_cancel_touch(picker);
     shore_ruler_cancel_touch(ruler);
     shore_desk_cancel_touch(desk);
     if (wizard)
@@ -662,11 +747,12 @@ EXPORT(desk_open)
 int desk_open(int kind, int theme, int first, int interval, int count, int index, int detail,
               int level, int kelvin, int on, int lamp_theme)
 {
-    if (!ui || wizard || ruler || card || meter || light || desk || down || (unsigned)kind > 2 ||
-        (unsigned)theme > 2 || (unsigned)lamp_theme > 2 || (unsigned)first >= 1440 ||
-        interval < 1 || interval > 15 || count < 1 || count > SHORE_METER_CAPACITY || index < 0 ||
-        index >= count || (unsigned)detail > 1 || (unsigned)on > 1 || level < 1 || level > 100 ||
-        kelvin < 2700 || kelvin > 6500 || kelvin % 100)
+    if (!ui || picker || wizard || ruler || card || meter || light || desk || down ||
+        (unsigned)kind > 2 || (unsigned)theme > 2 || (unsigned)lamp_theme > 2 ||
+        (unsigned)first >= 1440 || interval < 1 || interval > 15 || count < 1 ||
+        count > SHORE_METER_CAPACITY || index < 0 || index >= count || (unsigned)detail > 1 ||
+        (unsigned)on > 1 || level < 1 || level > 100 || kelvin < 2700 || kelvin > 6500 ||
+        kelvin % 100)
         return 0;
     shore_desk_config_t cfg = SHORE_DESK_DEFAULT;
     cfg.coast = shore_get(ui);
