@@ -1,5 +1,9 @@
 # ShoreUI · 潮间
 
+[TraceKit 触摸采样与巡检](TraceKit/README.md) · [离线巡检页](TraceKit/TraceKit.html) · [48 秒演示视频](media/README.md) · [版本验证记录](verification/README.md)
+
+主库 0.31.0 与独立调试工具 TraceKit 1.4.0 同仓提供。下载后用浏览器打开 HTML 文件。历史快照保存在 `v0.x.0` 和 `tracekit-v1.x.0` 标签中。
+
 面向 ESP32-S3 的 LVGL 9.6 触屏组件库，使用 C 编写。拖动潮汐曲线，看潮水从白屿湾的灯塔下退去，露出一条沙洲。点海湾名可以去松岬港看风车，也可以去月牙岛看入夜的楼阁。长按海面，整块屏幕就变成一座海岸时钟。
 
 [离线模拟器](sim/ShoreUI.html) · [传感器仪表](docs/METER.md) · [局部刷新与测试表](docs/REFRESH.md) · [五点触摸校准](docs/TOUCH.md) · [固件示例](examples/esp32s3/README.md) · [C 接口](include/shore_ui.h) · [版本记录](CHANGELOG.md)
