@@ -8,7 +8,7 @@ from fontTools import subset
 from fontTools.varLib.instancer import instantiateVariableFont
 
 out = Path(__file__).resolve().parents[1]/'src'/'fonts'
-han = '温度湿电压最低高平均新回看'
+han = '温度湿电压最低高平均新回看缺测'
 units = '°C%V'
 for name,chars,weight in [('notosanssc',han,550),('spacegrotesk',units,600)]:
     f=TTFont(name+'.ttf')

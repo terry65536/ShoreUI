@@ -38,7 +38,13 @@ static const int16_t temperatures[] = {
 static void next_reading(lv_timer_t *timer)
 {
     static unsigned index = 48;
-    shore_meter_push(lv_timer_get_user_data(timer), temperatures[index]);
+    shore_meter_t *meter = lv_timer_get_user_data(timer);
+#ifdef CONFIG_SHORE_METER_GAPS
+    if (index % 24 == 6 || index % 24 == 7)
+        shore_meter_push_gap(meter);
+    else
+#endif
+        shore_meter_push(meter, temperatures[index]);
     index = (index + 1) % (sizeof temperatures / sizeof temperatures[0]);
 }
 #else
@@ -250,7 +256,15 @@ void app_main(void)
     cfg_meter.theme = (shore_theme_t)CONFIG_SHORE_THEME;
     app_view_t *ui = shore_meter_create(lv_display_get_screen_active(display), &cfg_meter);
     ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
+#ifdef CONFIG_SHORE_METER_GAPS
+    int16_t initial[48];
+    for (unsigned i = 0; i < 48; i++)
+        initial[i] =
+            (i == 12 || i == 13 || i == 14 || i == 32) ? SHORE_METER_MISSING : temperatures[i];
+    ESP_ERROR_CHECK(shore_meter_load_slots(ui, 8 * 60, initial, 48) ? ESP_OK : ESP_ERR_INVALID_ARG);
+#else
     ESP_ERROR_CHECK(shore_meter_load(ui, 8 * 60, temperatures, 48) ? ESP_OK : ESP_ERR_INVALID_ARG);
+#endif
     ESP_ERROR_CHECK(lv_timer_create(next_reading, 3000, ui) ? ESP_OK : ESP_ERR_NO_MEM);
     ESP_LOGI(TAG, "Simulated temperature history. 3 real seconds per 5-minute sample.");
 #else

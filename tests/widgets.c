@@ -166,13 +166,27 @@ EXPORT(meter_pair) int meter_pair(void)
     }
     CHECK(!shore_meter_read(a, &r) && !shore_meter_read(b, &r));
     lv_obj_add_event_cb(shore_meter_object(a), meter_changed, LV_EVENT_VALUE_CHANGED, a);
+    CHECK(!shore_meter_push_gap(NULL));
+    CHECK(!shore_meter_fill_at(b, 0, 42) && !shore_meter_push_at(b, 1440, 42));
+    CHECK(!shore_meter_read(b, &r));
+    CHECK(shore_meter_push_at(b, 1430, 177));
+    CHECK(shore_meter_read(b, &r) && r.minute == 1430 && r.count == 1 && r.valid_count == 1);
+    CHECK(shore_meter_push_at(b, 5, 178));
+    CHECK(shore_meter_read(b, &r) && r.minute == 5 && r.count == 4 && r.valid_count == 2);
+    CHECK(shore_meter_fill_at(b, 0, 0) && !shore_meter_fill_at(b, 0, 1));
+    CHECK(shore_meter_read(b, &r) && r.latest && r.mean == 118 && r.valid_count == 3);
+    CHECK(shore_meter_push_gap(a));
+    CHECK(shore_meter_read(a, &r) && r.count == 1 && !r.valid_count && r.minute == 1435 &&
+          r.value == SHORE_METER_MISSING && r.mean == SHORE_METER_MISSING);
+    CHECK(shore_meter_fill_at(a, 1435, -5) && !shore_meter_fill_at(a, 1435, -10));
+    CHECK(shore_meter_read(a, &r) && r.value == -5);
     CHECK(!shore_meter_load(a, 0, NULL, 1));
-    CHECK(shore_meter_push(a, -5) && shore_meter_push(a, 10) && shore_meter_push(a, 31));
+    CHECK(shore_meter_push(a, 10) && shore_meter_push(a, 31));
     CHECK(shore_meter_read(a, &r) && r.minute == 25 && r.index == 2 && r.mean == 12);
     CHECK(shore_meter_select(a, 1) && shore_meter_read(a, &r) && r.minute == 10);
     shore_meter_latest(a);
     CHECK(shore_meter_read(a, &r) && r.latest);
-    CHECK(shore_meter_push(b, 177) && shore_meter_read(b, &r) && r.count == 1);
+    CHECK(shore_meter_read(b, &r) && r.count == 4 && r.value == 178);
     shore_meter_theme(b, SHORE_SAND);
     CHECK(!meter_events);
     return 0;

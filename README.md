@@ -22,6 +22,14 @@
 
 [用法与示例文件](docs/METER.md) · [C 接口](include/shore_meter.h) · [跨午夜温度 CSV](examples/data/temperature.csv)
 
+### 遇到漏采怎么办
+
+点「导入 CSV」→「缺测示例」→「应用记录」。拖到斜纹处或点「定位缺测」，可以看见断采时刻。点「补录」填入当时的实际读数。曲线和统计立即更新，其他时刻保持原位。
+
+![触摸回看并补回四个缺测的温度值](docs/gaps.webp)
+
+[缺测处理与 FreeRTOS 接入](docs/GAPS.md) · [缺行与空值 CSV](examples/data/temperature-gaps.csv) · [缺测回归测试](tests/gaps.cjs)
+
 ## 哪些像素需要重发
 
 在预览下方点「刷新对比」，可以逐帧比较整块场景和局部刷新。框线标出 LVGL 实际提交的区域，取消高亮可看原画。选择「当前」倍速，可以看到快速播放跨分钟时仪表如何更新。

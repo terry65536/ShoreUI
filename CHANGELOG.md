@@ -1,5 +1,12 @@
 # 版本记录
 
+## 0.7.0
+
+- [缺测处理](docs/GAPS.md) 保留原始时间，曲线用斜纹显示缺口。统计只计算有效值，真实零值参与计算。
+- 新增 `shore_meter_load_slots`、`shore_meter_push_gap`、`shore_meter_push_at` 和 `shore_meter_fill_at`。沿用 96 个整数的缓冲区。`shore_reading_t` 末尾新增 `valid_count`，请重新编译使用该结构体的代码。
+- 离线模拟器支持空值、指定间隔补齐漏行、预览缺测数、逐条定位、手工补录、CSV 往返和带缺测标记的 C 代码生成。
+- ESP32-S3 示例可选 `SHORE_METER_GAPS`。新增 [跨午夜样例](examples/data/temperature-gaps.csv) 和 `node tests/gaps.cjs`。
+
 ## 0.6.0
 
 - [传感器仪表](docs/METER.md) 支持温度、湿度和电压。最多保留 96 个样本，提供触摸回看、跟随最新值、跨午夜显示和窗口统计。

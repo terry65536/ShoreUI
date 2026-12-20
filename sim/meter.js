@@ -18,6 +18,8 @@ const histories=sensors.map((_,i)=>demoSeries(i));
 let meterMode=false,meterTheme=0,kind=0,csvTicket=0;
 const currentSeries=()=>histories[kind];
 const meterTime=m=>two(Math.floor(m/60)%24)+':'+two(m%60);
+const MISSING=-32768; // SHORE_METER_MISSING at the C boundary, null in JS
+const timeAt=(s,index)=>(s.first+s.step*index)%1440;
 function valueText(v,i){
  const s=sensors[i];
  return (v/10**s.decimals).toFixed(s.decimals);
@@ -30,36 +32,45 @@ function parseValue(text,i){
  if(v<s.low||v>s.high)throw Error('有效范围为 '+valueText(s.low,i)+' 至 '+valueText(s.high,i)+' '+s.unit);
  return v===0?0:v;
 }
-function parseSeries(text,i){
+function parseSeries(text,i,interval=0){
+ if(!Number.isInteger(interval)||interval<0||interval>15)throw Error('采样间隔须为 1 至 15 分钟');
  if(text.length>16384)throw Error('文本超过 16 KiB');
  const rows=text.replace(/^\uFEFF/,'').trim().split(/\r\n?|\n/);
  const header=/^time\s*,\s*value$/i.test(rows[0]);
  if(header)rows.shift();
  if(rows.length<2||rows.length>96)throw Error('需要 2 至 96 行读数');
  const data=[];
- let first=0,step=0,prev=0;
+ let first=0,step=interval,prev=0;
  rows.forEach((row,index)=>{
    const prefix='第 '+(index+(header?2:1))+' 行，';
-   const match=/^\s*([01]\d|2[0-3]):([0-5]\d)\s*,\s*([^,]+)\s*$/.exec(row);
+   const match=/^\s*([01]\d|2[0-3]):([0-5]\d)\s*,\s*([^,]*)\s*$/.exec(row);
    if(!match)throw Error(prefix+'格式应为 HH:MM,数值');
    const t=Number(match[1])*60+Number(match[2]);
    if(index===0)first=t;
    else {
      const dt=(t-prev+1440)%1440;
-     if(index===1)step=dt;
-     if(dt<1||dt>15||dt!==step)throw Error(prefix+'采样时间必须等间隔递增，每次 1 至 15 分钟');
+     if(!interval){
+       if(index===1)step=dt;
+       if(dt<1||dt>15||dt!==step)throw Error(prefix+'应按 1 至 15 分钟等间隔递增。漏行时请指定采样间隔');
+     }else{
+       if(!dt||dt%step)throw Error(prefix+'时间重复或没有对齐 '+step+' 分钟间隔');
+       if(dt>=720)throw Error(prefix+'相邻行跨度应小于 12 小时，请核对顺序或明确写出空值行');
+       const slots=dt/step;
+       if(data.length+slots>96)throw Error(prefix+'补齐后超过 96 条，请核对时间顺序或缩短范围');
+       for(let j=1;j<slots;j++)data.push(null);
+     }
    }
-   try{data.push(parseValue(match[3],i))}catch(err){throw Error(prefix+err.message)}
+   try{data.push(match[3].trim()===''?null:parseValue(match[3],i))}catch(err){throw Error(prefix+err.message)}
    prev=t;
  });
  return {first,step,data,selected:data.length-1,source:'本地导入'};
 }
 function asCSV(i,s){
- return ['time,value',...s.data.map((v,j)=>meterTime(s.first+j*s.step)+','+valueText(v,i))].join('\n')+'\n';
+ return ['time,value',...s.data.map((v,j)=>meterTime(timeAt(s,j))+','+(v===null?'':valueText(v,i)))].join('\n')+'\n';
 }
 function loadSeries(i,s){
- new Int16Array(e.memory.buffer,e.meter_data(),s.data.length).set(s.data);
- if(!e.meter_open(i,meterTheme,s.first,s.step,s.data.length))throw Error('未能载入读数，请松开触点后再试');
+ new Int16Array(e.memory.buffer,e.meter_data(),s.data.length).set(s.data.map(v=>v===null?MISSING:v));
+ if(!e.meter_slots(i,meterTheme,s.first,s.step,s.data.length))throw Error('未能载入读数，请松开触点后再试');
  e.meter_pick(s.selected);
 }
 function useMeter(i,s=histories[i]){
@@ -82,16 +93,35 @@ function closeMeter(){
  $('sourceLabel').textContent='虚构潮汐 · 仅供演示';
  previous='';seq=-1;resize();
 }
+function gapPanel(series,index){
+ const valid=e.meter_info(8),gaps=series.data.length-valid,missing=series.data[index]===null;
+ $('gapReport').hidden=!gaps;
+ $('readingCard').classList.toggle('gap',missing);
+ $('repair').hidden=!missing;
+ if(!gaps)return;
+ $('gapCount').textContent='缺测 '+gaps+' · 有效 '+valid;
+ $('findGap').textContent=missing?'下一处':'定位缺测';
+ $('findGap').hidden=missing&&gaps===1;
+ $('gapMap').replaceChildren(...series.data.map((v,j)=>{
+   const block=document.createElement('i');
+   block.className=j===index?'picked':v===null?'lost':'';
+   return block;
+ }));
+}
 function meterPanel(){
  const series=currentSeries(),sensor=sensors[kind],index=e.meter_info(1);
  series.selected=index;
- $('reading').textContent=valueText(e.meter_info(3),kind)+' '+sensor.unit;
+ const value=e.meter_info(3);
+ gapPanel(series,index);
+ $('reading').textContent=value===MISSING?'缺测':valueText(value,kind)+' '+sensor.unit;
  $('readTime').textContent=meterTime(e.meter_info(2));
  $('record').textContent=(e.meter_info(7)?'最新':'回看')+'  ·  第 '+(index+1)+' / '+series.data.length+' 条  ·  每 '+series.step+' 分钟';
  $('sourceLabel').textContent=series.source+' · 仅保留在本页';
  $('memory').textContent='RGB565  /  '+series.data.length+' 条读数';
  $('appendLabel').textContent='追加 '+meterTime(series.first+series.step*series.data.length)+' 读数（'+sensor.unit+'）';
- $('readingInput').placeholder='例如 '+valueText(series.data.at(-1),kind);
+ const example=series.data.slice().reverse().find(x=>x!==null);
+ $('readingInput').placeholder=example===undefined?'输入实际读数':'例如 '+valueText(example,kind);
+ $('markGap').title='追加 '+meterTime(timeAt(series,series.data.length))+' 缺测记录';
  $('touchHint').textContent='拖动曲线回看，轻触读数区回到最新';
  [...$('mode').children].forEach(b=>b.setAttribute('aria-pressed',false));
  [...$('themes').children].forEach((b,i)=>{
@@ -113,7 +143,8 @@ function meterKey(ev){
 }
 function meterCode(){
  const s=currentSeries(),v=sensors[kind],lines=[];
- for(let i=0;i<s.data.length;i+=12)lines.push('        '+s.data.slice(i,i+12).join(', '));
+ const gaps=s.data.includes(null),batch=gaps?4:12;
+ for(let i=0;i<s.data.length;i+=batch)lines.push('        '+s.data.slice(i,i+batch).map(x=>x===null?'SHORE_METER_MISSING':x).join(', '));
  return ['#include "shore_meter.h"','',
   'shore_meter_t *open_meter(lv_obj_t *parent)','{',
   '    shore_meter_config_t cfg = SHORE_METER_DEFAULT;',
@@ -125,11 +156,66 @@ function meterCode(){
   '    static const int16_t data[] = {',lines.join(',\n'),'    };',
   '    shore_meter_t *m = shore_meter_create(parent, &cfg);',
   '    if (!m) return NULL;',
-  '    if (!shore_meter_load(m, '+s.first+', data, sizeof data / sizeof data[0])) {',
+  '    if (!'+(gaps?'shore_meter_load_slots':'shore_meter_load')+'(m, '+s.first+', data, sizeof data / sizeof data[0])) {',
   '        lv_obj_delete(shore_meter_object(m));','        return NULL;','    }',
   '    shore_meter_select(m, '+s.selected+');','    return m;','}'].join('\n');
 }
+function appendSlot(value){
+ const s=currentSeries();
+ if(!(value===null?e.meter_gap():e.meter_push(value)))throw Error('追加失败');
+ if(s.data.length===96){s.data.shift();s.first=(s.first+s.step)%1440}
+ s.data.push(value);s.source='本页编辑';
+ $('meterError').textContent='';render();
+}
+function initGaps(){
+ $('markGap').onclick=()=>{
+   try{appendSlot(null)}catch(err){$('meterError').textContent=err.message}
+ };
+ $('findGap').onclick=()=>{
+   const s=currentSeries();
+   for(let j=1;j<=s.data.length;j++){
+     const k=(s.selected+j)%s.data.length;
+     if(s.data[k]===null){e.meter_pick(k);render();break}
+   }
+ };
+ const dialog=$('repairDialog'),input=$('repairValue');
+ let target=null;
+ $('repair').onclick=()=>{
+   const s=currentSeries(),index=s.selected;
+   if(s.data[index]!==null)return;
+   target={s,index,minute:timeAt(s,index),kind};
+   $('repairTitle').textContent='补录 '+meterTime(target.minute)+' 的'+sensors[kind].name;
+   $('repairLabel').textContent='读数（'+sensors[kind].unit+'）';
+   input.value='';$('repairError').textContent='';
+   $('repairPeers').replaceChildren(...[-1,1].map(dir=>{
+     let k=index+dir;
+     while(s.data[k]===null)k+=dir;
+     const el=document.createElement('div'),text=document.createElement('b');
+     const label=dir===-1?'前一条':'后一条';
+     if(k<0||k>=s.data.length){el.textContent=label;text.textContent='暂无'}
+     else {
+       el.textContent=label+' · '+meterTime(timeAt(s,k));
+       text.textContent=valueText(s.data[k],kind)+' '+sensors[kind].unit;
+     }
+     el.append(text);return el;
+   }));
+   dialog.showModal();input.focus();
+ };
+ $('repairClose').onclick=$('repairCancel').onclick=()=>dialog.close();
+ $('repairForm').onsubmit=ev=>{
+   ev.preventDefault();
+   try{
+     const v=parseValue(input.value,kind);
+     if(!target||target.s!==currentSeries()||target.kind!==kind||
+        target.s.data[target.index]!==null||timeAt(target.s,target.index)!==target.minute||
+        !e.meter_fill(target.minute,v))throw Error('记录已变化，请重新选择缺测时刻');
+     target.s.data[target.index]=v;target.s.source='本页补录';
+     target=null;dialog.close();render();
+   }catch(err){$('repairError').textContent=err.message}
+ };
+}
 function initMeter(){
+ initGaps();
  $('meterTab').onclick=()=>{if(!meterMode)useMeter(kind)};
  [...$('quantity').children].forEach((b,i)=>b.onclick=()=>useMeter(i));
  $('latest').onclick=()=>{e.meter_pick(currentSeries().data.length-1);render()};
@@ -137,11 +223,7 @@ function initMeter(){
    ev.preventDefault();
    try{
      const value=parseValue($('readingInput').value,kind);
-     if(!e.meter_push(value))throw Error('追加失败');
-     const s=currentSeries();
-     if(s.data.length===96){s.data.shift();s.first=(s.first+s.step)%1440}
-     s.data.push(value);s.source='本页编辑';
-     $('readingInput').value='';$('meterError').textContent='';render();
+     appendSlot(value);$('readingInput').value='';
    }catch(err){$('meterError').textContent=err.message}
  };
  $('exportCsv').onclick=()=>{
@@ -152,33 +234,51 @@ function initMeter(){
    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
  };
  const dialog=$('csvDialog'),area=$('csvData'),error=$('csvError'),file=$('csvFile');
- function edit(){csvTicket++;error.textContent='';$('csvApply').disabled=false}
+ const step=$('csvStep'),summary=$('csvSummary');
+ for(let i=1;i<=15;i++)step.append(new Option(i+' 分钟，补齐漏行',String(i)));
+ function preview(){
+   try{
+     const s=parseSeries(area.value,kind,Number(step.value));
+     const gaps=s.data.filter(v=>v===null).length;
+     summary.textContent='每 '+s.step+' 分钟 · 共 '+s.data.length+' 条 · 缺测 '+gaps+' 条';
+     error.textContent='';
+   }catch(err){summary.textContent='';error.textContent=err.message}
+ }
+ function edit(){csvTicket++;error.textContent='';$('csvApply').disabled=false;preview()}
+ step.onchange=()=>{if(!$('csvApply').disabled)preview()};
  $('openCsv').onclick=()=>{
    const s=sensors[kind];
-   edit();file.value='';area.value=asCSV(kind,currentSeries());
+   file.value='';step.value='0';area.value=asCSV(kind,currentSeries());edit();
    $('csvTitle').textContent='导入'+s.name+'记录';
    $('csvSpec').textContent='单位 '+s.unit+'，有效范围 '+valueText(s.low,kind)+' 至 '+valueText(s.high,kind)+'，最多 '+s.decimals+' 位小数。文件只在本机读取。';
    dialog.showModal();
  };
  $('closeCsv').onclick=$('csvCancel').onclick=()=>dialog.close();
- dialog.onclose=edit;
- $('csvExample').onclick=()=>{edit();file.value='';area.value=asCSV(kind,demoSeries(kind))};
+ dialog.onclose=()=>{csvTicket++};
+ $('csvExample').onclick=()=>{step.value='0';file.value='';area.value=asCSV(kind,demoSeries(kind));edit()};
+ $('gapExample').onclick=()=>{
+   const s=demoSeries(kind);
+   s.data[32]=null;
+   const rows=asCSV(kind,s).trimEnd().split('\n');
+   rows.splice(13,3);
+   file.value='';step.value=String(s.step);area.value=rows.join('\n')+'\n';edit();
+ };
  area.oninput=()=>{edit();file.value=''};
  file.onchange=async()=>{
    const f=file.files[0];if(!f)return;
    const ticket=++csvTicket;
-   $('csvApply').disabled=true;
+   $('csvApply').disabled=true;summary.textContent='';
    try{
      if(f.size>16384)throw Error('文件超过 16 KiB');
      const text=await f.text();
      if(ticket!==csvTicket||!dialog.open)return;
-     area.value=text;error.textContent='';$('csvApply').disabled=false;
+     area.value=text;error.textContent='';$('csvApply').disabled=false;preview();
    }catch(err){if(ticket===csvTicket)error.textContent=err.message}
  };
  $('csvForm').onsubmit=ev=>{
    ev.preventDefault();
    if($('csvApply').disabled)return;
-   try{const s=parseSeries(area.value,kind);useMeter(kind,s);dialog.close()}
+   try{const s=parseSeries(area.value,kind,Number(step.value));useMeter(kind,s);dialog.close()}
    catch(err){error.textContent=err.message}
  };
 }

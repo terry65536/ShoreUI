@@ -112,7 +112,7 @@ EXPORT(meter_data) int16_t *meter_data(void)
     return samples;
 }
 // Replace the active view only after the entire new history validates.
-EXPORT(meter_open) int meter_open(int kind, int theme, int first, int interval, int n)
+static int open_history(int kind, int theme, int first, int interval, int n, bool gaps)
 {
     if (!ui || wizard || down || (unsigned)kind > SHORE_VOLTAGE || (unsigned)theme > SHORE_OLED ||
         (unsigned)first >= 1440 || interval < 1 || interval > 15 || n < 1 ||
@@ -123,7 +123,9 @@ EXPORT(meter_open) int meter_open(int kind, int theme, int first, int interval, 
     shore_meter_t *next = shore_meter_create(lv_screen_active(), &cfg);
     if (!next)
         return 0;
-    if (!shore_meter_load(next, first, samples, n)) {
+    bool ok = gaps ? shore_meter_load_slots(next, first, samples, n)
+                   : shore_meter_load(next, first, samples, n);
+    if (!ok) {
         lv_obj_delete(shore_meter_object(next));
         return 0;
     }
@@ -138,6 +140,26 @@ EXPORT(meter_open) int meter_open(int kind, int theme, int first, int interval, 
     }
     meter = next;
     return 1;
+}
+EXPORT(meter_open) int meter_open(int kind, int theme, int first, int interval, int n)
+{
+    return open_history(kind, theme, first, interval, n, false);
+}
+EXPORT(meter_slots) int meter_slots(int kind, int theme, int first, int interval, int n)
+{
+    return open_history(kind, theme, first, interval, n, true);
+}
+EXPORT(meter_gap) int meter_gap(void)
+{
+    return !wizard && shore_meter_push_gap(meter);
+}
+EXPORT(meter_at) int meter_at(int minute, int value)
+{
+    return !wizard && shore_meter_push_at(meter, minute, value);
+}
+EXPORT(meter_fill) int meter_fill(int minute, int value)
+{
+    return !wizard && shore_meter_fill_at(meter, minute, value);
 }
 EXPORT(meter_close) void meter_close(void)
 {
@@ -178,6 +200,8 @@ EXPORT(meter_info) int meter_info(int field)
         return r.maximum;
     case 7:
         return r.latest;
+    case 8:
+        return r.valid_count;
     default:
         return -1;
     }

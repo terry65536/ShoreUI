@@ -9,6 +9,9 @@ extern "C" {
  * Temperature in tenths of °C (-9999..9999), humidity in tenths of %
  * (0..1000), voltage in hundredths of V (0..9999). */
 #define SHORE_METER_CAPACITY 96
+/* A missing slot is distinct from a valid zero or a negative temperature.
+ * This sentinel is only accepted by shore_meter_load_slots(). */
+#define SHORE_METER_MISSING INT16_MIN
 typedef enum { SHORE_TEMPERATURE, SHORE_HUMIDITY, SHORE_VOLTAGE } shore_quantity_t;
 typedef struct shore_meter shore_meter_t;
 typedef struct {
@@ -25,6 +28,7 @@ typedef struct {
     int16_t value, minimum, maximum, mean;
     uint8_t index, count; /* Zero-based, oldest first. */
     bool latest;
+    uint8_t valid_count; /* Statistics exclude missing slots. */
 } shore_reading_t;
 
 /* The parent owns the LVGL object. Deleting it releases the meter and data.
@@ -38,6 +42,20 @@ bool shore_meter_load(shore_meter_t *meter, unsigned first_minute, const int16_t
 /* The oldest item is dropped at capacity. An inspected sample stays pinned
  * until evicted, when the cursor moves to the oldest retained reading. */
 bool shore_meter_push(shore_meter_t *meter, int value);
+/* Explicit gaps keep the regular time grid. Invalid input leaves all slots,
+ * selection and timestamps unchanged. The legacy load/push still require
+ * valid numeric samples. All times here are minutes since midnight. */
+bool shore_meter_load_slots(shore_meter_t *meter, unsigned first_minute,
+                            const int16_t *slots, unsigned count);
+bool shore_meter_push_gap(shore_meter_t *meter);
+/* Append a timestamped reading, inserting missing slots as needed. When not
+ * empty, the time must advance by 1..95 whole intervals and < 12 hours. */
+bool shore_meter_push_at(shore_meter_t *meter, unsigned minute, int value);
+/* Only a missing slot still present at this exact time can be filled. */
+bool shore_meter_fill_at(shore_meter_t *meter, unsigned minute, int value);
+/* Returns false for an empty history. value == SHORE_METER_MISSING identifies
+ * a selected gap. If valid_count == 0, minimum, mean and maximum also use
+ * that sentinel. count/index include gaps. */
 bool shore_meter_read(const shore_meter_t *meter, shore_reading_t *out);
 /* Selecting the last point enables automatic following. Only a user change
  * sends LV_EVENT_VALUE_CHANGED from shore_meter_object(). */

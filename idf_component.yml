@@ -1,5 +1,5 @@
-version: "0.6.0"
-description: "ShoreUI responsive LVGL seascape, timeline and interactive tide simulator"
+version: "0.7.0"
+description: "ShoreUI responsive LVGL seascape, timeline and touch-friendly sensor history"
 license: "MIT"
 dependencies:
   idf: ">=5.5"

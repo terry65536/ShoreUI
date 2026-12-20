@@ -26,6 +26,8 @@ time,value
 
 ## 数据约定
 
+采集失败时保留时间，数值列留空。丢失整行时，请在导入框指定采样间隔。曲线会断开并标记缺测，统计只计算有效值。点「定位缺测」可以逐个检查和补录。详见 [缺测处理与跨午夜示例](GAPS.md)。
+
 | 类型 | CSV 的单位和范围 | C 接口使用的单位 | 示例 |
 | --- | --- | --- | --- |
 | `SHORE_TEMPERATURE` | −999.9 至 999.9 °C | 0.1 °C | [温度](../examples/data/temperature.csv) |
@@ -65,7 +67,7 @@ shore_meter_t *open_temperature(lv_obj_t *parent)
 - 第 97 次写入会移出最早的读数。正在回看的样本会保持选中，直到它被移出，再选中窗口内最早的读数。选择末尾或调用 `shore_meter_latest` 恢复跟随。
 - `shore_meter_read` 返回选中样本、时刻、从零开始的下标和整个窗口的统计值。空窗口返回 false。调用 `shore_meter_select` 或追加数据不发事件。触摸切换样本会在 `shore_meter_object(m)` 上发送 `LV_EVENT_VALUE_CHANGED`。
 - 96 个 `int16_t` 占用 192 字节，此外还有对象状态、字体、LVGL 绘制开销和显示缓冲。控件没有内部定时器。没有新数据和交互时，可以保持静止。
-- 从 FreeRTOS 采样任务接入时，让采样任务通过队列传值，再由 LVGL 线程取出并调用 `shore_meter_push`。使用 esp_lvgl_port 时也可以持锁调用，避免在持锁期间等待传感器。漏掉采样会影响等间隔时间轴，出现长时间缺测时可用新的起始时刻重新加载。
+- 从 FreeRTOS 采样任务接入时，让采样任务通过队列传值，再由 LVGL 线程取出并调用 `shore_meter_push`。使用 esp_lvgl_port 时也可以持锁调用，避免在持锁期间等待传感器。采样失败时调用 `shore_meter_push_gap`，有采集时间时也可调用 `shore_meter_push_at` 自动插入缺测时刻。详见 [缺测接口](GAPS.md)。
 - 触摸驱动失去触点时调用 `shore_meter_cancel_touch`。删除控件或父对象前先停止外部更新回调，删除后句柄失效。
 
 ## ESP32-S3 板端示例

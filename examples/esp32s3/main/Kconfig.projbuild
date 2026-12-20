@@ -61,6 +61,13 @@ config SHORE_METER_DEMO
         The example uses a synthetic temperature series. One sample every
         3 seconds stands for 5 minutes. No sensor wiring is required.
         Calibration, touch orientation and the selected theme still apply.
+config SHORE_METER_GAPS
+    bool "Demonstrate missing readings on the sensor dashboard"
+    depends on SHORE_METER_DEMO
+    default n
+    help
+        Start with two missing intervals, then simulate occasional missed
+        samples. The clock advances and missing values are excluded from stats.
 config SHORE_BAY
     int "Bay (0 lighthouse, 1 windmill, 2 pavilion)"
     range 0 2

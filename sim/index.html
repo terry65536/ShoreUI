@@ -267,6 +267,49 @@ aside{padding-top:22px}
 @media(max-width:1120px){.viewbar{gap:6px}.viewbar #mode button{padding:7px 9px}#meterTab,#compare{padding:9px}}
 @media(max-width:600px){#meterTab{font-size:12px;padding:8px}.viewbar svg{display:none}}
 @media(max-width:370px){.viewbar #mode button{padding:6px 5px}#meterTab,#compare{padding:8px 5px}.viewbar{gap:4px}}
+#gapReport[hidden],#repair[hidden],#findGap[hidden]{display:none}
+.reading.gap{background:#fff1e9}
+.reading.gap #reading{color:#a24226;letter-spacing:.06em;font-family:inherit;font-size:18px}
+#gapReport{border-top:1px solid #0d473518;margin-top:10px;padding-top:7px}
+#gapReport .line{gap:4px;flex-wrap:wrap}
+#gapCount{font-size:12px;color:#96452f;font-weight:600}
+#gapMap{display:flex;gap:1px;height:9px;border-radius:2px;overflow:hidden;margin:6px 0}
+#gapMap i{height:100%;flex:1;background:#65ac9e}
+#gapMap .lost{background:#e38c65}
+#gapMap .picked{background:#172f3d}
+#gapReport button{font-size:12px;padding:5px 7px;font-weight:600;background:#fff;color:#13594f}
+#gapReport #repair{background:#9c4128;color:white}
+#gapReport #repair:hover{background:#853b27}
+#gapReport button:hover{background:#def2ed}
+#appendForm button{padding:8px 11px}
+.meterTools{margin:0 0 8px}
+.meterTools button{padding:4px 3px!important}
+#sensorPanel #markGap{color:#984228}
+#repairDialog{max-width:min(410px,95vw)}
+#repairValue{display:block;width:100%;margin:6px 0;padding:10px 12px;font:20px var(--mono);border:1px solid #b7c7cf;border-radius:8px}
+#repairHint{font-size:13px;line-height:1.7}
+#repairError{font-size:12px;min-height:23px;color:#a43226}
+#repairPeers{display:flex;align-items:stretch;justify-content:space-between;gap:9px;margin:12px 0 16px}
+#repairPeers div{padding:10px;background:#eff4f4;border-radius:8px;flex:1;color:#4a606c;font-size:12px}
+#repairPeers b{display:block;font:600 16px var(--mono);color:#153541;margin-top:4px}
+#csvStep{max-width:66%;min-height:35px;padding:6px 30px 6px 10px;font-size:13px}
+#csvSummary{font-size:12px;color:#086b62;margin:7px 0 0;min-height:18px}
+#csvDialog #csvError:empty{min-height:8px}
+#csvTools{display:flex;gap:5px;justify-content:flex-end;margin:6px 0}
+#csvTools button{padding:5px 7px}
+#csvTools label{margin-right:auto;align-self:center}
+#csvDialog #gapExample{color:#984228;background:#fff1e9}
+#csvData{margin-top:0;min-height:95px;max-height:24svh}
+@media(max-height:800px) and (min-width:851px){
+  #sensorPanel{padding-top:9px;padding-bottom:5px}
+  #quantity{margin:6px 0}.reading{padding:9px 11px;margin:8px 0}
+  #gapReport{margin-top:6px;padding-top:3px}
+  #meterGuide{margin:5px 0}#record{margin-top:2px}
+}
+@media(max-width:395px){
+  #csvDialog{padding:15px}
+  #csvTools button{padding:5px 4px;font-size:12px!important}
+}
 </style>
 </head>
 <body>
@@ -310,11 +353,15 @@ aside{padding-top:22px}
 <div id="sensorPanel" class="group">
 <div class="line"><h2>传感器记录</h2><button id="openCsv" class="textlink">导入 CSV</button></div>
 <div id="quantity" role="group" aria-label="读数类型"><button>温度</button><button>湿度</button><button>电压</button></div>
-<div class="reading"><div class="line"><output id="reading"></output><span id="readTime"></span></div><div id="record"></div></div>
-<div class="line"><button class="textlink" id="latest">回到最新</button><button class="textlink" id="exportCsv">导出 CSV</button></div>
+<div class="reading" id="readingCard"><div class="line"><output id="reading"></output><span id="readTime"></span></div><div id="record"></div>
+<div id="gapReport" hidden>
+<div id="gapMap" aria-hidden="true"></div>
+<div class="line"><span id="gapCount"></span><button id="findGap">定位缺测</button><button id="repair" hidden>补录</button></div>
+</div></div>
+<div class="line meterTools"><button class="textlink" id="latest">回到最新</button><button class="textlink" id="markGap" title="在下一次采样时刻追加一个缺测标记">追加缺测</button><button class="textlink" id="exportCsv">导出 CSV</button></div>
 <form id="appendForm"><label id="appendLabel" for="readingInput">追加读数</label><div class="line"><input id="readingInput" required maxlength="9" inputmode="decimal" autocomplete="off"><button class="solid" type="submit">追加</button></div></form>
 <div id="meterError" role="alert"></div>
-<div id="meterGuide">拖动曲线回看，轻触读数区回到最新。最多保留 96 条，追加时移除最早的一条。数据仅在当前页面中保留。</div>
+<div id="meterGuide">拖动曲线回看，点读数区回到最新。斜纹表示缺测，选中后可补录。仅保留最近 96 个时刻。</div>
 </div>
 <div class="group" id="coastPanel">
 <div class="line"><h2>海岸场景</h2><select id="bay" aria-label="切换海湾"><option>白屿湾</option><option>松岬港</option><option>月牙岛</option></select></div>
@@ -334,17 +381,27 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4m12-8 4 4-4 4"/></svg>左右滑动海面跳到相邻潮次</p>
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 </div>
-<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.6.0 · 许可</button></div>
+<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.7.0 · 许可</button></div>
 </aside>
 </main>
+<dialog id="repairDialog" aria-labelledby="repairTitle"><form id="repairForm">
+<div class="line"><h1 id="repairTitle">补录缺测值</h1><button id="repairClose" type="button" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+<p id="repairHint">请填写该时刻的实际读数。没有记录时，保留缺测即可。</p>
+<div id="repairPeers"></div>
+<label for="repairValue" id="repairLabel">读数</label><input id="repairValue" maxlength="9" inputmode="decimal" autocomplete="off" required>
+<div id="repairError" role="alert"></div>
+<div class="line"><button type="button" id="repairCancel">取消</button><button id="repairApply" type="submit" class="solid">确认补录</button></div>
+</form></dialog>
 <dialog id="csvDialog" aria-labelledby="csvTitle"><form id="csvForm">
 <div class="line"><h1 id="csvTitle">导入传感器记录</h1><button type="button" id="closeCsv" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
 <p id="csvSpec"></p>
 <label for="csvFile">选择本地 CSV 文件，或直接编辑下方数据</label>
 <input id="csvFile" type="file" accept=".csv,text/csv">
-<label class="line" for="csvData">时间与读数<button id="csvExample" class="textlink" type="button">填入示例</button></label>
+<label class="line" for="csvStep">采样间隔<select id="csvStep"><option value="0">严格等间隔</option></select></label>
+<div id="csvTools"><label for="csvData">时间与读数</label><button id="csvExample" class="textlink" type="button">完整示例</button><button id="gapExample" class="textlink" type="button">缺测示例</button></div>
 <textarea id="csvData" spellcheck="false" rows="7" maxlength="16384"></textarea>
-<small>按时间顺序填写 2 至 96 行，采样间隔固定为 1 至 15 分钟，可跨午夜。首行 time,value 可省略。新数据只替换当前类型的记录。</small>
+<small>可跨午夜。逗号后留空表示缺测。若漏掉整行，请指定间隔补出缺测时刻。补齐后最多 96 条，只替换当前类型。</small>
+<div id="csvSummary" role="status"></div>
 <div id="csvError" role="alert"></div><div class="line"><button id="csvCancel" type="button">取消</button><button id="csvApply" type="submit" class="solid">应用记录</button></div>
 </form></dialog>
 <dialog id="report" aria-labelledby="reportTitle">
