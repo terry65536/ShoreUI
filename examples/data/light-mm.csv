@@ -1,0 +1,7 @@
+shape,width_px,height_px,example,width_mm,height_mm,ppi,view,target_id,target,square_x,square_y,side_px,side_mm,threshold_mm,required_px,below_threshold
+round,466,466,0,38.000000,38.000000,311.484211,standard,8,power,200,134,67,5.463519,6,74,1
+round,466,466,0,38.000000,38.000000,311.484211,standard,9,brightness,189,6,88,7.175966,6,74,0
+round,466,466,0,38.000000,38.000000,311.484211,standard,10,kelvin,199,343,69,5.626609,6,74,1
+round,466,466,0,38.000000,38.000000,311.484211,large,8,power,193,127,81,6.605150,6,74,0
+round,466,466,0,38.000000,38.000000,311.484211,large,9,brightness,189,6,88,7.175966,6,74,0
+round,466,466,0,38.000000,38.000000,311.484211,large,10,kelvin,193,337,81,6.605150,6,74,0

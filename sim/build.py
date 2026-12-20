@@ -103,12 +103,14 @@ for i,scene in enumerate(scene_list):
 catalog=dict(scenes=scene_list,sizes=presets,defaults=list(map(len,presets)))
 atlas=atlas.replace('__ATLAS_WASM__',base64.b64encode(wasm).decode())
 atlas=atlas.replace('__ATLAS_LEGAL__',base64.b64encode(licenses.encode()).decode())
-for name in ('atlas','reach','scale'):
-    seed = base64.b64encode(json.dumps(dict(catalog,reach=name!='atlas',measure=name=='scale')).encode()).decode()
+for name in ('atlas','reach','scale','light-reach'):
+    seed = base64.b64encode(json.dumps(dict(catalog,reach=name!='atlas',measure=name=='scale',lamp=name=='light-reach')).encode()).decode()
     demo = atlas.replace('__ATLAS_SEED__',seed)
     if name=='reach':
         demo=demo.replace('<title>ShoreUI · 屏型总览</title>', '<title>ShoreUI · 大触区对照</title>')
     if name=='scale':
         demo=demo.replace('<title>ShoreUI · 屏型总览</title>', '<title>ShoreUI · 实物尺寸</title>')
+    if name=='light-reach':
+        demo=demo.replace('<title>ShoreUI · 屏型总览</title>', '<title>ShoreUI · 灯光触区对照</title>')
     (build/(name+'.html')).write_text(demo,encoding='utf8')
 print(f'{len(wasm):,} bytes of WebAssembly -> {build/"ShoreUI.html"}')

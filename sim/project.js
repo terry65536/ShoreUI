@@ -61,9 +61,9 @@ function projectCheck(doc){
    need(integer(v.w,128,1024)&&integer(v.h,128,1024)&&bit(v.round)&&(!v.round||v.w===v.h)&&
      v.w*v.h<=655360&&Math.max(v.w,v.h)*10<=Math.min(v.w,v.h)*28,'屏幕尺寸');
  }
- need(doc&&doc.format==='shoreui.project'&&[1,2,3].includes(doc.version),'文件类型或版本');
+ need(doc&&doc.format==='shoreui.project'&&[1,2,3,4].includes(doc.version),'文件类型或版本');
  const keys=['format','version','name','view','screen','custom','comparison','coast','light','meter','panel'];
- if(doc.version===2||(doc.version===3&&Object.hasOwn(doc,'palette'))){
+ if(doc.version===2||(doc.version>=3&&Object.hasOwn(doc,'palette'))){
     keys.push('palette');
     need(validPalette(doc.palette),'方案配色');
  }
@@ -88,14 +88,16 @@ function projectCheck(doc){
  need(seen.size<=256,'自定义屏幕数量');
  const c=doc.coast,l=doc.light,m=doc.meter;
  const coastKeys=['minute','speed','bay','playing','theme','panorama','still','phase','fraction','idle','hidden'];
- if(doc.version===3)coastKeys.push('largeTouch');
+ const coastLarge=doc.version===3||(doc.version===4&&c&&Object.hasOwn(c,'largeTouch'));
+ if(coastLarge)coastKeys.push('largeTouch');
  fields(c,coastKeys,'海岸设置');
- if(doc.version===3)need(c.largeTouch===true,'大触区设置');
+ if(coastLarge)need(c.largeTouch===true,'海岸大触区设置');
  need(integer(c.minute,0,1439)&&[1,60,300,900].includes(c.speed)&&integer(c.bay,0,2)&&
     theme(c.theme)&&bit(c.playing)&&bit(c.panorama)&&bit(c.still),'海岸参数');
  need(integer(c.phase,0,4294967295)&&integer(c.fraction,0,59999)&&integer(c.idle,0,3000)&&
    bit(c.hidden)&&(!(c.idle||c.hidden)||(c.panorama&&c.playing)),'海岸动画进度');
- fields(l,['level','kelvin','on','theme'],'灯光设置');
+ fields(l,['level','kelvin','on','theme',...(doc.version===4?['largeTouch']:[])],'灯光设置');
+ if(doc.version===4)need(l.largeTouch===true,'灯光大触区设置');
  need(integer(l.level,1,100)&&integer(l.kelvin,2700,6500)&&l.kelvin%100===0&&bit(l.on)&&theme(l.theme),'亮度或色温');
  fields(m,['theme','kind','histories'],'传感器设置');
  need(theme(m.theme)&&projectKinds.includes(m.kind),'传感器类型或配色');
@@ -129,14 +131,15 @@ function readProject(name=projectName){
  histories.forEach((s,i)=>{
    series[sensors[i].id]={first:s.first,step:s.step,data:s.data.slice(),selected:s.selected,detail:!!s.detail};
  });
- return {format:'shoreui.project',version:projectLargeTouch?3:projectPalette?2:1,name:validName(name),...paletteFields(projectPalette),
+ return {format:'shoreui.project',version:light.largeTouch?4:projectLargeTouch?3:projectPalette?2:1,name:validName(name),...paletteFields(projectPalette),
    view:lightMode?'light':meterMode?'meter':'coast',screen:{w,h,round:shape===3},custom,
    comparison:pinnedScreens?pinnedScreens.map(projectScreen):null,
    coast:{minute:e.get(0),speed:e.get(1),bay:e.get(2),playing:coastPlaying,
      theme:e.get(5),panorama:!!e.get(6),still:!!e.get(7),phase:e.scene_clock(0)>>>0,
      fraction:e.scene_clock(1),idle:e.scene_clock(2),hidden:!e.get(10),
      ...(projectLargeTouch?{largeTouch:true}:{})},
-   light:{level:light.level,kelvin:light.kelvin,on:!!light.on,theme:light.theme},
+   light:{level:light.level,kelvin:light.kelvin,on:!!light.on,theme:light.theme,
+     ...(light.largeTouch?{largeTouch:true}:{})},
    meter:{theme:meterVisited?meterTheme:e.get(5),kind:sensors[kind].id,histories:series},panel:panelAccess.read()};
 }
 function sceneFor(p){
@@ -245,6 +248,7 @@ function initProjects(){
     const values=Object.values(p.meter.histories).flatMap(v=>v.data);
     const items=['3 类传感器，共 '+values.length+' 条，含 '+values.filter(v=>v===null).length+' 条缺测'];
     if(p.coast.largeTouch)items.unshift('海岸大触区');
+    if(p.light.largeTouch)items.unshift('灯光大触区');
     if(p.custom.length)items.push(p.custom.length+' 个自定义尺寸');
     if(p.comparison)items.push('已记住三屏组合');
     if(p.panel)items.push('含 ST7789 配置');

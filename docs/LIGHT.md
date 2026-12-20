@@ -6,6 +6,8 @@
 
 ![阅读预设在横屏、长竖屏与圆屏上的同一状态](light.png)
 
+小屏上可选择[灯光大触区](LIGHT_TOUCH.md)，也可直接打开[双屏试触](../examples/demos/light-reach.html)。此设置独立于海岸页。
+
 ## 操作
 
 | 位置 | 手势 | 效果 |

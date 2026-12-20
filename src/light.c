@@ -13,6 +13,7 @@ struct shore_light {
     lv_obj_t *obj;
     shore_light_config_t cfg;
     int contact, start_x, start_y;
+    bool large;
 };
 static bool valid(shore_light_state_t v)
 {
@@ -61,6 +62,22 @@ lv_obj_t *shore_light_object(shore_light_t *m)
 {
     return m ? m->obj : NULL;
 }
+bool shore_light_set_large_touch(shore_light_t *m, bool enabled)
+{
+    if (!m)
+        return false;
+    if (m->large == enabled)
+        return true;
+    if (m->contact)
+        return false;
+    m->large = enabled;
+    lv_obj_invalidate(m->obj);
+    return true;
+}
+bool shore_light_large_touch(const shore_light_t *m)
+{
+    return m && m->large;
+}
 void shore_light_cancel_touch(shore_light_t *m)
 {
     if (!m || !m->contact)
@@ -73,7 +90,7 @@ typedef struct {
     int w, h, mode, cx, cy, r, start, span;
     int left, right, bar, text, buttons, button_h, button_w;
     int power_y, power_r;
-    bool round;
+    bool round, large;
 } layout_t;
 static layout_t layout(const shore_light_t *m)
 {
@@ -115,6 +132,13 @@ static layout_t layout(const shore_light_t *m)
         l.bar = h * 81 / 100;
     }
     l.button_w = (l.right - l.left) * 39 / 100;
+    l.large = m->large;
+    if (l.large && l.mode != COMPACT) {
+        // Keep the three preset centres apart even on the shortest panels.
+        l.button_w = smax(32, l.button_w);
+        l.button_h = smax(29, l.button_h);
+        l.buttons = smin(h - 17, smax(l.buttons, l.bar + 35));
+    }
     l.power_y = l.cy - l.r * 36 / 100;
     l.power_r = smax(10, l.r * 19 / 100);
     l.start = l.mode == COMPACT ? 154 : 136;
@@ -123,7 +147,8 @@ static layout_t layout(const shore_light_t *m)
 }
 static int button_x(layout_t l, int i)
 {
-    return (l.left + l.right) / 2 + (i - 1) * (l.right - l.left) * 44 / 100;
+    int pitch = (l.right - l.left) * 44 / 100;
+    return (l.left + l.right) / 2 + (i - 1) * (l.large ? smax(35, pitch) : pitch);
 }
 static int offset(int radius, int angle)
 {
@@ -219,7 +244,13 @@ static void dial(shore_light_t *m, paint_t p, layout_t l, const shore_colors_t *
     shore_disc(p, hx, hy, hr, active, 255);
     shore_disc(p, hx, hy, hr / 2, c->panel, 255);
     int py = l.power_y, pr = l.power_r, d = smax(5, pr / 2), thick = smax(2, pr / 9);
-    shore_disc(p, x, py, pr, active, m->contact == POWER ? 125 : v.on ? 48 : 25);
+    if (l.large) {
+        int half = smax(17, r * 41 / 100);
+        shore_box(p, x - half, py - pr, 2 * half + 1, 2 * pr + 1, pr,
+                  active, m->contact == POWER ? 154 : v.on ? 58 : 34);
+    } else {
+        shore_disc(p, x, py, pr, active, m->contact == POWER ? 125 : v.on ? 48 : 25);
+    }
     arc(p, x, py + 1, d, thick, 310, 590, active, 255);
     shore_stroke(p, x, py - d - 1, x, py, thick, active, 255);
     if (v.on || l.mode != COMPACT)
@@ -300,6 +331,13 @@ static int hit(layout_t l, int x, int y)
     if (x < 0 || x >= l.w || y < 0 || y >= l.h || (l.round && dist > l.w * l.w / 4))
         return NONE;
     int slop = bound(l.r / 5, 10, 34);
+    if (l.large) {
+        // Reserve a continuous strip for dragging, including the end stops.
+        // The centre-to-centre gap keeps it clear of the preset buttons.
+        slop = smax(16, l.r * 22 / 100);
+        if (l.mode != COMPACT)
+            slop = bound(slop, 16, smax(16, l.buttons - l.button_h / 2 - 3 - l.bar));
+    }
     if (abs(y - l.bar) <= slop && x >= l.left - slop && x <= l.right + slop)
         return BAR;
     if (l.mode != COMPACT && abs(y - l.buttons) <= l.button_h / 2 + 2) {
@@ -308,9 +346,14 @@ static int hit(layout_t l, int x, int y)
                 return i + NIGHT;
     }
     int py = y - l.power_y, pr = l.power_r + smax(3, l.r / 14);
+    if (l.large && abs(dx) <= smax(16, l.r * 41 / 100) &&
+        abs(py) <= smax(16, l.r * 22 / 100))
+        return POWER;
     if (dx * dx + py * py <= pr * pr)
         return POWER;
     int tol = smax(11, l.r / 4), a = bearing(l, dx, dy);
+    if (l.large)
+        tol = smin(l.r / 2, smax(24, tol));
     if (dist >= (l.r - tol) * (l.r - tol) && dist <= (l.r + tol) * (l.r + tol) && a >= -12 &&
         a <= l.span + 12)
         return RING;

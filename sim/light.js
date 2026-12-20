@@ -3,10 +3,19 @@ const lightDefault=()=>({level:68,kelvin:4000,on:1,theme:0});
 const lightScenes=[[18,2700],[68,4000],[96,6000]];
 let lightMode=false,light=lightDefault();
 function readLight(api){
- return {level:api.light_info(0),kelvin:api.light_info(1),on:api.light_info(2),theme:api.light_info(6)};
+ return {level:api.light_info(0),kelvin:api.light_info(1),on:api.light_info(2),theme:api.light_info(6),
+   ...(api.light_large_touch(-1)===1?{largeTouch:true}:{})};
 }
 function writeLight(api,v){
  if(!api.light_set(v.level,v.kelvin,v.on,v.theme))throw Error('无法设置灯光，请先松开触点');
+ if(api.light_large_touch(+!!v.largeTouch)!==1)throw Error('无法设置灯光触区');
+}
+function changeLampLayout(large){
+ if(!lightMode||![0,4].includes(e.cal_info(0)))return false;
+ if(active!==null){active=null;e.cancel()}
+ if(e.light_large_touch(+large)!==1)return false;
+ previous='';seq=-1;render();
+ return true;
 }
 function editLight(changes){
  if(!lightMode||e.cal_info(0)>0&&e.cal_info(0)<4)return;
@@ -35,6 +44,8 @@ function closeLight(){
 }
 function lightPanel(){
  light=readLight(e);
+ $('lampStandard').setAttribute('aria-pressed',!light.largeTouch);
+ $('lampLarge').setAttribute('aria-pressed',!!light.largeTouch);
  const {level,kelvin,on,theme}=light,warm=e.light_info(3),cool=e.light_info(4);
  $('lightPower').setAttribute('aria-checked',!!on);
  $('lightPower').textContent=on?'已开':'已关';
@@ -80,12 +91,16 @@ function lightCode(){
   '    cfg.theme = '+['SHORE_DEEP','SHORE_SAND','SHORE_OLED'][light.theme]+';',
   '    cfg.state = (shore_light_state_t){'+light.level+', '+light.kelvin+', '+(light.on?'true':'false')+'};',
   '    shore_light_t *lamp = shore_light_create(parent, &cfg);',
-  '    if (lamp) {',...paletteCode(projectPalette,'light','lamp','        '),
+  '    if (lamp) {',
+  ...(light.largeTouch?['        shore_light_set_large_touch(lamp, true);']:[]),
+  ...paletteCode(projectPalette,'light','lamp','        '),
   '        lv_obj_add_event_cb(shore_light_object(lamp), changed, LV_EVENT_VALUE_CHANGED, lamp);',
   '        output(lamp);','    }','    return lamp;','}'
  ].join('\n');
 }
 function initLight(){
+ $('lampStandard').onclick=()=>changeLampLayout(false);
+ $('lampLarge').onclick=()=>changeLampLayout(true);
  $('lightTab').onclick=openLight;
  $('lightPower').onclick=()=>editLight({on:light.on^1});
  $('lightLevel').oninput=ev=>editLight({level:+ev.target.value});

@@ -39,6 +39,7 @@ function initAtlas(){
  }
  $('atlasOpen').onclick=()=>open('main');
  $('touchCompare').onclick=()=>open('main',true);
+ $('lampCompare').onclick=()=>open('main',true);
  $('labAtlas').onclick=()=>open('lab');
  dialog.onclose=()=>{
     if(dialog.open)return;
@@ -49,8 +50,8 @@ function initAtlas(){
     if(!dialog.open||ev.source!==frame.contentWindow)return;
     if(ev.data?.type==='atlas-close'){dialog.close();return}
     if(ev.data?.type==='atlas-layout'){
-       if(source==='main'&&typeof ev.data.large==='boolean'&&changeCoastLayout(ev.data.large))
-          dialog.close();
+       const change=ev.data.view==='light'?changeLampLayout:ev.data.view==='coast'?changeCoastLayout:null;
+       if(source==='main'&&change&&typeof ev.data.large==='boolean'&&change(ev.data.large))dialog.close();
        return;
     }
     if(ev.data?.type!=='atlas-select')return;

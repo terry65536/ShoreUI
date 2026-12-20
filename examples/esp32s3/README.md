@@ -4,6 +4,8 @@
 
 ## 选用海岸大触区
 
+灯光或桌面示例可单独开启 `CONFIG_SHORE_LIGHT_LARGE_TOUCH`，放大电源键和色温条的触区。关闭该选项时沿用控件或本地头文件指定的布局。[琥珀头文件](../profiles/amber.h)已在两个页面上开启大触区。[双屏对照与 C 接入](../../docs/LIGHT_TOUCH.md)
+
 在示例配置中启用 `CONFIG_SHORE_LARGE_TOUCH` 可给海岸页和桌面内的海岸页切换布局。此选项默认关闭。触控接线、校准和传感器页面保持原样。可先[离线试触](../demos/reach.html)，再参照[按实例配置方法](../../docs/LARGE_TOUCH.md)接入。
 
 ## 换用不同尺寸的 ST7789

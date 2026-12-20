@@ -918,6 +918,10 @@ EXPORT(light_pair_check) int light_pair_check(int step)
     CHECK(!a.on && a.brightness == 68 && edits[0] == 1);
     CHECK(b.on && b.kelvin == 4000);
     if (step == 0) {
+        CHECK(!shore_light_set_large_touch(NULL, true) && !shore_light_large_touch(NULL));
+        CHECK(!shore_light_large_touch(lights[0]) && !shore_light_large_touch(lights[1]));
+        CHECK(shore_light_set_large_touch(lights[1], true));
+        CHECK(!shore_light_large_touch(lights[0]) && shore_light_large_touch(lights[1]));
         CHECK(!edits[1]);
         CHECK(!shore_light_set(lights[0], (shore_light_state_t){5, 6550, true}));
         CHECK(shore_light_set(lights[1], (shore_light_state_t){72, 4000, true}));
@@ -925,9 +929,13 @@ EXPORT(light_pair_check) int light_pair_check(int step)
         CHECK(!edits[1]);
     } else if (step == 1) {
         CHECK(b.brightness == 72 && !edits[1]);
+        CHECK(shore_light_set_large_touch(lights[1], true));
+        CHECK(!shore_light_set_large_touch(lights[1], false));
         lv_obj_set_size(shore_light_object(lights[1]), 132, 132);
         lv_obj_update_layout(panel);
+        CHECK(shore_light_large_touch(lights[1]));
     } else {
+        CHECK(shore_light_set_large_touch(lights[1], false));
         CHECK(b.brightness >= 49 && b.brightness <= 52 && edits[1] == 1);
     }
     return 0;

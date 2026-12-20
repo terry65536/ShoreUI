@@ -12,6 +12,14 @@
 
 **数据说明**　白屿湾、松岬港、月牙岛和潮汐数据均为虚构。一天内有两次高低潮，按 24 小时循环。适用于交互演示，不能用于出海、赶海或通行判断。
 
+## 给小屏阅读灯留出更大的触区
+
+打开[双屏试触](examples/demos/light-reach.html)，分别点按两边的电源键，拖动亮度环和色温条。想换颜色，可以在[主模拟器](sim/ShoreUI.html)载入[琥珀阅读灯方案](examples/projects/amber.shore.json)，再打开主题工坊。灯光和海岸可以分别开启大触区。
+
+![琥珀阅读灯在 160 × 160 圆屏上的大触区布局](docs/lamp-editor.png)
+
+[单页演示](examples/demos/amber-light.html) · [触屏桌面](examples/demos/amber.html) · [33 屏测量表](examples/data/light-layouts.csv) · [C 接入和实物尺寸](docs/LIGHT_TOUCH.md)
+
 ## 选面板前，看看手指能按到多大
 
 打开[实物尺寸工具](examples/demos/scale.html)，把圆屏直径从 32 mm 改成 24 mm。点「潮汐曲线」比较两种布局。大触区的曲线仍能容纳 32 × 32 像素的正方形，实际边长却从 6.4 mm 变成了 4.8 mm。也可以按自己的目标边长反推需要多大的显示区。

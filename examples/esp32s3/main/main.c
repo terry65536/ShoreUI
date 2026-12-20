@@ -431,6 +431,9 @@ void app_main(void)
 #ifdef CONFIG_SHORE_LARGE_TOUCH
     ESP_ERROR_CHECK(shore_set_large_touch(shore_desk_coast(ui), true) ? ESP_OK : ESP_FAIL);
 #endif
+#ifdef CONFIG_SHORE_LIGHT_LARGE_TOUCH
+    ESP_ERROR_CHECK(shore_light_set_large_touch(shore_desk_light(ui), true) ? ESP_OK : ESP_FAIL);
+#endif
 #ifdef CONFIG_SHORE_FEED_DEMO
     prepare_samples(ui);
 #endif
@@ -466,6 +469,9 @@ void app_main(void)
     lamp.theme = (shore_theme_t)CONFIG_SHORE_THEME;
     app_view_t *ui = shore_light_create(lv_display_get_screen_active(display), &lamp);
     ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
+#ifdef CONFIG_SHORE_LIGHT_LARGE_TOUCH
+    ESP_ERROR_CHECK(shore_light_set_large_touch(ui, true) ? ESP_OK : ESP_FAIL);
+#endif
     lv_obj_add_event_cb(shore_light_object(ui), light_changed, LV_EVENT_VALUE_CHANGED, ui);
     show_output(ui);
 #elif defined(CONFIG_SHORE_METER_DEMO)

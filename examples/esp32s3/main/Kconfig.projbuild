@@ -171,6 +171,14 @@ config SHORE_PANORAMA
 config SHORE_STILL
     bool "Reduce motion and only update on minute changes or interaction"
     default n
+config SHORE_LIGHT_LARGE_TOUCH
+    bool "Use larger light control touch targets"
+    depends on SHORE_LIGHT_DEMO || SHORE_DESK_DEMO
+    default n
+    help
+        Enlarge the lamp power key, brightness ring and colour temperature
+        strip. This does not change the coast layout or the initial output.
+
 config SHORE_LARGE_TOUCH
     bool "Use larger coast touch targets"
     default n

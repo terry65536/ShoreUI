@@ -183,6 +183,15 @@ EXPORT(light_set) int light_set(int level, int kelvin, int on, int theme)
     light_theme = theme;
     return 1;
 }
+EXPORT(light_large_touch) int light_large_touch(int enabled)
+{
+    shore_light_t *view = desk ? shore_desk_light(desk) : light;
+    if (!view)
+        return -1;
+    if (enabled == -1)
+        return shore_light_large_touch(view);
+    return !down && (unsigned)enabled < 2 && shore_light_set_large_touch(view, enabled);
+}
 EXPORT(light_info) int light_info(int i)
 {
     shore_light_state_t v;

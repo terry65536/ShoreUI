@@ -11,7 +11,7 @@ const root=path.resolve(__dirname,'..');
 const read=file=>fs.readFileSync(file,'utf8');
 const boot=require('node:vm').runInNewContext(read(path.join(root,'sim/device.js'))+'\nbootDevice');
 const profiles=JSON.parse(read(path.join(root,'sim/ShoreUI.html')).match(/const profiles=(.*);/)[1]);
-const views=['ui','meter','light'];
+const views=process.argv[5]==='light'?['light']:['ui','meter','light'];
 const demos=views.map(name=>{
     const html=read(path.join(samples,stem+'-'+name+'.html'));
     const scene=JSON.parse(Buffer.from(html.match(/decode\('([\w+/=]+)'\)/)[1],'base64'));
@@ -27,14 +27,13 @@ function compile(round){
         fs.copyFileSync(path.join(samples,src),path.join(cwd,name+'.c'));
     }
     fs.writeFileSync(path.join(cwd,'mount.c'),[
-        '#include "ui.c"','#include "meter.c"','#include "light.c"',
+        ...views.map(name=>'#include "'+name+'.c"'),
         '__attribute__((export_name("mount"))) int mount(int view) {',
         '    lv_obj_t *root = lv_screen_active();',
         '    lv_obj_set_hidden(lv_obj_get_child(root, 0), true);',
-        '    if (view == 1) return open_meter(root) != NULL;',
-        '    if (view == 2) return open_light(root) != NULL;',
-        '    show_shore(root);',
-        '    return 1;',
+        ...views.map((name,i)=>'    if (view == '+i+') { '+(name==='ui'?
+            'show_shore(root); return 1;':'return open_'+name+'(root) != NULL;')+' }'),
+        '    return 0;',
         '}'
     ].join('\n'));
     fs.writeFileSync(path.join(cwd,'test.rsp'),read(path.join(build,'cc.rsp'))+'\n"mount.c"\n');

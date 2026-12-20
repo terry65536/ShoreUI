@@ -23,7 +23,7 @@ sizes.push([128,128,1],[128,358,0],[358,128,0],[167,128,0],[128,167,0],[257,257,
 let count=0;
 // Test declared positions as fractions of the visible screen, not by
 // querying the C widget's own hit-test routine.
-for(const [w,h,round] of sizes)for(let theme=0;theme<3;theme++){
+for(const large of [0,1])for(const [w,h,round] of sizes)for(let theme=0;theme<3;theme++){
     const wide=w>=216&&w/h>=1.3,tall=h/w>=1.3,compact=!wide&&!tall;
     const x=Math.floor(w*(wide?.28:.5)),y=Math.floor(h*(wide||round?.5:tall?.31:.46));
     const r=Math.floor(wide?Math.min(.41*h,.23*w):tall?Math.min(.41*w,.25*h):Math.min(w,h)*.4);
@@ -38,6 +38,8 @@ for(const [w,h,round] of sizes)for(let theme=0;theme<3;theme++){
     const bar=t=>[a+t*(b-a),h*(wide?.57:tall?.73:.81)];
     const ptr=e.boot(w,h,round);
     assert(ptr&&e.light_set(68,4000,1,theme));
+    assert.equal(e.light_large_touch(-1),0);
+    assert(e.light_large_touch(large));
     check(68,4000,1);
     assert.equal(info(6),theme);
     e.redraw();
@@ -92,12 +94,13 @@ for(const [w,h,round] of sizes)for(let theme=0;theme<3;theme++){
     // Compare a differently sized draw buffer, including arc boundaries.
     ref.panel_rows(1);
     const p=ref.boot(w,h,round);
-    assert(ref.light_set(68,4000,1,theme));ref.redraw();
+    assert(ref.light_set(68,4000,1,theme));
+    assert(ref.light_large_touch(large));ref.redraw();
     assert(initial.equals(Buffer.from(ref.memory.buffer,p,w*h*2)),'DMA rows '+[w,h,theme]);
     e.light_close();assert.equal(info(0),-1);
     count++;
 }
-console.log(count,'light view tests passed, including angle sweeps, hard stops, 39 white points, cancel, idle and strip rendering.');
+console.log(count,'light views across both layouts passed angle sweeps, hard stops, 39 white points, cancel, idle and strip rendering.');
 assert(e.boot(240,240,1));
 for(const on of [0,1])for(let n=1;n<=100;n++)for(let k=2700;k<=6500;k+=100){
     assert(e.light_set(n,k,on,0));check(n,k,on);

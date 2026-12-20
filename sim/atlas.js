@@ -143,7 +143,7 @@ function start(){
     const list=all.filter(d=>matches(d,chosen));
     items=list.slice(offset,offset+pageSize);
     scene=currentScene();
-    $('title').textContent=scene.title+(scene.view==='coast'&&!scene.editTime&&scene.state.largeTouch?' · 大触区':'');
+    $('title').textContent=scene.title+(!scene.editTime&&scene.state.largeTouch?' · 大触区':'');
     $('context').textContent='';
     $('pages').hidden=list.length<=pageSize;
     $('page').textContent=(offset+1)+' – '+(offset+items.length)+' / '+list.length;
@@ -171,7 +171,7 @@ function start(){
 }
 function changeView(){
     const sc=seed.scenes[$('view').selectedIndex];
-    $('reachOpen').hidden=sc.view!=='coast'||!!sc.editTime;
+    $('reachOpen').hidden=!['coast','light'].includes(sc.view)||!!sc.editTime;
     const preset=['深海','浅沙','纯黑'];
     $('theme').replaceChildren(new Option(sc.palette?'方案配色':'原配色 · '+preset[sc.state.theme],'original'));
     preset.forEach((label,i)=>{
@@ -378,6 +378,7 @@ function init(){
     };
     makeScreens();filters();
     seed.scenes.forEach((s,i)=>$('view').add(new Option(s.title,String(i))));
+    if(seed.lamp)$('view').selectedIndex=seed.scenes.findIndex(s=>s.view==='light');
     $('view').hidden=seed.scenes.length===1;
     $('view').onchange=changeView;$('theme').onchange=start;
     const engine=new WebAssembly.Module(decode('__ATLAS_WASM__'));

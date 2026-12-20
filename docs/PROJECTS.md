@@ -32,6 +32,7 @@
 
 | 场景 | 离线演示 | 可编辑方案 | 试试这些操作 |
 | --- | --- | --- | --- |
+| 琥珀 · 阅读灯 | [灯光](../examples/demos/amber-light.html) · [桌面](../examples/demos/amber.html) | [amber.shore.json](../examples/projects/amber.shore.json) | 调节灯光亮度，切换大触区，再检查海岸页的布局 |
 | 暮潮 · 大触区 | [圆屏](../examples/demos/harbor-ui.html) · [桌面](../examples/demos/harbor.html) | [harbor.shore.json](../examples/projects/harbor.shore.json) | 在 160 × 160 圆屏拖动曲线，试触后切回标准布局 |
 | 白屿湾的黄昏 | [海岸](../examples/demos/bay.html) | [bay.shore.json](../examples/projects/bay.shore.json) | 从 17:42 开始，拖动潮线，轻触海面播放，长按切到全景 |
 | 日光 · 圆形调光台 | [灯光](../examples/demos/lamp.html) | [lamp.shore.json](../examples/projects/lamp.shore.json) | 拖动外环调亮度，再点电源关灯。载入 JSON 后还可以查看记住的三屏组合 |
@@ -54,7 +55,7 @@
 
 - 主屏尺寸、形状、自定义尺寸和在[多屏预览](MULTISCREEN.md)中点「记住尺寸」保存的三屏组合。多屏窗口里临时拖动的内容不会写回主屏。
 - 海岸的地点、时刻、倍速、配色、播放与全景状态、[触摸布局](LAYOUT_PROJECT.md)，以及波浪动画和控件隐藏进度。
-- 调光器的亮度、色温、开关和配色。
+- 调光器的亮度、色温、开关、配色和[触摸布局](LIGHT_TOUCH.md)。
 - 温度、湿度、电压各自的起始时间、间隔、读数与缺测、选中位置和精读状态，以及仪表配色和当前类型。
 - 在当前主屏下打开过并通过检查的 [ST7789 面板参数](PANEL.md)。面板窗口可以试算不同于主屏的规格。例如灯光示例主屏是 365 × 365 圆屏，面板窗口里保留了一组单独试算的 240 × 240 参数。上板前请核对实际模组。
 
@@ -66,7 +67,8 @@
 
 - 标准布局搭配内置主题保存为版本 1，文件不含 `palette` 字段。
 - 标准布局搭配自定义配色保存为版本 2，使用 ShoreUI 0.21.0 起的模拟器打开。顶层 `palette` 必须是四个 0 至 16777215 的整数，按底色、文字、主色、标记排列。每个整数使用 RGB888，高位是红色。各页面的 `theme` 仍记录原来的内置主题。
-- 海岸启用大触区时保存为版本 3，使用 ShoreUI 0.26.0 起的模拟器打开。`coast.largeTouch` 必须为布尔值 `true`。使用内置主题时省略 `palette`，自定义配色沿用版本 2 的格式。要交给旧版模拟器，先在海岸页切回「标准」后另存。需要版本 1 时还要恢复内置主题。
+- 只有海岸启用大触区时保存为版本 3，使用 ShoreUI 0.26.0 起的模拟器打开。`coast.largeTouch` 必须为布尔值 `true`。使用内置主题时省略 `palette`，自定义配色沿用版本 2 的格式。
+- 灯光启用大触区时保存为版本 4，使用 ShoreUI 0.28.0 起的模拟器打开。`light.largeTouch` 必须为布尔值 `true`。此时海岸也可单独启用大触区，启用时写入 `coast.largeTouch` 为 `true`，关闭时省略该字段。配色规则沿用版本 3。要交给旧版模拟器，先在灯光页切回「标准」后另存。需要版本 1 时还要把海岸切回标准并恢复内置主题。
 - 工坊单独的 `shore-palette/1` 文件使用四个 `#RRGGBB` 字符串，在工坊里载入。只接受规定字段和有效颜色。
 
 若要生成自己的方案，可以从上面的 JSON 示例开始。字段与数值检查见 [project.js](../sim/project.js)，离线回归用例见 [projects.py](../tests/projects.py)，运行方法见[重建与测试](BUILD.md)。

@@ -11,6 +11,9 @@ function wheelLabel(api){
 function setDevicePalette(api,colors){
  if(!(colors?api.palette(1,...colors):api.palette(0,0,0,0,0)))throw Error('未能切换配色，请松开触点后再试。');
 }
+function enableLampTouch(api){
+ if(api.light_large_touch(1)!==1)throw Error('未能启用灯光大触区。');
+}
 function enableLargeTouch(api){
  if(api.large_touch(1)!==1)throw Error('未能启用海岸大触区。');
 }
@@ -39,6 +42,7 @@ function mountDevice(api,scene,coast=null){
    if(!api.desk_open(m.kind,m.theme,m.first,m.step,m.data.length,m.selected,+m.detail,
       l.level,l.kelvin,+l.on,l.theme))throw Error('无法创建触屏桌面。');
    if(c.largeTouch)enableLargeTouch(api);
+   if(l.largeTouch)enableLampTouch(api);
    if(s.extra){
       for(const q of s.extra){
          new Int16Array(api.memory.buffer,api.meter_data(),q.data.length)
@@ -51,6 +55,7 @@ function mountDevice(api,scene,coast=null){
    }
  }else if(view==='light'){
    if(!api.light_set(s.level,s.kelvin,+s.on,s.theme))throw Error('灯光设置无法载入。');
+   if(s.largeTouch)enableLampTouch(api);
  }else if(view==='meter'){
    const data=new Int16Array(api.memory.buffer,api.meter_data(),s.data.length);
    data.set(s.data.map(v=>v===null?-32768:v));

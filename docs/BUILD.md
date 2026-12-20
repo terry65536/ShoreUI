@@ -46,6 +46,21 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.28.0 灯光触区验证
+
+从项目根目录执行。编译测试只使用本地已知的导出源码。
+
+```sh
+node tests/light.cjs build/ShoreUI.html
+python tests/light_reach.py build/ShoreUI.html build/lamp-samples
+node tests/light_reach.cjs build/ShoreUI.html build/lamp-samples/light-layouts.csv
+node tests/themed_export.cjs build build/lamp-samples amber light
+node tests/desk_export.cjs build build/lamp-samples/amber.h build/lamp-samples/amber.html
+node tests/widgets.cjs build
+```
+
+覆盖两套布局、实例隔离、手势中切换保护、39 档色温、五点触摸和逐像素恢复。浏览器测试运行在离线 Playwright Chromium 中，检查 33 组多屏画面、毫米与原生像素 CSV、版本 4 方案和导出。再编译两个灯光 C 函数和一个桌面头文件，分别比较 33 帧和 231 帧。[演示和用法](LIGHT_TOUCH.md)
+
 ## 0.27.0 实物尺寸验证
 
 执行模拟器构建后，`build/scale.html` 可独立打开。下列命令在项目根目录运行。

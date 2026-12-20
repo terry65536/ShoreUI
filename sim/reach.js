@@ -4,21 +4,19 @@
 function initReach(engine){
     const root=$('reach'),pick=$('reachSize');
     let base,d,units=[],mapping=false,focusId=0,frame=0,last=0,ticket=0,saving=false;
-    const columns=[1,2,3,4,5,7];
+    let lamp=false,columns=[];
     const zone=(data,id)=>data.zones.find(z=>z.id===id);
     function mount(e,screen,large){
-        const device=mountDevice(e,{...base,screen});
-        if(large&&!e.large_touch(1))throw Error('未能启用大触区');
-        e.redraw();e.take_regions();
+        const device=mountDevice(e,{...base,screen,state:{...base.state,largeTouch:large}});
         return {device,targets:readTargets(e,screen)};
     }
     function render(u){
         const {canvas,device,targets,api:e}=u;
         e.redraw();e.take_regions();
         blitDevice(canvas,device);
-        const edit=e.wheel_info(0);
+        const edit=lamp?-1:e.wheel_info(0);
         u.time.textContent=edit>=0?'调时 · '+wheelTime(edit):sceneValue(base,e);
-        u.state.textContent=edit>=0?(e.wheel_info(9)?'分钟列':'小时列'):
+        u.state.textContent=lamp?(e.light_info(2)?'已开':'已关'):edit>=0?(e.wheel_info(9)?'分钟列':'小时列'):
             (e.get(3)?'播放':'暂停')+' · '+e.get(1)+'×';
         canvas.setAttribute('aria-label',u.name+'，'+u.time.textContent+'，'+u.state.textContent);
         if(!mapping)return;
@@ -54,7 +52,7 @@ function initReach(engine){
         const dt=Math.max(0,Math.min(90,Math.round(t-last)));last=t;
         for(const u of units){
             const e=u.api;
-            if(u.pointer===null&&(!e.get(3)||e.wheel_info(0)>=0))continue;
+            if(u.pointer===null&&(lamp||!e.get(3)||e.wheel_info(0)>=0))continue;
             if(dt){e.tick(dt);render(u)}
             run=true;
         }
@@ -105,7 +103,13 @@ function initReach(engine){
         canvas.oncontextmenu=ev=>ev.preventDefault();
         canvas.onkeydown=ev=>{
             if(mapping||u.pointer!==null)return;
-            if(e.wheel_info(0)>=0){
+            if(lamp){
+                const changes={' ':[0,0,1],ArrowLeft:[-1,0,0],ArrowRight:[1,0,0],ArrowUp:[0,100,0],ArrowDown:[0,-100,0]}[ev.key];
+                if(!changes)return;
+                const [level,temp,power]=changes;
+                e.light_set(Math.max(1,Math.min(100,e.light_info(0)+level)),
+                    Math.max(2700,Math.min(6500,e.light_info(1)+temp)),e.light_info(2)^power,e.light_info(6));
+            }else if(e.wheel_info(0)>=0){
                 if(!wheelKeys.includes(ev.key))return;
                 e.wheel_key(wheelKeys.indexOf(ev.key));
             }else{
@@ -134,7 +138,7 @@ function initReach(engine){
             canvas.style.borderRadius=d.round?'50%':'6px';
         }
     }
-    function reset(map=false,id=2){
+    function reset(map=false,id=lamp?8:2){
         stop();mapping=map;focusId=0;
         d=all[pick.selectedIndex];
         $('reachPrev').disabled=pick.selectedIndex===0;
@@ -162,9 +166,11 @@ function initReach(engine){
             button.onclick=()=>select(k);button.setAttribute('aria-pressed','false');
             $('reachRows').append(button);
         }
-        if(map)select(id);
+        if(map)select(zone(units[0].targets,id)?id:columns[0]);
         else{
-            $('reachTip').textContent=d.round&&d.w<160?
+            $('reachTip').textContent=lamp?
+                '两屏独立调光。点电源键，拖亮度环或色温条。空格开关，方向键微调。':
+                d.round&&d.w<160?
                 '小圆屏会按空间缩小触区。点海湾名切换，长按倍速调时。':
                 base.state.panorama?'点海湾名切换，长按海景返回仪表。两屏独立操作。':
                 '两屏独立操作。点海湾名切换，拖曲线选时，长按倍速调时。';
@@ -192,16 +198,22 @@ function initReach(engine){
                         p.x,p.y,q.x,q.y].join(','));
                 }
             }
-            download('ShoreUI-touch-'+all.length+'.csv',new Blob([csv.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
+            download('ShoreUI-'+(lamp?'light-':'')+'touch-'+all.length+'.csv',new Blob([csv.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
         }catch(error){if(job===ticket)$('reachTip').textContent=error.message}
         finally{if(job===ticket)stopExport()}
     }
     function open(){
         if(packing||$('reachOpen').hidden)return;
         const sc=currentScene();
+        lamp=sc.view==='light';
+        columns=lamp?[8,9,10,11,12,13]:[1,2,3,4,5,7];
+        $('reachTitle').textContent=lamp?'灯光调节，两种布局':'同一块屏，两种布局';
+        $('lampGuide').hidden=!lamp;
+        $('coastGuide').hidden=lamp;
+        $('layoutNote').textContent=lamp?'只应用布局，主屏尺寸、灯光状态和配色保持不变。':'只应用布局，主屏尺寸、时间和配色保持不变。';
         // Always measure the two alternatives, even if the main screen
         // already uses large targets. Never import the trial clock.
-        base={...sc,state:{...sc.state,largeTouch:false,playing:false,hidden:false,idle:0}};
+        base=lamp?sc:{...sc,state:{...sc.state,playing:false,hidden:false,idle:0}};
         $('applyLayout').hidden=seed.source!=='main';
         if(seed.source==='main'){
             const large=sc.state.largeTouch===true;
@@ -240,11 +252,11 @@ function initReach(engine){
             blitDevice(canvas,device);
             return {label:u.name,canvas,data:u.targets};
         });
-        showScale(d,pair,focusId||2);
+        showScale(d,pair,focusId||(lamp?8:2));
     };
     $('scale').addEventListener('close',resume);
     function apply(large){
-        if(seed.source==='main')parent.postMessage({type:'atlas-layout',large},'*');
+        if(seed.source==='main')parent.postMessage({type:'atlas-layout',view:base.view,large},'*');
     }
     $('applyStandard').onclick=()=>apply(false);
     $('applyLarge').onclick=()=>apply(true);
@@ -253,7 +265,7 @@ function initReach(engine){
     $('reachTry').onclick=()=>{if(mapping)reset()};
     $('reachReset').onclick=()=>reset();
     $('reachMap').onclick=()=>{if(!mapping)reset(true)};
-    pick.onchange=()=>reset(mapping,focusId||2);
+    pick.onchange=()=>reset(mapping,focusId||undefined);
     $('reachPrev').onclick=()=>{pick.selectedIndex--;pick.onchange()};
     $('reachNext').onclick=()=>{pick.selectedIndex++;pick.onchange()};
     window.addEventListener('resize',fit);

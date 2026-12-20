@@ -42,6 +42,10 @@ lv_obj_t *shore_light_object(shore_light_t *light);
 bool shore_light_read(const shore_light_t *light, shore_light_state_t *out);
 bool shore_light_set(shore_light_t *light, shore_light_state_t state);
 void shore_light_theme(shore_light_t *light, shore_theme_t theme);
+/* Off by default. A layout change during a live gesture is rejected.
+ * The switch is per instance, silent and independent of brightness/power. */
+bool shore_light_set_large_touch(shore_light_t *light, bool enabled);
+bool shore_light_large_touch(const shore_light_t *light);
 /* Stop a pending tap or drag. Values already delivered are retained. */
 void shore_light_cancel_touch(shore_light_t *light);
 

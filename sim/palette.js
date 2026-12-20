@@ -294,7 +294,7 @@ function download(name,body,type){
     setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function header(){
-    return ['// SPDX-License-Identifier: MIT','// ShoreUI 0.27.0. RGB888 panel, text, accent, marker.',
+    return ['// SPDX-License-Identifier: MIT','// ShoreUI 0.28.0. RGB888 panel, text, accent, marker.',
       '#pragma once','#include "shore_palette.h"','',
       'static const shore_palette_t shore_project_palette = {',
       '    '+colors.map(c=>'0x'+hex(c)).join(', '),

@@ -191,15 +191,15 @@ aside{padding-top:22px}
 #wheelOpen{width:100%;background:#e8f6f3;color:#076c61;gap:8px;font-size:13px;margin-top:11px;padding:9px}
 #wheelOpen svg{width:17px;height:17px}
 .meter #touchLayout,.lamp #touchLayout{display:none}
-#touchLayout{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:13px}
-#touchLayout h2{font-size:13px}
-#touchModes{display:flex;gap:2px;padding:3px;border-radius:10px;background:#edf3f4;flex:1;max-width:182px}
-#touchModes button{padding:7px 8px;font-size:13px;flex:1;white-space:nowrap;color:#4b6573}
-#touchModes [aria-pressed=true]{color:#006b60;font-weight:650;background:#fff;box-shadow:0 1px 4px #17324524;border-radius:8px}
-#touchCompare{padding:7px 0 7px 2px;gap:4px;color:#05796b;font-size:13px;font-weight:600}
-#touchCompare svg{width:16px;height:16px}
-#touchCompare:hover{background:#eaf7f3}
-@media(max-width:370px){#touchModes button{padding:7px 5px}#touchCompare svg{display:none}}
+.touchLayout{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:13px}
+.touchLayout h2{font-size:13px}
+.touchLayout [role=group]{display:flex;gap:2px;padding:3px;border-radius:10px;background:#edf3f4;flex:1;max-width:182px}
+.touchLayout [role=group] button{padding:7px 8px;font-size:13px;flex:1;white-space:nowrap;color:#4b6573}
+.touchLayout [role=group] button[aria-pressed=true]{color:#006b60;font-weight:650;background:#fff;box-shadow:0 1px 4px #17324524;border-radius:8px}
+.touchLayout>button{padding:7px 0 7px 2px;gap:4px;color:#05796b;font-size:13px;font-weight:600}
+.touchLayout>button svg{width:16px;height:16px}
+.touchLayout>button:hover{background:#eaf7f3}
+@media(max-width:370px){.touchLayout [role=group] button{padding:7px 5px}.touchLayout>button svg{display:none}}
 .settingTime aside{opacity:.62}
 #report{width:min(840px,95vw);max-width:95vw;max-height:94svh;background:#f8faf9;padding:clamp(14px,2.5vw,26px)}
 #reportTitle{font-size:20px}
@@ -473,7 +473,7 @@ aside{padding-top:22px}
 </div>
 <div id="themes" role="group" aria-label="仪表配色">
 <button><i style="--a:#0b1b2d;--b:#54e1ce"></i>深海</button><button><i style="--a:#ffefce;--b:#00776c"></i>浅沙</button><button><i style="--a:#000;--b:#b7f95b"></i>纯黑</button></div>
-<div id="touchLayout">
+<div id="touchLayout" class="touchLayout">
  <h2>触摸布局</h2>
  <div id="touchModes" role="group" aria-label="海岸触摸布局">
   <button id="standardTouch" aria-pressed="true">标准</button>
@@ -484,6 +484,14 @@ aside{padding-top:22px}
 </div>
 <div id="lightPanel" class="group">
 <div class="line"><h2>灯光调节</h2><button id="lightPower" role="switch" aria-label="灯光电源" aria-checked="true">已开</button></div>
+<div id="lampLayout" class="touchLayout">
+ <h2>触摸布局</h2>
+ <div role="group" aria-label="灯光触摸布局">
+  <button id="lampStandard" aria-pressed="true">标准</button>
+  <button id="lampLarge" aria-pressed="false">大触区</button>
+ </div>
+ <button id="lampCompare" title="比较灯光布局并查看实物尺寸"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="8" height="16" rx="2"/><rect x="14" y="4" width="8" height="16" rx="2"/></svg>试触对照</button>
+</div>
 <div id="lightScenes" role="group" aria-label="灯光预设"><button>夜灯</button><button>阅读</button><button>日光</button></div>
 <div class="line"><label for="lightLevel">亮度</label><output id="lightPercent" for="lightLevel"></output></div>
 <input type="range" min="1" max="100" step="1" id="lightLevel">
@@ -538,7 +546,7 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 <p><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>长按倍速调时，上下滑动选时分</p>
 </div>
-<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.27.0 · 许可</button></div>
+<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.28.0 · 许可</button></div>
 </aside>
 </main>
 <dialog id="repairDialog" aria-labelledby="repairTitle"><form id="repairForm">
