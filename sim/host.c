@@ -2,6 +2,7 @@
 #include "internal.h"
 #include "shore_calibration.h"
 #include "shore_meter.h"
+#include "shore_testcard.h"
 #include <string.h>
 #define EXPORT(name) __attribute__((export_name(#name)))
 #define MAX_SIDE 1024
@@ -18,6 +19,7 @@ static bool calibrated, rejected;
 static uint16_t frame[MAX_PIXELS], buffer[MAX_SIDE * 24];
 static shore_ui_t *ui;
 static shore_meter_t *meter;
+static shore_testcard_t *card;
 static shore_config_t coast;
 static int16_t samples[SHORE_METER_CAPACITY];
 static unsigned sequence;
@@ -114,9 +116,9 @@ EXPORT(meter_data) int16_t *meter_data(void)
 // Replace the active view only after the entire new history validates.
 static int open_history(int kind, int theme, int first, int interval, int n, bool gaps)
 {
-    if (!ui || wizard || down || (unsigned)kind > SHORE_VOLTAGE || (unsigned)theme > SHORE_OLED ||
-        (unsigned)first >= 1440 || interval < 1 || interval > 15 || n < 1 ||
-        n > SHORE_METER_CAPACITY)
+    if (!ui || wizard || card || down || (unsigned)kind > SHORE_VOLTAGE ||
+        (unsigned)theme > SHORE_OLED || (unsigned)first >= 1440 || interval < 1 || interval > 15 ||
+        n < 1 || n > SHORE_METER_CAPACITY)
         return 0;
     shore_meter_config_t cfg = {(shore_quantity_t)kind, shore_get(ui).shape, (shore_theme_t)theme,
                                 (uint16_t)first, (uint8_t)interval};
@@ -237,6 +239,11 @@ EXPORT(boot) uint16_t *boot(int w, int h, int round)
         lv_indev_set_mode(mouse, LV_INDEV_MODE_EVENT);
     } else {
         remove_wizard();
+        if (card) {
+            shore_testcard_cancel_touch(card);
+            lv_obj_delete(shore_testcard_object(card));
+            card = NULL;
+        }
         shore_meter_cancel_touch(meter);
         leave_meter();
         shore_cancel_touch(ui);
@@ -259,6 +266,53 @@ EXPORT(boot) uint16_t *boot(int w, int h, int round)
     shore_set_partial(ui, !whole_scene);
     lv_refr_now(display);
     return frame;
+}
+// Run in a separate instance so the live sensor history and screen stay put.
+EXPORT(card_boot) uint16_t *card_boot(int w, int h, int round, int rows)
+{
+    if (rows < 4 || rows > 48 || (rows & 1) || w < 128 || w > MAX_SIDE ||
+        w * rows > (int)(sizeof buffer / sizeof buffer[0]))
+        return NULL;
+    uint16_t *ptr = boot(w, h, round);
+    if (!ptr)
+        return NULL;
+    shore_config_t c = shore_get(ui);
+    c.playing = false;
+    shore_set(ui, c);
+    lv_obj_set_hidden(shore_object(ui), true);
+    lv_display_set_buffers(display, buffer, NULL, w * rows * sizeof buffer[0],
+                           LV_DISPLAY_RENDER_MODE_PARTIAL);
+    card = shore_testcard_create(lv_screen_active(), round ? SHORE_ROUND : SHORE_RECT);
+    if (!card)
+        return NULL;
+    lv_refr_now(display);
+    return ptr;
+}
+EXPORT(card_get) int card_get(int field)
+{
+    if (!card)
+        return -1;
+    shore_card_state_t s = shore_testcard_read(card);
+    switch (field) {
+    case 0:
+        return s.hits;
+    case 1:
+        return s.seen ? s.x : -1;
+    case 2:
+        return s.seen ? s.y : -1;
+    case 3:
+        return s.pressed;
+    default: {
+        int x, y;
+        return field >= 4 && field < 9 && shore_testcard_target(card, field - 4, &x, &y)
+                   ? x | (y << 16)
+                   : -1;
+    }
+    }
+}
+EXPORT(card_clear) void card_clear(void)
+{
+    shore_testcard_reset(card);
 }
 EXPORT(preview) uint16_t *preview(int minute, int bay)
 {
@@ -291,7 +345,7 @@ static void send_pointer(int x, int y, int pressed)
 void cancel(void);
 EXPORT(cal_begin) int cal_begin(void)
 {
-    if (!ui || wizard)
+    if (!ui || wizard || card)
         return 0;
     cancel();
     saved = shore_get(ui);
@@ -393,6 +447,7 @@ EXPORT(cancel) void cancel(void)
     if (wizard)
         shore_calibration_cancel(wizard);
     rejected = false;
+    shore_testcard_cancel_touch(card);
     shore_meter_cancel_touch(meter);
     shore_cancel_touch(ui);
     down = false;

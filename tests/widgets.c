@@ -3,6 +3,7 @@
 #include "shore_ui.h"
 #include "shore_touch.h"
 #include "shore_meter.h"
+#include "shore_testcard.h"
 #include <stddef.h>
 
 #define EXPORT(name) __attribute__((export_name(#name)))
@@ -215,6 +216,59 @@ EXPORT(destroy_pair) void destroy_pair(void)
     lv_obj_delete(panel);
     lv_tick_inc(200);
     lv_timer_handler();
+}
+static shore_testcard_t *cards[2];
+static int notices[2];
+static void card_changed(lv_event_t *ev)
+{
+    int *hits=lv_event_get_user_data(ev);
+    ++*hits;
+}
+EXPORT(test_cards) int test_cards(void)
+{
+    int x=-7,y=-9;
+    CHECK(!shore_testcard_create(NULL,SHORE_RECT));
+    CHECK(!shore_testcard_create(lv_screen_active(), (shore_shape_t)2));
+    CHECK(!shore_testcard_target(NULL,0,&x,&y));
+    CHECK(!shore_testcard_object(NULL));
+    shore_testcard_reset(NULL);
+    shore_testcard_cancel_touch(NULL);
+    panel=lv_obj_create(lv_screen_active());
+    CHECK(panel);
+    lv_obj_remove_style_all(panel);
+    lv_obj_set_size(panel,320,240);
+    lv_obj_set_scrollable(panel,false);
+    for(int i=0;i<2;i++){
+        cards[i]=shore_testcard_create(panel,i?SHORE_ROUND:SHORE_RECT);
+        CHECK(cards[i]);
+        lv_obj_t *obj=shore_testcard_object(cards[i]);
+        lv_obj_set_size(obj,128,128);
+        lv_obj_set_pos(obj,10+160*i,30);
+        lv_obj_add_event_cb(obj,card_changed,LV_EVENT_VALUE_CHANGED,&notices[i]);
+    }
+    lv_obj_update_layout(panel);
+    CHECK(!shore_testcard_target(cards[0],5,&x,&y));
+    CHECK(x==-7 && y==-9);
+    CHECK(shore_testcard_target(cards[1],4,&x,&y) && x==64 && y==64);
+    return 0;
+}
+EXPORT(card_check) int card_check(int step)
+{
+    shore_card_state_t a=shore_testcard_read(cards[0]),b=shore_testcard_read(cards[1]);
+    if(step==0){
+        CHECK(a.hits==16 && a.x==64 && a.y==64 && !a.pressed && notices[0]==1);
+        CHECK(!b.seen && notices[1]==0);
+    }else{
+        CHECK(b.hits==16 && b.x==64 && b.y==64 && !b.pressed && notices[1]==1);
+        CHECK(a.hits==16 && notices[0]==1);
+        lv_obj_set_width(shore_testcard_object(cards[0]),140);
+        lv_obj_update_layout(panel);
+        CHECK(!shore_testcard_read(cards[0]).seen);
+        CHECK(shore_testcard_read(cards[1]).hits==16);
+        shore_testcard_reset(cards[1]);
+        CHECK(!shore_testcard_read(cards[1]).hits && notices[1]==1);
+    }
+    return 0;
 }
 EXPORT(test_lifetimes) int test_lifetimes(void)
 {

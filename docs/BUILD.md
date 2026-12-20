@@ -46,6 +46,13 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.9.0 面板适配验证
+
+- 从仓库根目录运行 `node tests/panel.cjs`。覆盖 7 个预设和 2 个自定义尺寸，支持方形尺寸的圆形可视区。配合四个方向和 4、16、24、48 行缓冲，共 192 组。验证 6 个 RGB565 色块、边界、触摸结果和取消操作，逐像素对比各组缓冲的初始与五点完成画面。
+- `node tests/panel_config.cjs` 需要 Zig 0.14.1 和可写的当前目录。它导出配置并编译真正的 [shore_display.h](../examples/esp32s3/main/shore_display.h)，检查 8 种配置、289,600 个像素的触摸变换和 9 个预期编译失败的错误配置。该测试创建独立临时目录，成功时清理本次生成的测试文件。
+- 重建之后运行 `node tests/widgets.cjs build`，检查验屏控件在不同偏移容器中的局部坐标、实例隔离、事件、尺寸变化、重置与释放。无窗口浏览器另验证 320 像素窄屏、圆屏触控、回读和错误恢复。
+- [面板指南](PANEL.md)中的 240 × 135 样例用于交叉编译。物理颜色、地址偏移、板上 DMA 余量和触摸精度仍需在具体模组上验证。
+
 ## 0.8.0 精读验证
 
 - 执行 `node tests/detail.cjs` 检查内嵌 LVGL。33 种预设加一块自定义 128 × 128 圆屏，覆盖三种传感器和三种主题，共 306 组。按 [双版本对比步骤](DETAIL.md) 提供 0.7.0 的 HTML，可核对每组返回总览后的像素。
@@ -126,6 +133,8 @@ python /path/to/ShoreUI/tools/fonts.py
 | --- | --- |
 | `include/shore_ui.h` | 外部接口和句柄生命周期 |
 | `include/shore_meter.h`、`src/meter.c` | 传感器仪表、数据窗口、统计值和触摸回看 |
+| `include/shore_testcard.h`、`src/testcard.c` | 独立验屏图、五点命中与触点坐标 |
+| `sim/panel.js`、`examples/esp32s3/main/shore_display.h` | 面板参数、配置文件与固件校验 |
 | `include/shore_touch.h`、`src/touch.c` | 不依赖 LVGL 的五点校准与坐标映射 |
 | `include/shore_calibration.h`、`src/calibration.c` | LVGL 向导、触点采集与验证 |
 | `src/model.c` | 演示用水位函数和相邻潮次 |

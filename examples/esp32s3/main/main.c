@@ -18,15 +18,14 @@
 #include "shore_panel.h"
 #endif
 
-#ifdef CONFIG_SHORE_PORTRAIT
-enum { WIDTH = 240, HEIGHT = 320, LANDSCAPE = 0 };
-#else
-enum { WIDTH = 320, HEIGHT = 240, LANDSCAPE = 1 };
-#endif
-enum { ROWS = 24 };
+#include "shore_display.h"
+#define FACE (SHORE_LCD_ROUND ? SHORE_ROUND : SHORE_RECT)
 static const char *TAG = "ShoreUI";
 
-#ifdef CONFIG_SHORE_METER_DEMO
+#if SHORE_LCD_TEST
+#include "shore_testcard.h"
+typedef shore_testcard_t app_view_t;
+#elif defined(CONFIG_SHORE_METER_DEMO)
 #include "shore_meter.h"
 typedef shore_meter_t app_view_t;
 // Synthetic data only. The timer runs on LVGL's own FreeRTOS task.
@@ -54,7 +53,9 @@ typedef shore_ui_t app_view_t;
 #ifdef CONFIG_SHORE_TOUCH
 static void cancel_view(lv_indev_t *dev)
 {
-#ifdef CONFIG_SHORE_METER_DEMO
+#if SHORE_LCD_TEST
+    shore_testcard_cancel_touch(lv_indev_get_user_data(dev));
+#elif defined(CONFIG_SHORE_METER_DEMO)
     shore_meter_cancel_touch(lv_indev_get_user_data(dev));
 #else
     shore_cancel_touch(lv_indev_get_user_data(dev));
@@ -64,7 +65,7 @@ static i2c_master_dev_handle_t ft;
 #ifdef CONFIG_SHORE_CALIBRATE
 static shore_calibration_t *wizard;
 static shore_touch_map_t map;
-#ifndef CONFIG_SHORE_METER_DEMO
+#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO)
 static shore_config_t before;
 #endif
 static void read_calibration(lv_indev_t *dev, bool down, shore_xy_t raw)
@@ -76,19 +77,19 @@ static void read_calibration(lv_indev_t *dev, bool down, shore_xy_t raw)
         return;
     lv_obj_delete(shore_calibration_object(wizard));
     wizard = NULL;
-#ifndef CONFIG_SHORE_METER_DEMO
+#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO)
     shore_set(lv_indev_get_user_data(dev), before);
 #else
     (void)dev;
 #endif
     ESP_LOGI(TAG, "Calibrated %ux%u, check error %u px (RAM only)", (unsigned)p.width,
              (unsigned)p.height, (unsigned)map.error_px);
-    ESP_LOGI(
-        TAG,
-        "#define SHORE_PANEL_PROFILE {%u, %u, false, {{%u,%u},{%u,%u},{%u,%u},{%u,%u},{%u,%u}}}",
-        (unsigned)p.width, (unsigned)p.height, (unsigned)p.raw[0].x, (unsigned)p.raw[0].y,
-        (unsigned)p.raw[1].x, (unsigned)p.raw[1].y, (unsigned)p.raw[2].x, (unsigned)p.raw[2].y,
-        (unsigned)p.raw[3].x, (unsigned)p.raw[3].y, (unsigned)p.raw[4].x, (unsigned)p.raw[4].y);
+    ESP_LOGI(TAG,
+             "#define SHORE_PANEL_PROFILE {%u, %u, %s, {{%u,%u},{%u,%u},{%u,%u},{%u,%u},{%u,%u}}}",
+             (unsigned)p.width, (unsigned)p.height, p.round ? "true" : "false",
+             (unsigned)p.raw[0].x, (unsigned)p.raw[0].y, (unsigned)p.raw[1].x, (unsigned)p.raw[1].y,
+             (unsigned)p.raw[2].x, (unsigned)p.raw[2].y, (unsigned)p.raw[3].x, (unsigned)p.raw[3].y,
+             (unsigned)p.raw[4].x, (unsigned)p.raw[4].y);
 }
 #endif
 static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
@@ -134,6 +135,9 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
     x = mapped.x;
     y = mapped.y;
 #else
+#if SHORE_LCD_TOUCH_NATIVE
+    shore_display_native_touch(&x, &y);
+#else
 #ifdef CONFIG_SHORE_SWAP
     int temp = x;
     x = y;
@@ -145,7 +149,8 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
 #ifdef CONFIG_SHORE_FLIP_Y
     y = HEIGHT - 1 - y;
 #endif
-    if ((unsigned)x >= WIDTH || (unsigned)y >= HEIGHT) {
+#endif
+    if (!shore_display_contains(x, y)) {
         cancel_view(dev);
         reject = true;
         return;
@@ -166,7 +171,7 @@ static void add_touch(lv_display_t *display, app_view_t *ui)
                                    .flags.enable_internal_pullup = true};
     ESP_ERROR_CHECK(i2c_new_master_bus(&cfg, &bus));
     if (i2c_master_probe(bus, 0x38, 30) != ESP_OK) {
-        ESP_LOGW(TAG, "No touch response at 0x38. Running automatic playback.");
+        ESP_LOGW(TAG, "No touch response at 0x38. Continuing without touch input.");
         ESP_ERROR_CHECK(i2c_del_master_bus(bus));
         return;
     }
@@ -179,7 +184,7 @@ static void add_touch(lv_display_t *display, app_view_t *ui)
     bool reuse = false;
 #ifdef SHORE_PANEL_PROFILE
     const shore_touch_profile_t preset = SHORE_PANEL_PROFILE;
-    reuse = preset.width == WIDTH && preset.height == HEIGHT && !preset.round &&
+    reuse = preset.width == WIDTH && preset.height == HEIGHT && preset.round == SHORE_LCD_ROUND &&
             shore_touch_fit(&preset, &map) == SHORE_FIT_OK;
     if (reuse)
         ESP_LOGI(TAG, "Reusing validated touch profile");
@@ -187,10 +192,10 @@ static void add_touch(lv_display_t *display, app_view_t *ui)
         ESP_LOGW(TAG, "Profile does not fit this display, opening calibration");
 #endif
     if (!reuse) {
-        wizard =
-            shore_calibration_create(lv_display_get_screen_active(display), WIDTH, HEIGHT, false);
+        wizard = shore_calibration_create(lv_display_get_screen_active(display), WIDTH, HEIGHT,
+                                          SHORE_LCD_ROUND);
         ESP_ERROR_CHECK(wizard ? ESP_OK : ESP_ERR_NO_MEM);
-#ifndef CONFIG_SHORE_METER_DEMO
+#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO)
         before = shore_get(ui);
         shore_config_t paused = before;
         paused.playing = false;
@@ -207,6 +212,8 @@ static void add_touch(lv_display_t *display, app_view_t *ui)
 
 void app_main(void)
 {
+    ESP_LOGI(TAG, "ST7789 %dx%d, rotation %d, gap (%d,%d), %d DMA rows, %d buffer bytes",
+             WIDTH, HEIGHT, SHORE_LCD_ROT, SHORE_LCD_X, SHORE_LCD_Y, ROWS, WIDTH * ROWS * 4);
     const spi_bus_config_t bus = {.sclk_io_num = CONFIG_SHORE_SCLK,
                                   .mosi_io_num = CONFIG_SHORE_MOSI,
                                   .miso_io_num = -1,
@@ -225,12 +232,14 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi(SPI2_HOST, &link, &io));
     esp_lcd_panel_handle_t lcd;
     esp_lcd_panel_dev_config_t panel = {.reset_gpio_num = CONFIG_SHORE_RST,
-                                        .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB,
+                                        .rgb_ele_order = SHORE_LCD_BGR ? LCD_RGB_ELEMENT_ORDER_BGR
+                                                                       : LCD_RGB_ELEMENT_ORDER_RGB,
                                         .bits_per_pixel = 16};
     ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(io, &panel, &lcd));
     ESP_ERROR_CHECK(esp_lcd_panel_reset(lcd));
     ESP_ERROR_CHECK(esp_lcd_panel_init(lcd));
-#ifdef CONFIG_SHORE_INVERT
+    ESP_ERROR_CHECK(esp_lcd_panel_set_gap(lcd, SHORE_LCD_X, SHORE_LCD_Y));
+#if SHORE_LCD_INVERT
     ESP_ERROR_CHECK(esp_lcd_panel_invert_color(lcd, true));
 #endif
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(lcd, true));
@@ -245,14 +254,18 @@ void app_main(void)
         .hres = WIDTH,
         .vres = HEIGHT,
         .color_format = LV_COLOR_FORMAT_RGB565,
-        .rotation = {.swap_xy = LANDSCAPE, .mirror_x = LANDSCAPE, .mirror_y = false},
+        .rotation = {.swap_xy = LCD_SWAP, .mirror_x = LCD_MX, .mirror_y = LCD_MY},
         .flags = {.buff_dma = true, .swap_bytes = true}};
     lv_display_t *display = lvgl_port_add_disp(&cfg);
     ESP_ERROR_CHECK(display ? ESP_OK : ESP_ERR_NO_MEM);
     if (!lvgl_port_lock(0))
         return;
-#ifdef CONFIG_SHORE_METER_DEMO
+#if SHORE_LCD_TEST
+    app_view_t *ui = shore_testcard_create(lv_display_get_screen_active(display), FACE);
+    ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
+#elif defined(CONFIG_SHORE_METER_DEMO)
     shore_meter_config_t cfg_meter = SHORE_METER_DEFAULT;
+    cfg_meter.shape = FACE;
     cfg_meter.theme = (shore_theme_t)CONFIG_SHORE_THEME;
     app_view_t *ui = shore_meter_create(lv_display_get_screen_active(display), &cfg_meter);
     ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
@@ -272,6 +285,7 @@ void app_main(void)
     ESP_LOGI(TAG, "Simulated temperature history. 3 real seconds per 5-minute sample.");
 #else
     shore_config_t start = SHORE_DEFAULT;
+    start.shape = FACE;
     start.theme = (shore_theme_t)CONFIG_SHORE_THEME;
     start.bay = CONFIG_SHORE_BAY;
     start.speed = CONFIG_SHORE_SPEED;

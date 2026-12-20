@@ -335,6 +335,65 @@ aside{padding-top:22px}
   #csvDialog{padding:15px}
   #csvTools button{padding:5px 4px;font-size:12px!important}
 }
+#panelOpen{color:#066858;font-size:12px;font-weight:600;padding:4px 8px;background:#e7f6f1}
+#panelOpen:hover{background:#ceeee3}
+#panelDialog{max-width:min(860px,96vw);max-height:95svh;padding:22px 25px;overflow:auto}
+#panelTitle span{color:#066658;background:#e6f4f2;border-radius:7px;font:600 13px var(--mono);padding:5px 8px;vertical-align:middle;margin-left:5px}
+#panelDialog p,#panelActions small{font-size:12px;line-height:1.7;color:#546a78;margin:6px 0 0}
+#panelDialog #panelIntro{margin:6px 0 17px;font-size:13px}
+#panelImport{margin-left:auto;background:#e9f5f2;color:#006759;font-size:13px;padding:7px 11px}
+#panelNotice:not(:empty){padding:7px 12px;color:#006759;border-radius:8px;background:#e9f5f2;margin-bottom:10px;font-size:13px}
+#panelNotice.failed:not(:empty){color:#95351f;background:#ffefe9}
+#panelGrid{display:grid;grid-template-columns:1.06fr 1fr;gap:25px;align-items:start}
+#panelGrid>*{min-width:0}
+.panelStage{padding:14px 17px;border-radius:16px;color:#f2fcfb;background:#102c3b}
+#panelReset{font-size:12px;padding:4px 10px;color:#b5eee5;background:#204355}
+#panelReset:hover{background:#346379}
+#panelBox{height:clamp(208px,34svh,318px);display:grid;place-items:center;position:relative;background:radial-gradient(#47758d55 .8px,transparent 1px) center/15px 15px;margin:8px 0}
+#panelFace{width:min(95%,calc((clamp(208px,34svh,318px) - 14px) * var(--aspect)));height:auto;image-rendering:pixelated;touch-action:none;cursor:crosshair;box-shadow:0 0 0 4px #05141d,0 10px 18px #0004;user-select:none}
+#panelFace.disc{border-radius:50%}
+#panelError:not(:empty){padding:14px;font-size:14px;color:#ffceab;background:#182e3d;border:1px solid #ffbd90;border-radius:10px}
+#panelError:empty{display:none}
+#panelFooter{font:13px var(--mono);color:#c0d5df;white-space:pre}
+#panelHits{background:#204355;border-radius:6px;padding:4px 9px}
+#panelHits.done{color:#0c3d35;background:#62efca}
+#panelData{display:grid;grid-template-columns:1fr 1fr;padding:11px 14px;gap:6px;margin:10px 0 0;background:#eff6f5;color:#546a78;border-radius:11px;font-size:12px}
+#panelData[hidden],#panelCustom[hidden],#panelFace[hidden]{display:none}
+#panelData strong{font:600 16px var(--mono);color:#153a42;display:block;margin-top:3px}
+#panelData .line{grid-column:1/-1;border-top:1px solid #d9e8e5;padding-top:6px}
+#panelWindow{font-size:12px!important;white-space:pre}
+.panelPair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:13px}
+.panelPair label{display:block;min-width:0;color:#344d5b}
+.panelPair select,.panelPair input{display:block;width:100%;padding:9px 10px;border:1px solid #c7d6dd;border-radius:9px;height:40px;margin:5px 0 0;font:14px var(--mono);color:var(--ink)}
+.panelPair select{padding-right:27px;background-position:right 7px center}
+#panelOffset{font-size:13px}
+#panelCenter{padding:4px 0;color:var(--teal);font-size:12px}
+#panelOptions .panelGap{display:flex;align-items:center;gap:9px}
+#panelOptions .panelGap input{min-width:0}
+#panelOptions input[type=checkbox]{accent-color:#087568;width:17px;height:17px;margin:0 8px 0 0}
+#panelOptions .flags{display:flex;gap:22px;padding:3px 0 13px;border-bottom:1px solid #e0e9e9}
+#panelOptions .flags label,#panelOptions .check{display:flex;align-items:center;cursor:pointer;letter-spacing:0;font-size:13px}
+#panelOptions .check{margin-top:15px}
+#panelActions{border-top:1px solid #e0e9e9;margin-top:17px;padding-top:12px;gap:12px}
+#panelActions>div{display:flex;gap:8px;flex-shrink:0}
+#panelApply{border:1px solid #a7c3ca}
+#panelDialog button:disabled{opacity:.42;cursor:default}
+@media(max-width:720px){
+ #panelDialog{padding:13px 15px}
+ #panelTitle{font-size:17px}
+ #panelTitle span{font-size:11px;margin-left:0}
+ #panelClose{padding:6px 5px}
+ #panelImport{padding:6px 7px;font-size:12px}
+ #panelGrid{grid-template-columns:1fr;gap:17px}
+ #panelActions{align-items:stretch;flex-direction:column}
+ #panelActions button{flex:1;padding:10px 4px;font-size:13px}
+ #panelDialog #panelIntro{font-size:12px;margin-bottom:10px}
+ .panelStage{padding:12px}
+ #panelData{padding:10px}
+ #panelWindow{font-size:11px!important}
+ .panelPair{gap:8px}
+ .panelPair select,.panelPair input{font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -367,7 +426,7 @@ aside{padding-top:22px}
 <aside>
 <div class="line"><h1>预览设置</h1><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg>重置</button></div>
 <div class="group">
-<div class="line"><h2>屏幕规格</h2><button id="custom">自定义尺寸</button></div>
+<div class="line"><h2>屏幕规格</h2><div><button id="custom">自定义尺寸</button> <button id="panelOpen">面板适配</button></div></div>
 <div class="four shape" id="shapes">
 <button><i></i>横屏</button><button><i></i>竖屏</button><button><i></i>方屏</button><button><i></i>圆屏</button>
 </div>
@@ -415,7 +474,7 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4m12-8 4 4-4 4"/></svg>左右滑动海面跳到相邻潮次</p>
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 </div>
-<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.8.0 · 许可</button></div>
+<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.9.0 · 许可</button></div>
 </aside>
 </main>
 <dialog id="repairDialog" aria-labelledby="repairTitle"><form id="repairForm">
@@ -476,6 +535,61 @@ aside{padding-top:22px}
 <p>也可以右键或长按图片保存。圆屏画面保留透明边角。</p>
 <a id="download" download>下载 PNG</a>
 </dialog>
+<dialog id="panelDialog" aria-labelledby="panelTitle">
+<div class="line"><h1 id="panelTitle">面板适配 <span>ST7789</span></h1><input type="file" id="panelFile" accept=".h,text/plain" hidden><button id="panelImport">载入配置</button><button id="panelClose" aria-label="关闭面板适配"><svg><use href="#i-close"/></svg></button></div>
+<p id="panelIntro"></p>
+<div id="panelNotice" role="status"></div>
+<div id="panelGrid">
+<div id="panelPreview">
+<div class="panelStage">
+<div class="line"><b>触摸验屏</b><button id="panelReset">重新测试</button></div>
+<div id="panelBox"><canvas id="panelFace" aria-label="验屏图，点亮四角及中心五个圆点"></canvas><div id="panelError" role="alert"></div></div>
+<div class="line" id="panelFooter"><span id="panelPoint"></span><output id="panelHits"></output></div>
+</div>
+<div id="panelData">
+<div>逻辑尺寸 <strong id="panelPixels"></strong></div>
+<div>双缓冲占用 <strong id="panelMem"></strong></div>
+<div class="line">地址窗口 <strong id="panelWindow"></strong></div>
+</div>
+<p>点按四角和中心的圆点，滑动查看坐标。色条依次为红、绿、蓝、白、灰、黑。这里显示预期画面，实际偏移和颜色请在板上核对。</p>
+</div>
+<div id="panelOptions">
+<div class="panelPair">
+<label>原生尺寸<select id="panelSize">
+<option value="240x320">240 × 320</option><option value="240x280">240 × 280</option><option value="240x240">240 × 240</option>
+<option value="172x320">172 × 320</option><option value="170x320">170 × 320</option><option value="135x240">135 × 240</option>
+<option value="128x128">128 × 128</option><option value="custom">自定义</option>
+</select></label>
+<label>旋转方向<select id="panelTurn"><option value="0">0°</option><option value="90" selected>90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+</div>
+<div class="panelPair" id="panelCustom" hidden>
+<label>原生宽度<input type="number" id="panelW" min="128" max="240" value="240" required></label>
+<label>原生高度<input type="number" id="panelH" min="128" max="320" value="320" required></label>
+</div>
+<div class="line" id="panelOffset"><b>旋转后偏移 · px</b><button id="panelCenter">按居中估算</button></div>
+<div class="panelPair">
+<label class="panelGap">X<input id="panelX" type="number" min="0" value="0" required></label>
+<label class="panelGap">Y<input id="panelY" type="number" min="0" value="0" required></label>
+</div>
+<div class="panelPair">
+<label>缓冲行数<input id="panelRows" type="number" min="4" max="48" step="2" value="24" required></label>
+<label>颜色顺序<select id="panelBgr"><option value="0">RGB</option><option value="1">BGR</option></select></label>
+</div>
+<div class="flags">
+<label><input type="checkbox" id="panelInvert" checked>反色</label>
+<label><input type="checkbox" id="panelRound">圆形可视区</label>
+</div>
+<label class="check"><input type="checkbox" id="panelNative" checked>触摸原始值按原生像素旋转</label>
+<p>五点校准优先。取消勾选后沿用板端手动轴向。</p>
+<label class="check"><input type="checkbox" id="panelTest">导出为独立验屏模式</label>
+<p id="panelOutput"></p>
+</div>
+</div>
+<div class="line" id="panelActions">
+<small>将头文件放入示例 main 目录，在 menuconfig 启用<br><code>SHORE_DISPLAY_PROFILE</code>。引脚配置保持不变。</small>
+<div><button id="panelApply">应用尺寸</button><button id="panelExport" class="solid">下载配置 .h</button></div>
+</div>
+</dialog>
 <dialog id="sizing"><form id="sizeform">
 <div class="line"><h1>自定义屏幕</h1><button type="button" id="dismiss" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
 <p>每边 128 至 1024 像素，最多 655,360 像素，长边不超过短边的 2.8 倍。</p>
@@ -496,6 +610,7 @@ const presets=[['晨曦',365],['晴昼',740],['暮色',1062],['星夜',1320]];
 let engine,e,ptr,w,h,img,shape=0,seq=-1,active=null,previous='',last=0;
 let lastBay=-1;
 @@METER@@
+@@PANEL@@
 function thumbnails(bay){
     [...$('times').children].forEach((button,i)=>{
        const k=button.firstChild.getContext('2d'),d=k.createImageData(128,76);
@@ -713,6 +828,7 @@ function showComparison(speed){
  }
 }
 function init(){
+ initPanel();
  initMeter();
  $('compare').onclick=()=>showComparison(1);
  $('standard').onclick=()=>showComparison(1);

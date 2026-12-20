@@ -17,11 +17,20 @@ config SHORE_RST
 config SHORE_BL
     int "Backlight enable (-1 if not connected)"
     default -1
+config SHORE_DISPLAY_PROFILE
+    bool "Load main/shore_display_local.h from the ShoreUI ST7789 tool"
+    default n
+    help
+        First save the exported header next to main.c. It overrides panel
+        orientation, color settings and buffer rows but never wiring.
+        Calibration takes precedence over the native touch transform.
 config SHORE_PORTRAIT
     bool "ST7789 portrait 240x320 (otherwise 320x240)"
+    depends on !SHORE_DISPLAY_PROFILE
     default n
 config SHORE_INVERT
     bool "Invert LCD colors"
+    depends on !SHORE_DISPLAY_PROFILE
     default y
 config SHORE_TOUCH
     bool "FT6x36 touch at I2C address 0x38"

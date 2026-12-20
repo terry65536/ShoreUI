@@ -71,5 +71,15 @@ assert.equal(e.meter_callbacks(),1,'a tap should only select once');
 e.touch(76,68,1);e.touch(76,68,0);e.redraw();
 assert.equal(e.meter_callbacks(),2,'return to latest');
 e.destroy_pair();
+check(e.test_cards());e.redraw();
+for(const x of [74,74,171]){
+    const y=x===171?31:94;
+    e.touch(x,y,1);e.touch(x,y,0);e.redraw();
+}
+check(e.card_check(0));
+e.touch(234,94,1);e.touch(234,94,0);e.redraw();
+check(e.card_check(1));
+e.destroy_pair();
+console.log('Two offset test cards, circular corners, unique hit events, resize, reset and teardown passed.');
 console.log('Empty meters, nonzero offsets, midnight, isolated callbacks and teardown passed.');
 console.log('Independent widgets, data ownership, drag events, resize, instance isolation and deletion passed.');

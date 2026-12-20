@@ -7,3 +7,4 @@ node_modules/
 .cache/
 *.wasm
 .DS_Store
+examples/esp32s3/main/shore_display_local.h
