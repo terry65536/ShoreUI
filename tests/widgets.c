@@ -5,6 +5,8 @@
 #include "shore_meter.h"
 #include "shore_light.h"
 #include "shore_ruler.h"
+#include "shore_keypad.h"
+#include <string.h>
 #include "shore_desk.h"
 #include "shore_feed_freertos.h"
 #include "shore_testcard.h"
@@ -17,6 +19,84 @@
             return __LINE__;                                                                       \
     } while (0)
 
+static shore_keypad_t *solo;
+static int ready_count, cancel_count, accepted;
+static void entry_event(lv_event_t *ev)
+{
+    if (lv_event_get_code(ev) == LV_EVENT_READY) {
+        accepted = *(const int32_t *)lv_event_get_param(ev);
+        ++ready_count;
+    } else
+        ++cancel_count;
+}
+EXPORT(check_keypad) int check_keypad(int stage)
+{
+    shore_ruler_config_t c = SHORE_RULER_DEFAULT;
+    shore_entry_t d;
+    lv_area_t a;
+    if (!stage) {
+        CHECK(!shore_keypad_create(NULL, NULL) && !shore_keypad_read(NULL, &d));
+        CHECK(!shore_keypad_press(NULL, '8') && !shore_keypad_begin(NULL, &c));
+        CHECK(!shore_keypad_object(NULL) && !shore_keypad_area(NULL, '1', &a));
+        CHECK(!shore_ruler_edit(NULL) && !shore_ruler_keypad(NULL));
+        solo = shore_keypad_create(lv_screen_active(), NULL);
+        CHECK(solo);
+        lv_obj_t *obj = shore_keypad_object(solo);
+        lv_obj_set_pos(obj, 33, 17);
+        lv_obj_set_size(obj, 192, 192);
+        lv_obj_add_event_cb(obj, entry_event, LV_EVENT_READY, NULL);
+        lv_obj_add_event_cb(obj, entry_event, LV_EVENT_CANCEL, NULL);
+        lv_obj_update_layout(obj);
+        CHECK(shore_keypad_read(solo, &d) && d.replace && d.value == 235);
+        CHECK(lv_obj_get_child_count(obj) == 0 && !shore_keypad_area(solo, '-', &a));
+        CHECK(shore_keypad_area(solo, '2', &a));
+        CHECK(a.x1 <= 75 && a.x2 >= 75 && a.y1 <= 63 && a.y2 >= 63);
+        CHECK(!shore_keypad_area(solo, '2', NULL) && !shore_keypad_read(solo, NULL));
+    } else if (stage == 1) {
+        CHECK(shore_keypad_read(solo, &d) && !strcmp(d.text, "2") && !d.replace);
+        c.step = 7;
+        CHECK(!shore_keypad_begin(solo, &c) && !shore_keypad_create(lv_screen_active(), &c));
+        CHECK(shore_keypad_read(solo, &d) && d.status == SHORE_ENTRY_RANGE);
+        CHECK(!shore_keypad_press(solo, LV_KEY_ENTER));
+        uint32_t key = '6';
+        lv_obj_send_event(shore_keypad_object(solo), LV_EVENT_KEY, &key);
+        CHECK(shore_keypad_press(solo, LV_KEY_ENTER));
+        CHECK(accepted == 260 && ready_count == 1 && !cancel_count);
+        CHECK(shore_keypad_press(solo, LV_KEY_DEL) && shore_keypad_press(solo, LV_KEY_ESC));
+        CHECK(cancel_count == 1 && ready_count == 1 && shore_keypad_read(solo, &d));
+        CHECK(!strcmp(d.text, "26.0") && d.replace);
+        c.step = 5;
+        CHECK(shore_keypad_begin(solo, &c));
+    } else if (stage == 2) {
+        lv_obj_set_size(shore_keypad_object(solo), 156, 156);
+        lv_obj_update_layout(shore_keypad_object(solo));
+    } else {
+        CHECK(shore_keypad_read(solo, &d) && d.replace && d.value == 235);
+        lv_obj_delete(shore_keypad_object(solo));
+        shore_ruler_t *r = shore_ruler_create(lv_screen_active(), NULL);
+        CHECK(r && !shore_ruler_keypad(r));
+        lv_obj_t *o = shore_ruler_object(r);
+        CHECK(lv_obj_get_child_count(o) == 0);
+        uint32_t key = LV_KEY_ENTER;
+        lv_obj_send_event(o, LV_EVENT_KEY, &key);
+        shore_keypad_t *first = shore_ruler_keypad(r);
+        CHECK(first && lv_obj_get_child_count(o) == 1);
+        key = '2';
+        lv_obj_send_event(o, LV_EVENT_KEY, &key);
+        key = '7';
+        lv_obj_send_event(o, LV_EVENT_KEY, &key);
+        CHECK(shore_ruler_edit(r) && shore_keypad_read(first, &d) && d.value == 270);
+        key = LV_KEY_ENTER;
+        lv_obj_send_event(o, LV_EVENT_KEY, &key);
+        CHECK(!shore_ruler_keypad(r) && shore_ruler_read(r, &c) && c.value == 270);
+        CHECK(shore_ruler_edit(r) && shore_ruler_keypad(r) == first);
+        shore_ruler_cancel_edit(r);
+        CHECK(!shore_ruler_keypad(r) && lv_obj_get_child_count(o) == 1);
+        CHECK(shore_ruler_edit(r));
+        lv_obj_delete(o);
+    }
+    return 0;
+}
 static shore_ruler_t *ra, *rb;
 static unsigned ruler_edits;
 static void edit_ruler(lv_event_t *ev)
@@ -332,52 +412,52 @@ static shore_testcard_t *cards[2];
 static int notices[2];
 static void card_changed(lv_event_t *ev)
 {
-    int *hits=lv_event_get_user_data(ev);
+    int *hits = lv_event_get_user_data(ev);
     ++*hits;
 }
 EXPORT(test_cards) int test_cards(void)
 {
-    int x=-7,y=-9;
-    CHECK(!shore_testcard_create(NULL,SHORE_RECT));
+    int x = -7, y = -9;
+    CHECK(!shore_testcard_create(NULL, SHORE_RECT));
     CHECK(!shore_testcard_create(lv_screen_active(), (shore_shape_t)2));
-    CHECK(!shore_testcard_target(NULL,0,&x,&y));
+    CHECK(!shore_testcard_target(NULL, 0, &x, &y));
     CHECK(!shore_testcard_object(NULL));
     shore_testcard_reset(NULL);
     shore_testcard_cancel_touch(NULL);
-    panel=lv_obj_create(lv_screen_active());
+    panel = lv_obj_create(lv_screen_active());
     CHECK(panel);
     lv_obj_remove_style_all(panel);
-    lv_obj_set_size(panel,320,240);
-    lv_obj_set_scrollable(panel,false);
-    for(int i=0;i<2;i++){
-        cards[i]=shore_testcard_create(panel,i?SHORE_ROUND:SHORE_RECT);
+    lv_obj_set_size(panel, 320, 240);
+    lv_obj_set_scrollable(panel, false);
+    for (int i = 0; i < 2; i++) {
+        cards[i] = shore_testcard_create(panel, i ? SHORE_ROUND : SHORE_RECT);
         CHECK(cards[i]);
-        lv_obj_t *obj=shore_testcard_object(cards[i]);
-        lv_obj_set_size(obj,128,128);
-        lv_obj_set_pos(obj,10+160*i,30);
-        lv_obj_add_event_cb(obj,card_changed,LV_EVENT_VALUE_CHANGED,&notices[i]);
+        lv_obj_t *obj = shore_testcard_object(cards[i]);
+        lv_obj_set_size(obj, 128, 128);
+        lv_obj_set_pos(obj, 10 + 160 * i, 30);
+        lv_obj_add_event_cb(obj, card_changed, LV_EVENT_VALUE_CHANGED, &notices[i]);
     }
     lv_obj_update_layout(panel);
-    CHECK(!shore_testcard_target(cards[0],5,&x,&y));
-    CHECK(x==-7 && y==-9);
-    CHECK(shore_testcard_target(cards[1],4,&x,&y) && x==64 && y==64);
+    CHECK(!shore_testcard_target(cards[0], 5, &x, &y));
+    CHECK(x == -7 && y == -9);
+    CHECK(shore_testcard_target(cards[1], 4, &x, &y) && x == 64 && y == 64);
     return 0;
 }
 EXPORT(card_check) int card_check(int step)
 {
-    shore_card_state_t a=shore_testcard_read(cards[0]),b=shore_testcard_read(cards[1]);
-    if(step==0){
-        CHECK(a.hits==16 && a.x==64 && a.y==64 && !a.pressed && notices[0]==1);
-        CHECK(!b.seen && notices[1]==0);
-    }else{
-        CHECK(b.hits==16 && b.x==64 && b.y==64 && !b.pressed && notices[1]==1);
-        CHECK(a.hits==16 && notices[0]==1);
-        lv_obj_set_width(shore_testcard_object(cards[0]),140);
+    shore_card_state_t a = shore_testcard_read(cards[0]), b = shore_testcard_read(cards[1]);
+    if (step == 0) {
+        CHECK(a.hits == 16 && a.x == 64 && a.y == 64 && !a.pressed && notices[0] == 1);
+        CHECK(!b.seen && notices[1] == 0);
+    } else {
+        CHECK(b.hits == 16 && b.x == 64 && b.y == 64 && !b.pressed && notices[1] == 1);
+        CHECK(a.hits == 16 && notices[0] == 1);
+        lv_obj_set_width(shore_testcard_object(cards[0]), 140);
         lv_obj_update_layout(panel);
         CHECK(!shore_testcard_read(cards[0]).seen);
-        CHECK(shore_testcard_read(cards[1]).hits==16);
+        CHECK(shore_testcard_read(cards[1]).hits == 16);
         shore_testcard_reset(cards[1]);
-        CHECK(!shore_testcard_read(cards[1]).hits && notices[1]==1);
+        CHECK(!shore_testcard_read(cards[1]).hits && notices[1] == 1);
     }
     return 0;
 }

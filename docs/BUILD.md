@@ -46,7 +46,18 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
-## 0.17.0 触摸刻度尺验证
+## 0.18.0 精确输入验证
+
+```sh
+node tests/keypad.cjs
+python tests/keypad.py
+```
+
+- 第一条仅需 Node.js。33 种预设和 6 种边界尺寸配合 3 个主题，检查 1,872 个键区、1,404 帧双缓冲配置下的 RGB565 画面和 204,123 次定点输入，覆盖两位小数下全部 199,999 个原始数值。
+- 第二条需要 Playwright 和 Chromium，离线验证触摸、物理按键、取消、导出和重新打开。重建模拟器时还会生成 `build/keypad.html`。可传 `python tests/keypad.py build/ShoreUI.html samples` 保存桌面与手机截图。字体已随包提供，重建方式同前文，脚本为 `tools/keypad_fonts.py`。
+- 下方的组件测试也覆盖独立键盘的回调、位置偏移、按住时改尺寸和对象复用。用本地 ESP-IDF 5.5 编译参数及缓存依赖交叉编译了 64 种示例配置，链接 13 份 ESP32-S3 ELF，包含键盘启动页。未烧录实机。
+
+## 触摸刻度尺验证
 
 ```sh
 node tests/ruler.cjs
@@ -57,8 +68,7 @@ node tests/ruler_export.cjs build
 
 - 第一条使用离线模拟器内的 LVGL，覆盖 33 种预设、6 种边界尺寸、3 个主题与 5 个用途。比较两种缓冲下的原生像素，检查数值、事件、触摸取消、越界、键盘输入和空闲重绘。
 - 第二条需要 Python Playwright 和 Chromium。可传入模拟器路径与新的样本目录，保存从网页导出的头文件、演示和截图。用上文的构建命令可同时生成 `build/ShoreUI.html` 和 `build/ruler.html`。后者对应随库提供的 [ruler.html](../examples/demos/ruler.html)。
-- 后两条使用 Zig 构建目录。分别运行多实例与生命周期测试、编译三套可信的本地配置并核对 198 帧 C 与 HTML 画面。新字体子集已随包提供。需要时可在前文的字体临时目录下运行 `tools/ruler_fonts.py` 重建。
-- 使用本地 ESP-IDF 5.5 缓存交叉编译 60 种示例配置，链接 12 份 ESP32-S3 ELF，其中包括内置刻度尺和两份导出配置。未烧录实机。
+- 后两条使用 Zig 构建目录。分别运行多实例与生命周期测试、编译三套可信的本地配置并核对 495 帧 C 与 HTML 画面。每个预设核对初始、滑条定位、键盘打开、草稿和取消五个状态。字体子集已随包提供。需要时可在前文的字体临时目录下运行 `tools/ruler_fonts.py` 重建。
 
 ## 0.16.0 同刻对照验证
 
@@ -246,6 +256,8 @@ python tests/multiscreen.py build/ShoreUI.html build/multiscreen
 | 位置 | 内容 |
 | --- | --- |
 | `include/shore_ui.h` | 外部接口和句柄生命周期 |
+| `include/shore_keypad.h`、`src/keypad.c` | 触屏数字键盘、定点数校验和独立输入事件 |
+| `include/shore_ruler.h`、`src/ruler.c` | 刻度尺、滑条和按需打开的数字键盘 |
 | `include/shore_meter.h`、`src/meter.c` | 传感器仪表、数据窗口、统计值和触摸回看 |
 | `include/shore_testcard.h`、`src/testcard.c` | 独立验屏图、五点命中与触点坐标 |
 | `sim/panel.js`、`examples/esp32s3/main/shore_display.h` | 面板参数、配置文件与固件校验 |

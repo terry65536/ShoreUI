@@ -35,6 +35,14 @@ canvas{display:block;cursor:ew-resize;border-radius:15px;touch-action:none;user-
 #tip{font-size:13px;color:#c4dae4;text-align:center;line-height:1.8;margin:0}
 .keys{color:#95b0bf;font-size:12px;gap:7px}
 .keys b{width:10px}
+.keys[hidden]{display:none}
+.entry{display:flex;gap:12px;align-items:center;justify-content:center;min-height:38px}
+#exact{font-size:13px;line-height:1.5;padding:7px 12px;color:var(--a);background:#ffffff08}
+#tip.warn{color:#ffbdab}
+canvas.entryMode{cursor:pointer}
+aside :disabled{cursor:default}
+aside button:disabled{opacity:.78}
+@media(max-width:440px){.entry{gap:7px;flex-wrap:wrap}#exact{padding:5px 9px}}
 kbd{background:#203d4e;border:1px solid var(--line);box-shadow:0 2px 0 #061521;border-radius:5px;padding:2px 7px;color:#c8e3e7;font:12px/1.5 "Segoe UI",sans-serif}
 aside,dialog{background:linear-gradient(150deg,#173748ee,#0b2131);border:1px solid #a5d9e836;border-radius:22px;box-shadow:0 25px 55px -10px #03101e40;padding:clamp(17px,2vw,27px);min-width:0;align-self:center}
 #live{color:var(--a);font-weight:600;font-size:18px;font-variant-numeric:tabular-nums}

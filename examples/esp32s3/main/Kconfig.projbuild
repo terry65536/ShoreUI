@@ -101,6 +101,12 @@ config SHORE_RULER_LOCAL
     bool "Use main/shore_ruler_local.h from the ruler editor"
     depends on SHORE_RULER_DEMO
     default n
+config SHORE_KEYPAD_START
+    bool "Open the precision keypad on startup"
+    depends on SHORE_RULER_DEMO
+    default n
+    help
+        Start with the current value selected. Tap the readout to edit again.
 config SHORE_LIGHT_DEMO
     bool "Show the touch light controller"
     depends on !SHORE_DESK_DEMO && !SHORE_RULER_DEMO

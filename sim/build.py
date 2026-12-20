@@ -57,4 +57,6 @@ initial = dict(screen=[480,320,0],theme=0,mode=0,lo=160,hi=320,step=5,value=235,
 demo = ruler.replace('__RULER_INIT__',json.dumps(initial)).replace('__RULER_BYTES__',base64.b64encode(wasm).decode())
 demo = demo.replace('__RULER_LEGAL__',base64.b64encode(licenses.encode()).decode())
 (build/'ruler.html').write_text(demo,encoding='utf8')
+keypad = dict(initial,mode=2,lo=-4800,hi=600,step=5,value=-1230,decimals=2,open=True)
+(build/'keypad.html').write_text(demo.replace(json.dumps(initial),json.dumps(keypad),1),encoding='utf8')
 print(f'{len(wasm):,} bytes of WebAssembly -> {build/"ShoreUI.html"}')

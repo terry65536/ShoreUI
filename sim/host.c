@@ -4,6 +4,7 @@
 #include "shore_meter.h"
 #include "shore_light.h"
 #include "shore_ruler.h"
+#include "shore_keypad.h"
 #include "shore_testcard.h"
 #include "shore_desk.h"
 #include "shore_feed.h"
@@ -356,6 +357,34 @@ EXPORT(ruler_info) int ruler_info(int i)
     default:
         return INT32_MIN;
     }
+}
+EXPORT(keypad_open) int keypad_open(void)
+{
+    return !down && shore_ruler_edit(ruler);
+}
+EXPORT(keypad_info) int keypad_info(int i)
+{
+    shore_entry_t e;
+    if (!shore_keypad_read(shore_ruler_keypad(ruler), &e))
+        return -1;
+    if (i == 0)
+        return e.status;
+    if (i == 1)
+        return e.value;
+    if (i == 2)
+        return e.replace;
+    return i >= 10 && i < 20 ? e.text[i - 10] : -1;
+}
+EXPORT(keypad_press) int keypad_press(int key)
+{
+    return !down && shore_keypad_press(shore_ruler_keypad(ruler), key);
+}
+EXPORT(keypad_area) int keypad_area(int key, int field)
+{
+    lv_area_t a;
+    if (!shore_keypad_area(shore_ruler_keypad(ruler), key, &a))
+        return -1;
+    return field == 0 ? a.x1 : field == 1 ? a.y1 : field == 2 ? a.x2 : field == 3 ? a.y2 : -1;
 }
 EXPORT(ruler_set) int ruler_set(int v)
 {

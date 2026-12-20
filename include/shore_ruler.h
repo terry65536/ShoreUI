@@ -6,6 +6,7 @@ extern "C" {
 #endif
 
 typedef struct shore_ruler shore_ruler_t;
+typedef struct shore_keypad shore_keypad_t;
 typedef enum {
     SHORE_RULER_TEMP,
     SHORE_RULER_RPM,
@@ -39,6 +40,12 @@ bool shore_ruler_set(shore_ruler_t *ruler, int32_t value);
 bool shore_ruler_nudge(shore_ruler_t *ruler, int32_t steps);
 /* Cancel a pending tap/drag without rolling back delivered changes. */
 void shore_ruler_cancel_touch(shore_ruler_t *ruler);
+/* The ruler lazily owns a keypad. Tapping the readout or pressing Enter
+ * begins an edit. The accessor is borrowed and NULL outside an edit.
+ * Cancel silently discards the draft. See shore_keypad.h for input. */
+bool shore_ruler_edit(shore_ruler_t *ruler);
+shore_keypad_t *shore_ruler_keypad(shore_ruler_t *ruler);
+void shore_ruler_cancel_edit(shore_ruler_t *ruler);
 #ifdef __cplusplus
 }
 #endif

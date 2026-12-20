@@ -30,6 +30,7 @@ idf.py build
 | `SHORE_DISPLAY_PROFILE` | 位于接线菜单，默认关闭。启用后从 `main/shore_display_local.h` 读取显示配置，优先于原有的横竖屏和反色菜单 |
 | `SHORE_RULER_DEMO` | 默认关闭。桌面关闭时可选，显示[触摸刻度尺](../../docs/RULER.md)，用户调值后写入串口日志 |
 | `SHORE_RULER_LOCAL` | 启用刻度尺后可选，从 `main/shore_ruler_local.h` 读取导出的配置 |
+| `SHORE_KEYPAD_START` | 默认关闭。启用刻度尺后可选，启动时打开[数字键盘](../../docs/KEYPAD.md)。关闭此选项仍可点读数输入 |
 | `SHORE_LIGHT_DEMO` | 默认关闭。启用[灯光调节器](../../docs/LIGHT.md)，在串口日志中显示暖光、冷光通道的 10 位相对数值。保留触控校准和配色。独立验屏优先 |
 | `SHORE_METER_DEMO` | 默认关闭。关闭灯光演示后可选。打开后显示传感器仪表，使用合成温度序列，保留配色和触控配置 |
 | `SHORE_METER_GAPS` | 启用仪表后可选，默认关闭。开机显示 4 个缺测时刻，后续每 24 次模拟采样连续漏采 2 次 |

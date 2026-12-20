@@ -2,7 +2,7 @@
 file(GLOB SHORE_FONTS "${CMAKE_CURRENT_LIST_DIR}/src/fonts/*.c")
 set(SHORE_SRC src/model.c src/paint.c src/scene.c src/coast.c src/meter.c src/testcard.c src/light.c
               src/timeline.c src/shore_ui.c src/touch.c src/calibration.c src/desk.c src/feed.c
-              src/compare.c src/ruler.c
+              src/compare.c src/ruler.c src/keypad.c
               ${SHORE_FONTS})
 if(COMMAND idf_component_register)
     idf_component_register(SRCS ${SHORE_SRC} INCLUDE_DIRS include PRIV_INCLUDE_DIRS src)

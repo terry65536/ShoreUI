@@ -35,12 +35,18 @@ for(const name of samples){
         assert(a&&b&&native[name.replace('-','_')](round));
         const {theme,mode,lo,hi,step,value,decimals}=config;
         assert(web.ruler_mount(theme,mode,lo,hi,step,value,decimals));
-        for(const state of [0,1]){
-            if(state)for(const e of [web,native]){
-                const x=Math.floor(w/2),y=Math.floor(h*(round?.8:.84));
+        for(const state of [0,1,2,3,4]){
+            // Query live geometry before the web cancel event closes the keypad.
+            if(state)for(const e of [native,web]){
+                const mid=(key,axis)=>Math.floor((web.keypad_area(key,axis)+web.keypad_area(key,axis+2))/2);
+                const k=state===3?50:27;
+                const x=state>2?mid(k,0):Math.floor(w/2);
+                const y=state>2?mid(k,1):Math.floor(h*(state===2?.32:round?.8:.84));
+                assert(x>=0 && y>=0);
                 e.touch(x,y,1);e.touch(x,y,0);
             }
             native.redraw();web.redraw();
+            assert.equal(web.keypad_info(0)>=0,state===2||state===3);
             assert(Buffer.from(native.memory.buffer,a,w*h*2).equals(Buffer.from(web.memory.buffer,b,w*h*2)),
                 [name,w,h,round,state].join('/'));
             count++;
@@ -48,4 +54,4 @@ for(const name of samples){
         native.release();
     }
 }
-console.log(count+' exported C vs HTML ruler frames match, before and after touch.');
+console.log(count+' exported C vs HTML frames match for ruler, touch, keypad, draft and cancel.');

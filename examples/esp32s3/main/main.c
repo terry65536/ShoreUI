@@ -421,6 +421,9 @@ void app_main(void)
 #endif
     ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
     lv_obj_add_event_cb(shore_ruler_object(ui), ruler_changed, LV_EVENT_VALUE_CHANGED, ui);
+#ifdef CONFIG_SHORE_KEYPAD_START
+    ESP_ERROR_CHECK(shore_ruler_edit(ui) ? ESP_OK : ESP_ERR_NO_MEM);
+#endif
 #elif defined(CONFIG_SHORE_LIGHT_DEMO)
     shore_light_config_t lamp = SHORE_LIGHT_DEFAULT;
     lamp.shape = FACE;

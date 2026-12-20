@@ -17,6 +17,12 @@ function pixels(first,last){
     e.redraw();
     return new Uint16Array(e.memory.buffer,addr,320*240).slice(first*320,last*320);
 }
+check(e.check_keypad(0));e.redraw();
+e.touch(108,80,1);e.touch(108,80,0);
+check(e.check_keypad(1));e.redraw();
+e.touch(108,80,1);check(e.check_keypad(2));e.touch(108,80,0);
+check(e.check_keypad(3));
+console.log('Standalone keypad, offset, keyboard, ready/cancel, atomic updates, resize and child reuse passed.');
 check(e.check_rulers(0));e.redraw();
 e.touch(118,149,1);e.touch(118,149,0);
 e.touch(259,144,1);check(e.check_rulers(1));e.touch(259,144,0);

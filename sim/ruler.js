@@ -3,6 +3,8 @@
 const by=id=>document.getElementById(id);
 const source='<!doctype html>\n'+document.documentElement.outerHTML;
 const seed=by('initial').textContent,initial=JSON.parse(seed);
+const startOpen=!!initial.open;
+delete initial.open;
 const presets=[
     [160,320,5,235,1],[0,6000,100,2400,0],[-600,60,5,-125,1],
     [0,100,1,68,0],[-10000,10000,25,125,2]
@@ -16,6 +18,8 @@ const binary='__RULER_BYTES__',legal='__RULER_LEGAL__';
 const cv=by('screen'),ctx=cv.getContext('2d',{alpha:false});
 const inputs=['lo','hi','step','value'];
 let api,cfg,addr,pixels,finger=null,dirty=false;
+let editing=false;
+const hint=by('tip').textContent;
 @@PIXELS@@
 function caption([w,h,r]){
     return (r?'圆屏':w===h?'方屏':w>h?'横屏':'竖屏')+' · '+w+' × '+h;
@@ -38,8 +42,42 @@ function paint(){
     const text=fixed(cfg.value)+(units[cfg.mode]?' '+units[cfg.mode]:'');
     if(by('live').textContent!==text)by('live').textContent=text;
     if(!dirty)by('value').value=fixed(cfg.value);
-    cv.setAttribute('aria-valuenow',fixed(cfg.value));
-    cv.setAttribute('aria-valuetext',text);
+    const status=api.keypad_info(0);
+    if(editing!==(status>=0)){
+        editing=status>=0;
+        cv.classList.toggle('entryMode',editing);
+        by('typing').hidden=!editing;
+        by('shortcuts').hidden=editing;
+        by('exact').textContent=editing?'取消输入':'精确输入';
+        by('reset').disabled=editing;
+        document.querySelectorAll('aside button,aside select,aside input').forEach(el=>el.disabled=editing);
+        edited(dirty);
+        if(editing){
+            cv.setAttribute('role','textbox');
+            for(const attr of ['min','max','now','text'])cv.removeAttribute('aria-value'+attr);
+        }else{
+            cv.setAttribute('role','slider');
+            cv.setAttribute('aria-valuemin',fixed(cfg.lo));
+            cv.setAttribute('aria-valuemax',fixed(cfg.hi));
+            cv.setAttribute('aria-label',captions[cfg.mode]);
+            by('tip').classList.remove('warn');
+            by('tip').textContent=hint;
+        }
+    }
+    if(editing){
+        let draft='';
+        for(let i=10;i<20&&api.keypad_info(i)>0;i++)draft+=String.fromCharCode(api.keypad_info(i));
+        const msg=[api.keypad_info(2)?'已选中原值，输入数字即可替换。':'按确定应用读数。','请继续输入数字。',
+            '范围为 '+fixed(cfg.lo)+' 至 '+fixed(cfg.hi)+'。','从 '+fixed(cfg.lo)+' 起，每步 '+fixed(cfg.step)+'。',
+            '格式不符，请退格或清空。'][status];
+        by('tip').classList.toggle('warn',status>1);
+        if(by('tip').textContent!==msg)by('tip').textContent=msg;
+        cv.setAttribute('aria-label',captions[cfg.mode]+'，输入中 '+(draft||'空'));
+        notice('当前值保持 '+text+'，确认后可导出。');
+    }else{
+        cv.setAttribute('aria-valuenow',fixed(cfg.value));
+        cv.setAttribute('aria-valuetext',text);
+    }
 }
 function cancel(){
     if(finger===null)return;
@@ -53,7 +91,8 @@ function notice(message,warning=false){
 }
 function edited(flag){
     dirty=flag;
-    by('exportDemo').disabled=by('exportC').disabled=dirty;
+    by('exportDemo').disabled=by('exportC').disabled=dirty||editing;
+    by('exact').disabled=dirty;
     if(flag)notice('应用后更新预览和导出内容。');
     else notice('共 '+((cfg.hi-cfg.lo)/cfg.step+1).toLocaleString('zh-CN')+' 个可选值，导出时保留当前读数。');
 }
@@ -119,6 +158,16 @@ function pointer(ev,down){
     api.touch(Math.round((ev.clientX-r.x)*cv.width/r.width),Math.round((ev.clientY-r.y)*cv.height/r.height),down);
     paint();
 }
+function enter(code){
+    cancel();
+    if(!editing){
+        if(dirty)return;
+        if(!api.keypad_open()){notice('无法创建键盘。',true);return}
+        if(code===10)code=0;
+    }
+    if(code)api.keypad_press(code);
+    paint();
+}
 function download(name,body,type){
     const url=URL.createObjectURL(new Blob([body],{type}));
     const a=document.createElement('a');
@@ -128,7 +177,7 @@ function download(name,body,type){
 }
 function header(c){
     return ['// SPDX-License-Identifier: MIT',
-    '// ShoreUI 0.17.0. Units are fixed point with '+c.decimals+' decimal places.',
+    '// ShoreUI 0.18.0. Units are fixed point with '+c.decimals+' decimal places.',
     '#pragma once','#include "shore_ruler.h"','',
     'static inline shore_ruler_t *shore_ruler_from_project(lv_obj_t *parent, shore_shape_t shape)',
     '{',
@@ -145,6 +194,7 @@ function init(){
     if(!screens.some(s=>String(s)===String(initial.screen)))screens.push(initial.screen);
     screens.forEach((s,i)=>by('size').add(new Option(caption(s),String(i))));
     mount(initial);
+    if(startOpen)enter(10);
     new ResizeObserver(fit).observe(by('stage'));
     by('size').onchange=ev=>mount({...cfg,screen:screens[Number(ev.target.value)]},dirty);
     [...by('modes').children].forEach((b,i)=>b.onclick=()=>{
@@ -155,8 +205,13 @@ function init(){
     by('params').oninput=()=>edited(true);
     by('params').onsubmit=apply;
     by('reset').onclick=()=>mount(initial);
+    by('exact').onclick=()=>{
+        cv.focus({preventScroll:true});
+        enter(editing?27:10);
+    };
     cv.onpointerdown=ev=>{
         if(finger!==null||ev.button!==0)return;
+        if(dirty){notice('请先应用刻度或还原设置。',true);return}
         ev.preventDefault();cv.focus({preventScroll:true});
         finger=ev.pointerId;cv.setPointerCapture(finger);pointer(ev,1);
     };
@@ -168,6 +223,16 @@ function init(){
     document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()});
     document.addEventListener('keydown',ev=>{
         if(by('legal').open||ev.target.closest('input,select')||ev.altKey||ev.metaKey||ev.ctrlKey)return;
+        if(ev.key==='Enter'&&ev.target.closest('button'))return;
+        if(dirty)return;
+        const code=({'Enter':10,'Escape':27,'Backspace':8,'Delete':127})[ev.key]||
+            (/^[0-9.+-]$/.test(ev.key)?ev.key.charCodeAt(0):0);
+        if(code&&(editing||code===10||code>=43&&code<=57)){
+            ev.preventDefault();
+            if(!ev.repeat||code===8)enter(code);
+            return;
+        }
+        if(editing)return;
         const index=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Home','End'].indexOf(ev.key);
         if(index>=0){ev.preventDefault();key(index)}
     });

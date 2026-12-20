@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-#include "internal.h"
-#include "shore_ruler.h"
+#include "ruler_private.h"
+#include "shore_keypad.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -9,9 +9,11 @@ LV_FONT_DECLARE(shore_r16);
 LV_FONT_DECLARE(shore_r22);
 LV_FONT_DECLARE(shore_r26);
 
-enum { IDLE, MINUS, PLUS, MARKS, TRACK };
+enum { IDLE, MINUS, PLUS, MARKS, TRACK, READOUT };
 struct shore_ruler {
     lv_obj_t *obj;
+    shore_keypad_t *pad;
+    bool editing;
     shore_ruler_config_t cfg;
     int contact, start_x, start_y, origin, offset;
     bool dragged;
@@ -74,11 +76,11 @@ static layout_t layout(const shore_ruler_t *m)
                       .font = bound(smin(h * 24 / 100, w / 4), 18, 92),
                       .caption = bound(smin(w / 11, h / 13), 12, 26)};
 }
-static const lv_font_t *font(int size)
+const lv_font_t *shore_ruler_font(int size)
 {
     return size <= 14 ? &shore_r12 : size <= 19 ? &shore_r16 : size <= 23 ? &shore_r22 : &shore_r26;
 }
-static uint32_t accent(const shore_ruler_config_t *c)
+uint32_t shore_ruler_accent(const shore_ruler_config_t *c)
 {
     static const uint32_t colors[][5] = {{0x5ce6cd, 0x85baff, 0xffb273, 0xb0b0ff, 0x7de3e9},
                                          {0x007566, 0x225ca6, 0xa9460e, 0x65489e, 0x086887},
@@ -86,7 +88,7 @@ static uint32_t accent(const shore_ruler_config_t *c)
     return colors[c->theme][c->mode];
 }
 // Decimal digits and the drawn minus share the existing numeric font.
-static void format_number(char *buf, int v, unsigned digits, bool trim)
+void shore_format_number(char *buf, int v, unsigned digits, bool trim)
 {
     unsigned n = (unsigned)abs(v), base = digits == 2 ? 100 : digits ? 10 : 1;
     if (!digits || (trim && n % base == 0))
@@ -100,7 +102,7 @@ static int length(int size, const char *num, bool neg)
 {
     return shore_twidth(size, num) + (neg ? size / 2 : 0);
 }
-static void numeric(paint_t p, int x, int y, int size, const char *num, bool neg, uint32_t ink)
+void shore_numeric(paint_t p, int x, int y, int size, const char *num, bool neg, uint32_t ink)
 {
     if (neg) {
         int t = smax(1, size / 12);
@@ -113,7 +115,7 @@ static void heading(paint_t p, layout_t l, const shore_ruler_config_t *c, uint32
 {
     static const char *titles[] = {"目标温度", "转速", "增益", "百分比", "数值"};
     const char *title = titles[c->mode];
-    const lv_font_t *f = font(l.caption);
+    const lv_font_t *f = shore_ruler_font(l.caption);
     int w = shore_font_width(f, title);
     int y = l.heading, h = smax(16, l.caption * 3 / 2), gap = smax(4, l.caption / 3);
     int x = l.cx - w / 2;
@@ -123,18 +125,22 @@ static void heading(paint_t p, layout_t l, const shore_ruler_config_t *c, uint32
     }
     shore_font_label(p, x, y, f, -1, ink, title);
 }
-static void readout(paint_t p, layout_t l, const shore_ruler_config_t *c, uint32_t ink)
+const char *shore_ruler_unit(shore_ruler_mode_t mode)
 {
     static const char *units[] = {"°C", "rpm", "dB", "%", ""};
-    const char *unit = units[c->mode];
+    return units[mode];
+}
+static void readout(paint_t p, layout_t l, const shore_ruler_config_t *c, uint32_t ink)
+{
+    const char *unit = shore_ruler_unit(c->mode);
     const shore_colors_t *pal = shore_colors(c->theme);
     char num[16];
-    format_number(num, c->value, c->decimals, false);
+    shore_format_number(num, c->value, c->decimals, false);
     int size = l.font, width = l.w * (l.round ? 76 : 93) / 100;
     int n, u;
     const lv_font_t *small;
     for (;;) {
-        small = font(size * 4 / 10);
+        small = shore_ruler_font(size * 4 / 10);
         n = length(size, num, c->value < 0);
         u = *unit ? shore_font_width(small, unit) + smax(3, size / 10) : 0;
         if (n + u <= width || size == 12)
@@ -142,7 +148,7 @@ static void readout(paint_t p, layout_t l, const shore_ruler_config_t *c, uint32
         --size;
     }
     int x = l.cx - (n + u) / 2;
-    numeric(p, x, l.number, size, num, c->value < 0, pal->text);
+    shore_numeric(p, x, l.number, size, num, c->value < 0, pal->text);
     if (u)
         shore_font_label(p, x + n + u, l.number + smax(0, (size - small->line_height) / 3), small,
                          1, ink, unit);
@@ -159,7 +165,7 @@ static void scale(paint_t p, layout_t l, const shore_ruler_t *m, uint32_t ink)
     int label_y = base + smax(9, l.h * 65 / 1000);
     int stride = 5;
     char digits[16];
-    format_number(digits, 99999, c->decimals, false);
+    shore_format_number(digits, 99999, c->decimals, false);
     int maxw = length(f, digits, true) + 5;
     if (l.pitch * stride < maxw)
         stride = 10;
@@ -179,10 +185,10 @@ static void scale(paint_t p, layout_t l, const shore_ruler_t *m, uint32_t ink)
                   x <= l.cx ? ink : pal->secondary, a * (major ? 100 : 64) / 100);
         if (major) {
             int v = c->minimum + j * c->step;
-            format_number(digits, v, c->decimals, true);
+            shore_format_number(digits, v, c->decimals, true);
             int span = length(f, digits, v < 0), left = x - span / 2;
             if (left >= l.pad && left >= previous && left + span <= l.w - l.pad) {
-                numeric(p, left, label_y, f, digits, v < 0, j == i ? ink : pal->secondary);
+                shore_numeric(p, left, label_y, f, digits, v < 0, j == i ? ink : pal->secondary);
                 previous = left + span + 5;
             }
         }
@@ -223,7 +229,7 @@ static void draw(shore_ruler_t *m, lv_event_t *ev)
     if (l.w < 128 || l.h < 128)
         return;
     paint_t p = shore_paint(ev);
-    uint32_t ink = accent(&m->cfg);
+    uint32_t ink = shore_ruler_accent(&m->cfg);
     heading(p, l, &m->cfg, ink);
     readout(p, l, &m->cfg, ink);
     scale(p, l, m, ink);
@@ -246,10 +252,14 @@ static int hit(layout_t l, int x, int y)
             return PLUS;
         return TRACK;
     }
+    if (y >= l.h * 20 / 100 && y < l.h * 41 / 100)
+        return READOUT;
     return y >= l.h * 41 / 100 && y < l.bar ? MARKS : IDLE;
 }
 void shore_ruler_cancel_touch(shore_ruler_t *m)
 {
+    if (m && m->editing)
+        shore_keypad_cancel_touch(m->pad);
     if (!m || m->contact == IDLE)
         return;
     m->offset = 0;
@@ -266,12 +276,61 @@ static void apply(shore_ruler_t *m, int i, bool notify)
     if (notify)
         lv_obj_send_event(m->obj, LV_EVENT_VALUE_CHANGED, NULL);
 }
+shore_keypad_t *shore_ruler_keypad(shore_ruler_t *m)
+{
+    return m && m->editing ? m->pad : NULL;
+}
+void shore_ruler_cancel_edit(shore_ruler_t *m)
+{
+    if (!m || !m->editing)
+        return;
+    shore_ruler_cancel_touch(m);
+    m->editing = false;
+    lv_obj_set_hidden(shore_keypad_object(m->pad), true);
+    lv_obj_invalidate(m->obj);
+}
+static void finish_edit(lv_event_t *ev)
+{
+    shore_ruler_t *m = lv_event_get_user_data(ev);
+    if (!m->editing)
+        return;
+    shore_ruler_cancel_edit(m);
+    if (lv_event_get_code(ev) == LV_EVENT_READY && lv_event_get_param(ev)) {
+        shore_ruler_config_t next = m->cfg;
+        next.value = *(const int32_t *)lv_event_get_param(ev);
+        if (shore_ruler_valid(&next))
+            apply(m, position(&next), true);
+    }
+}
+bool shore_ruler_edit(shore_ruler_t *m)
+{
+    if (!m)
+        return false;
+    if (m->editing)
+        return true;
+    shore_ruler_cancel_touch(m);
+    if (!m->pad) {
+        m->pad = shore_keypad_create(m->obj, &m->cfg);
+        if (!m->pad)
+            return false;
+        lv_obj_t *obj = shore_keypad_object(m->pad);
+        lv_obj_add_event_cb(obj, finish_edit, LV_EVENT_READY, m);
+        lv_obj_add_event_cb(obj, finish_edit, LV_EVENT_CANCEL, m);
+    } else {
+        shore_keypad_begin(m->pad, &m->cfg);
+        lv_obj_set_hidden(shore_keypad_object(m->pad), false);
+    }
+    m->editing = true;
+    return true;
+}
 static int nearest(int distance, int pitch)
 {
     return (distance + (distance < 0 ? -pitch / 2 : pitch / 2)) / pitch;
 }
 static void pointer(shore_ruler_t *m, lv_event_t *ev)
 {
+    if (m->editing)
+        return;
     lv_indev_t *dev = lv_event_get_indev(ev);
     if (!dev || lv_indev_get_type(dev) != LV_INDEV_TYPE_POINTER)
         return;
@@ -323,6 +382,10 @@ static void pointer(shore_ruler_t *m, lv_event_t *ev)
             shore_ruler_cancel_touch(m);
             return;
         }
+        if (up && m->contact == READOUT) {
+            shore_ruler_edit(m);
+            return;
+        }
         if (up)
             i = move_by(&m->cfg, m->contact == PLUS ? 1 : -1);
     }
@@ -349,6 +412,16 @@ static void event(lv_event_t *ev)
         break;
     case LV_EVENT_KEY: {
         uint32_t key = lv_event_get_key(ev);
+        if (m->editing) {
+            shore_keypad_press(m->pad, key);
+            break;
+        }
+        if (key == LV_KEY_ENTER || (key >= '0' && key <= '9') || key == '-' || key == '+' ||
+            key == '.') {
+            if (shore_ruler_edit(m) && key != LV_KEY_ENTER)
+                shore_keypad_press(m->pad, key);
+            break;
+        }
         int i;
         if (key == LV_KEY_LEFT || key == LV_KEY_DOWN)
             i = move_by(&m->cfg, -1);
@@ -386,6 +459,7 @@ bool shore_ruler_configure(shore_ruler_t *m, const shore_ruler_config_t *cfg)
 {
     if (!m || !shore_ruler_valid(cfg))
         return false;
+    shore_ruler_cancel_edit(m);
     shore_ruler_cancel_touch(m);
     m->cfg = *cfg;
     lv_obj_set_style_bg_color(m->obj, lv_color_hex(shore_colors(cfg->theme)->panel), 0);
@@ -400,6 +474,7 @@ bool shore_ruler_set(shore_ruler_t *m, int32_t value)
     c.value = value;
     if (!shore_ruler_valid(&c))
         return false;
+    shore_ruler_cancel_edit(m);
     shore_ruler_cancel_touch(m);
     apply(m, position(&c), false);
     return true;
@@ -411,6 +486,7 @@ bool shore_ruler_nudge(shore_ruler_t *m, int32_t delta)
     int i = move_by(&m->cfg, delta);
     if (i == position(&m->cfg))
         return false;
+    shore_ruler_cancel_edit(m);
     shore_ruler_cancel_touch(m);
     apply(m, i, false);
     return true;

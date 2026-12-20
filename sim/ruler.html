@@ -21,8 +21,9 @@
  <section aria-label="LVGL 实时预览">
   <div class="previewTitle"><i></i><span id="caption"></span><span>RGB565</span></div>
   <div id="stage"><div id="device"><canvas id="screen" role="slider" tabindex="0" aria-describedby="tip"></canvas></div></div>
-  <p id="tip">拖动刻度精调，底栏快调，点 − 或 + 移动一步。</p>
-  <div class="keys"><kbd>←</kbd><kbd>→</kbd> 微调 <b></b><kbd>Home</kbd><kbd>End</kbd> 直达两端</div>
+  <div class="entry"><button id="exact" aria-controls="screen">精确输入</button><p id="tip" role="status">点读数输入，拖动刻度微调，底栏快调。</p></div>
+  <div class="keys" id="shortcuts"><kbd>←</kbd><kbd>→</kbd> 微调 <b></b><kbd>Home</kbd><kbd>End</kbd> 直达两端</div>
+  <div class="keys" id="typing" hidden><kbd>0–9</kbd> 输入 <b></b><kbd>Enter</kbd> 确定 <b></b><kbd>Esc</kbd> 取消</div>
  </section>
  <aside>
   <div class="split"><h2>刻度设置</h2><output id="live" aria-live="polite"></output></div>
