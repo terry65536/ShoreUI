@@ -46,6 +46,19 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.10.0 多屏验证
+
+构建脚本会把 `sim/multiscreen.js` 和 `sim/multiscreen.css` 内联进 HTML。更新这两个文件后也要重建。使用模拟器本身无需安装 Python 或 Playwright。
+
+要复现[多屏测试](../tests/multiscreen.py)，请在有 Python 3、Playwright Python 包和对应 Chromium 的环境中，从仓库根目录运行下面任一命令。第二个参数是可选的截图输出目录，使用空目录可避免与之前的同名图片冲突。
+
+```sh
+python tests/multiscreen.py
+python tests/multiscreen.py build/ShoreUI.html build/multiscreen
+```
+
+测试在独立的无窗口 Chromium 中打开本地 HTML，浏览器上下文离线。核对 33 种尺寸的潮汐、含缺测的总览与精读，并检查实际下载的五张 PNG。另测跨日、长按、指针取消、同时触摸、按住时关闭、主屏隔离和 320 至 1360 像素宽的布局。详见[验证范围](MULTISCREEN.md)。
+
 ## 0.9.0 面板适配验证
 
 - 从仓库根目录运行 `node tests/panel.cjs`。覆盖 7 个预设和 2 个自定义尺寸，支持方形尺寸的圆形可视区。配合四个方向和 4、16、24、48 行缓冲，共 192 组。验证 6 个 RGB565 色块、边界、触摸结果和取消操作，逐像素对比各组缓冲的初始与五点完成画面。
