@@ -46,6 +46,20 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.30.0 桌面倒计时验证
+
+第一条命令可直接测试随库附带的模块。其余从仓库根目录运行，使用前面构建的 `build/` 和本地 Python Playwright 的 Chromium。浏览器离线执行，导出两个可信示例到独立目录。最后两条用相同 LVGL 配置重新编译导出的 C 头文件，比较各页面的原始 RGB565 输出。
+
+```sh
+node tests/desk_countdown.cjs sim/ShoreUI.html
+node tests/widgets.cjs build
+python tests/desk_countdown.py build/ShoreUI.html build/focus-samples
+node tests/desk_export.cjs build build/focus-samples/focus-bay.h build/focus-samples/focus-bay.html
+node tests/desk_export.cjs build build/focus-samples/focus-dusk.h build/focus-samples/focus-dusk.html
+```
+
+覆盖 33 个预设和 9 个边界尺寸、三种主题、不同缓冲区、首帧前连续触摸、跨页计时、局部刷新、同屏双实例、父对象销毁和导出重放。见[交互与接口说明](DESK_COUNTDOWN.md)。
+
 ## 0.29.0 专注倒计时验证
 
 在项目根目录运行下列命令。第一条直接检查随库模拟器。其他命令使用前面构建的 `build/`。浏览器测试需要已安装 Python Playwright 及 Chromium，执行期间离线运行。最后一条仅对自己刚生成的可信 C 文件执行。

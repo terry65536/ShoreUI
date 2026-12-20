@@ -49,6 +49,7 @@ for(const [i,presets] of profiles.entries())for(const [w,h] of presets){
                        l.level,l.kelvin,+l.on,l.theme));
     if(c.largeTouch)assert.equal(e.large_touch(1),1);
     if(l.largeTouch)assert.equal(e.light_large_touch(1),1);
+    if(scene.state.countdown)assert(e.desk_countdown(scene.state.countdown));
     const extra=scene.state.extra||[];
     for(const s of extra){
         new Int16Array(e.memory.buffer,e.meter_data(),s.data.length).set(s.data.map(v=>v===null?-32768:v));
@@ -61,7 +62,7 @@ for(const [i,presets] of profiles.entries())for(const [w,h] of presets){
         assert(native.pixels().equals(demo.pixels()),'overview at startup '+[w,h,round]);
         checks++;
     }
-    for(const page of [0,1,2,3]){
+    for(const page of scene.state.countdown?[0,1,2,3,6]:[0,1,2,3]){
         assert(native.api.show(page)&&e.desk_show(page));
         assert(native.pixels().equals(demo.pixels()),'export mismatch '+[w,h,round,page]);
         checks++;

@@ -1,5 +1,7 @@
 # 专注倒计时
 
+如需一边计时一边查看传感器或调灯，可用[桌面倒计时](DESK_COUNTDOWN.md)。本页介绍独立组件。
+
 [打开独立演示](../examples/demos/countdown.html) · [查看公开接口](../include/shore_countdown.h) · [ESP32-S3 示例](../examples/esp32s3/README.md)
 
 选「5 秒」再点「开始」，就能看到完整的运行过程。到时表盘转为暖色并停在 00:00。组件不会自己启动下一次计时。

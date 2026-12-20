@@ -546,7 +546,7 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 <p><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>长按倍速调时，上下滑动选时分</p>
 </div>
-<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.29.0 · 许可</button></div>
+<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.30.0 · 许可</button></div>
 </aside>
 </main>
 <dialog id="repairDialog" aria-labelledby="repairTitle"><form id="repairForm">
@@ -650,6 +650,16 @@ aside{padding-top:22px}
   <button id="deskClose" aria-label="关闭桌面"><svg><use href="#i-close"/></svg></button>
  </div></div>
  <iframe id="deskFrame" title="LVGL 桌面演示" sandbox="allow-scripts"></iframe>
+ <div class="deskTimer">
+  <label for="deskDuration">桌面倒计时</label>
+  <select id="deskDuration">
+   <option value="0">关闭</option><option value="5">5 秒体验</option>
+   <option value="60">1 分钟</option><option value="300">5 分钟</option>
+   <option value="900">15 分钟</option><option value="1500">25 分钟</option>
+   <option value="2700">45 分钟</option><option value="3600">60 分钟</option>
+  </select>
+  <span>更改设置会重置预览，导出后手动开始。</span>
+ </div>
  <div id="deskDays" role="group" aria-label="指定哪些记录从次日开始" hidden>
   <span>首条记录在次日</span>
   <label><input type="checkbox" id="nextTemp">温度</label>

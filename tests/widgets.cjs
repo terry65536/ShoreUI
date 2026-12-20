@@ -139,7 +139,15 @@ assert.notDeepEqual(initial,changed,'new data should repaint the visible cards')
 e.touch(67,116,1);e.touch(67,116,0);e.redraw();
 e.touch(237,103,1);e.touch(237,103,0);e.redraw();
 check(e.pair_sensors(2));
+check(e.pair_focus(0));e.redraw();
+e.touch(242,91,1);e.touch(242,91,0);e.tick(1200);
+check(e.pair_focus(1));e.redraw();e.take_regions();
+e.tick(1000);e.redraw();check(e.pair_focus(2));
+assert.equal(e.take_regions(),1);
+const [x1,y1,x2,y2]=new Uint16Array(e.memory.buffer,e.regions(),4);
+assert(x1>=170&&x2<306&&y1>=30&&y2<166,'shortcut damage escaped second desktop');
 e.destroy_pair();
+console.log('Two offset desktop countdowns, timer isolation, resize, local damage and parent teardown passed.');
 console.log('Two and three sensors on adjacent desktops, empty histories and independent updates passed.');
 console.log('Two offset desktops, silent navigation, independent samples, resize and teardown passed.');
 check(e.light_pair());e.redraw();

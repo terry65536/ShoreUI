@@ -82,6 +82,15 @@ config SHORE_DESK_LOCAL
     help
         Use the selected history and settings exported from the desktop.
         The physical display, touch and calibration still use board settings.
+config SHORE_DESK_COUNTDOWN
+    bool "Include a one-shot countdown on the desktop"
+    depends on SHORE_DESK_DEMO && !SHORE_DESK_LOCAL
+    default n
+config SHORE_DESK_SECONDS
+    int "Initial countdown duration in seconds"
+    depends on SHORE_DESK_COUNTDOWN
+    range 1 3600
+    default 1500
 config SHORE_DESK_SENSORS
     bool "Start with the temperature, humidity and voltage overview"
     depends on SHORE_DESK_DEMO && !SHORE_DESK_LOCAL

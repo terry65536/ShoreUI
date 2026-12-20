@@ -42,9 +42,12 @@ function deskCode(scene){
     if(day)extra.push('    shore_meter_set_day(shore_desk_sensor(desk, '+kinds[k]+'), 1);');
  });
  if(extra.length)extra.push('    shore_desk_show(desk, '+(scene.state.compare?'SHORE_DESK_COMPARE':'SHORE_DESK_SENSORS')+');');
+ const seconds=scene.state.countdown;
+ if(seconds!==undefined&&(!Number.isInteger(seconds)||seconds<1||seconds>3600))
+    throw Error('桌面倒计时时长无效。');
  return [
  '// SPDX-License-Identifier: MIT',
- '// ShoreUI 0.29.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
+ '// ShoreUI 0.30.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
  '#pragma once',
  '#include "shore_desk.h"',
  ...(scene.palette?['#include "shore_palette.h"']:[]),
@@ -90,6 +93,11 @@ function deskCode(scene){
  '    }',
  '    shore_meter_set_detail(meter, '+m.detail+');',
  ...extra,
+ ...(seconds?[
+ '    if (!shore_desk_add_countdown(desk, '+seconds+')) {',
+ '        lv_obj_delete(shore_desk_object(desk));',
+ '        return NULL;',
+ '    }']:[]),
  ...paletteCode(scene.palette,'desk','desk'),
  '    shore_desk_refresh(desk);',
  '    return desk;',
@@ -99,12 +107,18 @@ function openDesk(p){
  const dialog=$('deskPreview'),frame=$('deskFrame');
  const title=p.name.replace(/[\\/:*?"<>|]/g,'_');
  const days=[$('nextTemp'),$('nextHumidity'),$('nextVoltage')];
+ const duration=$('deskDuration');
+ duration.value='0';
+ let currentAll=false,currentCompare=false;
+ duration.onchange=()=>preview(currentAll,currentCompare);
  for(const input of days){
     input.checked=false;
     input.onchange=()=>preview(true,true);
  }
  function preview(all,compare=false){
+    currentAll=all;currentCompare=compare;
     const scene=deskScene(p,all,compare),m=scene.state.meter;
+    if(Number(duration.value))scene.state.countdown=Number(duration.value);
     $('deskDays').hidden=!compare;
     if(compare&&days.some(d=>d.checked))scene.state.days=days.map(d=>Number(d.checked));
     const html=playerHtml(p,scene);
@@ -115,7 +129,7 @@ function openDesk(p){
     $('deskCompare').setAttribute('aria-pressed',compare);
     $('deskStatus').textContent=(p.coast.largeTouch?'海岸页使用大触区。':'')+(p.light.largeTouch?'灯光页使用大触区。':'')+(all?'导出包含温度、湿度和电压共 '+total+' 条记录。':
        '导出仅含 '+total+' 条'+sensors[m.kind].name+'记录。')+'试用操作不会写回方案。';
-    $('deskHTML').onclick=()=>downloadProject('ShoreUI-'+title+(compare?'-compare':all?'-sensors':'-desk')+'.html',html,'text/html;charset=utf-8');
+    $('deskHTML').onclick=()=>downloadProject('ShoreUI-'+title+(compare?'-compare':all?'-sensors':'-desk')+(scene.state.countdown?'-focus':'')+'.html',html,'text/html;charset=utf-8');
     $('deskHeader').onclick=()=>downloadProject('shore_desk_local.h',deskCode(scene),'text/plain;charset=utf-8');
     frame.srcdoc=html;
  }
@@ -125,6 +139,7 @@ function openDesk(p){
  $('deskClose').onclick=()=>dialog.close();
  dialog.onclose=()=>{
     frame.removeAttribute('srcdoc');
+    duration.onchange=null;
     for(const input of days)input.onchange=null;
     $('deskHTML').onclick=$('deskHeader').onclick=$('deskOne').onclick=$('deskAll').onclick=$('deskCompare').onclick=null;
  };

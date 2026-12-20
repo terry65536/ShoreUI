@@ -864,6 +864,36 @@ EXPORT(check_desks) int check_desks(int stage)
     }
     return 0;
 }
+EXPORT(pair_focus) int pair_focus(int stage)
+{
+    shore_desk_t *a = desks[0], *b = desks[1];
+    lv_area_t box;
+    shore_countdown_state_t s;
+    if (!stage) {
+        CHECK(!shore_desk_countdown(NULL) && !shore_desk_add_countdown(NULL, 10));
+        CHECK(!shore_desk_countdown_area(a, &box));
+        CHECK(shore_desk_add_countdown(a, 1) && shore_desk_add_countdown(b, 3599));
+        CHECK(!shore_desk_add_countdown(a, 60));
+        CHECK(shore_desk_show(a, SHORE_DESK_HOME) && shore_desk_show(b, SHORE_DESK_HOME));
+        CHECK(shore_desk_countdown_area(a, &box) && !shore_desk_countdown_area(b, NULL));
+        CHECK(shore_countdown_action(shore_desk_countdown(a), SHORE_CD_TOGGLE));
+    } else if (stage == 1) {
+        CHECK(shore_desk_page(b) == SHORE_DESK_COUNTDOWN);
+        CHECK(shore_desk_page(a) == SHORE_DESK_HOME);
+        CHECK(shore_countdown_read(shore_desk_countdown(a), &s) && s.phase == SHORE_CD_DONE);
+        CHECK(shore_countdown_read(shore_desk_countdown(b), &s) && s.seconds == 3599 &&
+              s.phase == SHORE_CD_IDLE);
+        CHECK(shore_countdown_action(shore_desk_countdown(b), SHORE_CD_TOGGLE));
+        CHECK(shore_desk_show(b, SHORE_DESK_HOME));
+        lv_obj_set_size(shore_desk_object(b), 136, 136);
+        lv_obj_update_layout(panel);
+    } else {
+        CHECK(shore_desk_page(b) == SHORE_DESK_HOME);
+        CHECK(shore_countdown_read(shore_desk_countdown(b), &s) && s.remaining_ms == 3598000);
+        CHECK(shore_countdown_read(shore_desk_countdown(a), &s) && s.remaining_ms == 0);
+    }
+    return 0;
+}
 EXPORT(pair_sensors) int pair_sensors(int stage)
 {
     shore_desk_t *a = desks[0], *b = desks[1];

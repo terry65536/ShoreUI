@@ -62,6 +62,86 @@ static const lv_font_t *label(bool lamp, int size)
                            : &shore_l26;
     return size < 15 ? &shore_u12 : size < 20 ? &shore_u16 : size < 25 ? &shore_u22 : &shore_u26;
 }
+/* The shortcut sits inside the coast tile. It has its own hit area and
+ * never covers the meter or the light, including on 128 px round faces. */
+bool shore_desk_countdown_area(shore_desk_t *d, lv_area_t *out)
+{
+    if (!d || !d->countdown || !out || d->page != SHORE_DESK_HOME)
+        return false;
+    layout_t l = layout(d);
+    int side = smin(l.w, l.h);
+    if (side < 128)
+        return false;
+    rect_t a = l.tile[1];
+    int h = bound(smin(a.h * 28 / 100, side * 19 / 100), 21, 62);
+    int w = smin(a.w - 12, h * 3 + 6);
+    int x = d->round ? (a.w - w) / 2 : smax(7, a.w / 18);
+    int y = a.h - h - smax(3, (a.h - h * 2) / 6);
+    *out = (lv_area_t){x, y, x + w - 1, y + h - 1};
+    return true;
+}
+
+/* No polling timer. The owner gets one update per displayed second.
+ * Away from home only a change of completion status affects the handle. */
+static void refresh_time(void *owner, bool done)
+{
+    shore_desk_t *d = owner;
+    bool changed = d->time_up != done;
+    d->time_up = done;
+    lv_area_t box;
+    if (!shore_desk_countdown_area(d, &box)) {
+        if (!changed || d->page == SHORE_DESK_COUNTDOWN)
+            return;
+        rect_t a = layout(d).handle;
+        box = (lv_area_t){a.x, a.y, a.x + a.w - 1, a.y + a.h - 1};
+    }
+    lv_area_t root;
+    lv_obj_get_coords(d->root, &root);
+    lv_area_move(&box, root.x1, root.y1);
+    lv_obj_invalidate_area(d->glass, &box);
+}
+
+enum { PICK_TIME = 4 };
+static void shortcut(shore_desk_t *d, paint_t p, shore_theme_t theme)
+{
+    lv_area_t box;
+    shore_countdown_state_t s;
+    if (!shore_desk_countdown_area(d, &box) || !shore_countdown_read(d->countdown, &s))
+        return;
+    const shore_colors_t *pal = shore_skin_colors(&d->skin, theme);
+    int x = box.x1, y = box.y1, w = lv_area_get_width(&box), h = lv_area_get_height(&box);
+    int cy = y + h / 2, cx = x + h / 2, r = h * 29 / 100;
+    bool down = d->press == PICK_TIME, done = s.phase == SHORE_CD_DONE;
+    uint32_t accent = s.phase == SHORE_CD_PAUSED || done ? pal->marker : pal->line;
+    uint32_t bg = down || done ? accent : pal->panel;
+    uint32_t fg = down || done ? pal->panel : pal->text;
+    uint32_t mark = down || done ? pal->panel : accent;
+    shore_box(p, x, y, w, h, h / 2, bg, 255);
+    shore_disc(p, cx, cy, r, mark, 255);
+    shore_disc(p, cx, cy, r - smax(1, r / 4), bg, 255);
+    int t = smax(1, r / 5);
+    if (s.phase == SHORE_CD_PAUSED) {
+        for (int i = -1; i <= 1; i += 2)
+            shore_box(p, cx + i * (r / 3) - t / 2, cy - r / 2, t, r, 0, mark, 255);
+    } else {
+        shore_box(p, cx - t / 2, cy - r / 2, t, r / 2 + t, 0, mark, 255);
+        shore_box(p, cx, cy, r / 2, t, 0, mark, 255);
+        shore_box(p, cx - r / 3, cy - r - t - 1, r * 2 / 3, t, 0, mark, 255);
+    }
+    unsigned sec = (s.remaining_ms + 999) / 1000;
+    char value[12];
+    snprintf(value, sizeof value, "%02u:%02u", sec / 60, sec % 60);
+    int size = h * 55 / 100;
+    while (size > 12 && shore_twidth(size, "00:00") > w - h - h / 4)
+        --size;
+    shore_label(p, x + (w + h) / 2 - h / 8, cy, size, 0, fg, value);
+    if (s.phase == SHORE_CD_RUNNING || s.phase == SHORE_CD_PAUSED) {
+        int len = (w - h) * sec / s.seconds;
+        shore_box(p, x + h / 2, y + h - smax(2, h / 10), smax(1, len), smax(1, h / 16),
+                  1, mark, 255);
+    }
+}
+
 static void hero(shore_desk_t *d, paint_t p, rect_t a, shore_config_t c)
 {
     const char *names[] = {"白屿湾", "松岬港", "月牙岛"};
@@ -75,6 +155,11 @@ static void hero(shore_desk_t *d, paint_t p, rect_t a, shore_config_t c)
     int y = d->round ? p.h * 27 / 100 : smax(title + f / 2 + size * 5 / 8, h * 50 / 100);
     if (d->round)
         size = bound(w / 7, 16, 92);
+    if (d->countdown) {
+        size = smin(size, h * 28 / 100);
+        title = smax(9, h * 15 / 100);
+        y = h * 42 / 100;
+    }
     int align = d->round ? 0 : -1;
     if (d->press == SHORE_DESK_COAST)
         shore_box(p, 0, 0, w, h, 0, INK, 60);
@@ -446,7 +531,11 @@ static void handle(shore_desk_t *d, paint_t p, rect_t a)
         d->skin.active ? (d->press == 0 ? pal->line : pal->text) : (d->press == 0 ? SURF : PAPER);
     shore_box(p, x - 2, y - 1, w + 4, bar + 2, LV_RADIUS_CIRCLE,
               d->skin.active ? pal->panel : 0x081223, 205);
+    if (d->time_up && d->page != SHORE_DESK_COUNTDOWN && d->press != 0)
+        fg = d->skin.active ? pal->marker : SUN;
     shore_box(p, x, y, w, bar, LV_RADIUS_CIRCLE, fg, 235);
+    if (d->time_up && d->page != SHORE_DESK_COUNTDOWN)
+        shore_disc(p, x + w + a.w / 12, y, smax(2, bar), fg, 255);
 }
 
 static void draw(shore_desk_t *d, paint_t p)
@@ -478,6 +567,8 @@ static void draw(shore_desk_t *d, paint_t p)
     shore_config_t c = shore_get(d->coast);
     layout_t l = layout(d);
     hero(d, p, l.tile[1], c);
+    if (d->countdown)
+        shortcut(d, p, c.theme);
     if (d->round) {
         int y = l.tile[2].y;
         const shore_colors_t *pal = shore_skin_colors(&d->skin, c.theme);
@@ -495,6 +586,10 @@ static int hit(shore_desk_t *d, int x, int y)
         if (dx * dx + dy * dy > l.w * l.w)
             return -1;
     }
+    lv_area_t box;
+    if (shore_desk_countdown_area(d, &box) && x >= box.x1 && x <= box.x2 && y >= box.y1 &&
+        y <= box.y2)
+        return PICK_TIME;
     if (d->page == SHORE_DESK_COMPARE) {
         if (y >= l.handle.y)
             return x >= l.handle.x && x < l.handle.x + l.handle.w ? 0 : -1;
@@ -529,6 +624,7 @@ void shore_desk_cancel_touch(shore_desk_t *d)
     shore_cancel_touch(d->coast);
     shore_meter_cancel_touch(d->meter);
     shore_light_cancel_touch(d->light);
+    shore_countdown_cancel_touch(d->countdown);
 }
 static void select_page(shore_desk_t *d, shore_page_t page)
 {
@@ -541,15 +637,23 @@ static void select_page(shore_desk_t *d, shore_page_t page)
             lv_obj_set_hidden(shore_meter_object(d->sensors[i]),
                               page != SHORE_DESK_METER || d->sensors[i] != d->meter);
     lv_obj_set_hidden(shore_light_object(d->light), page != SHORE_DESK_LIGHT);
+    if (d->countdown)
+        lv_obj_set_hidden(shore_countdown_object(d->countdown), page != SHORE_DESK_COUNTDOWN);
     shore_coast_embed(d->coast, page == SHORE_DESK_HOME, away);
     arrange(d);
+    /* The overlay changes from a full home surface to a narrow handle.
+     * A second touch can arrive before LVGL draws the first new frame. */
+    if (d->countdown)
+        lv_obj_update_layout(d->root);
     if (page == SHORE_DESK_HOME || page == SHORE_DESK_COMPARE)
         shore_desk_refresh(d);
     lv_obj_invalidate(d->root);
 }
 bool shore_desk_show(shore_desk_t *d, shore_page_t page)
 {
-    if (!d || (unsigned)page > SHORE_DESK_COMPARE || (page >= SHORE_DESK_SENSORS && d->count < 2))
+    if (!d || (unsigned)page > SHORE_DESK_COUNTDOWN ||
+        (page == SHORE_DESK_COUNTDOWN && !d->countdown) ||
+        ((page == SHORE_DESK_SENSORS || page == SHORE_DESK_COMPARE) && d->count < 2))
         return false;
     if (d->page != page)
         select_page(d, page);
@@ -619,7 +723,9 @@ static void input(shore_desk_t *d, lv_event_t *ev)
             lv_obj_invalidate(d->glass);
             return;
         }
-        if (target >= PICK_SENSOR)
+        if (target == PICK_TIME)
+            select_page(d, SHORE_DESK_COUNTDOWN);
+        else if (target >= PICK_SENSOR)
             shore_desk_open_sensor(d, (shore_quantity_t)(target - PICK_SENSOR));
         else if (d->count > 1 && (target == SHORE_DESK_METER ||
                                   (target == SHORE_DESK_HOME &&
@@ -757,12 +863,40 @@ bool shore_desk_open_sensor(shore_desk_t *d, shore_quantity_t k)
     select_page(d, SHORE_DESK_METER);
     return true;
 }
+shore_countdown_t *shore_desk_countdown(shore_desk_t *d)
+{
+    return d ? d->countdown : NULL;
+}
+shore_countdown_t *shore_desk_add_countdown(shore_desk_t *d, unsigned seconds)
+{
+    if (!d || d->countdown || !seconds || seconds > 3600)
+        return NULL;
+    shore_config_t coast = shore_get(d->coast);
+    shore_countdown_config_t c = {coast.shape, coast.theme, seconds};
+    shore_countdown_t *m = shore_countdown_create(d->root, &c);
+    if (!m)
+        return NULL;
+    shore_desk_cancel_touch(d);
+    lv_obj_t *obj = shore_countdown_object(m);
+    lv_obj_set_hidden(obj, true);
+    lv_obj_move_to_index(obj, lv_obj_get_index(d->glass));
+    if (d->skin.active) {
+        shore_palette_t colors = shore_skin_copy(&d->skin);
+        shore_countdown_palette(m, &colors);
+    }
+    d->countdown = m;
+    shore_countdown_bind(m, d, refresh_time);
+    shore_desk_refresh(d);
+    return m;
+}
 bool shore_desk_palette(shore_desk_t *d, const shore_palette_t *p)
 {
     if (!d || !shore_skin_set(&d->skin, d->root, shore_get(d->coast).theme, p))
         return false;
     shore_ui_palette(d->coast, p);
     shore_light_palette(d->light, p);
+    if (d->countdown)
+        shore_countdown_palette(d->countdown, p);
     for (unsigned i = 0; i < 3; i++)
         if (d->sensors[i])
             shore_meter_palette(d->sensors[i], p);

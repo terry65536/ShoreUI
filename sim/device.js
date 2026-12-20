@@ -43,6 +43,8 @@ function mountDevice(api,scene,coast=null){
       l.level,l.kelvin,+l.on,l.theme))throw Error('无法创建触屏桌面。');
    if(c.largeTouch)enableLargeTouch(api);
    if(l.largeTouch)enableLampTouch(api);
+   if(s.countdown!==undefined&&(!Number.isInteger(s.countdown)||s.countdown<1||s.countdown>3600||
+      !api.desk_countdown(s.countdown)))throw Error('桌面倒计时时长无效。');
    if(s.extra){
       for(const q of s.extra){
          new Int16Array(api.memory.buffer,api.meter_data(),q.data.length)
@@ -83,7 +85,7 @@ function blitDevice(target,device){
  ctx.putImageData(img,0,0);
 }
 function sceneName(scene){
- if(scene.view==='desk')return '三页桌面';
+ if(scene.view==='desk')return scene.state.countdown?'专注桌面':'三页桌面';
  if(scene.view==='light')return '灯光调节';
  if(scene.view==='meter')return ['温度','湿度','电压'][scene.state.kind]+(scene.state.detail?'精读':'记录');
  return scene.state.panorama?'全景时钟':'潮汐仪表';

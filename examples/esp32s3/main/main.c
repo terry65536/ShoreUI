@@ -91,6 +91,12 @@ static shore_desk_t *default_desk(lv_obj_t *parent)
     shore_desk_t *desk = shore_desk_create(parent, &cfg);
     if (!desk)
         return NULL;
+#ifdef CONFIG_SHORE_DESK_COUNTDOWN
+    if (!shore_desk_add_countdown(desk, CONFIG_SHORE_DESK_SECONDS)) {
+        lv_obj_delete(shore_desk_object(desk));
+        return NULL;
+    }
+#endif
     static const int16_t demo[] = {210, 211, 213, 210, 220, 225, 219, 215,
                                    216, 219, 211, 231, 228, 230, 235, 237};
     if (!shore_meter_load(shore_desk_meter(desk), 480, demo, sizeof demo / sizeof demo[0])) {

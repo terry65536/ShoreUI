@@ -66,6 +66,10 @@ void shore_art(uint16_t *buf, int w, int h, int minute, int level, int bay, unsi
 void shore_scene_round(shore_scene_t *s, bool round);
 /* The desktop reuses the coast's own texture, chart and clock. */
 void shore_coast_embed(shore_ui_t *s, bool tile, bool asleep);
+/* Optional owner redraw hook. Keep the timer independent of the desktop. */
+struct shore_countdown;
+void shore_countdown_bind(struct shore_countdown *timer, void *owner,
+                          void (*refresh)(void *owner, bool done));
 struct shore_meter;
 int shore_meter_sample(const struct shore_meter *m, unsigned i);
 unsigned shore_meter_times(const struct shore_meter *m, int64_t *first, unsigned *step);

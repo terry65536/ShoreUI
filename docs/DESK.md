@@ -1,5 +1,7 @@
 # 触屏桌面
 
+如需在切页后继续计时，可选用[桌面倒计时](DESK_COUNTDOWN.md)。默认桌面保持下文的三页布局。
+
 打开[白屿湾桌面](../examples/demos/desk.html)，轻触海景进入潮汐页，或点温度、亮度卡片查看详情。点屏幕底部短横条或从横条向上滑动即可返回。模拟器和 ESP32-S3 共用 [desk.c](../src/desk.c) 中的 LVGL 组件。
 
 ![海岸桌面独立演示](desk-player.png)

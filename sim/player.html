@@ -92,6 +92,20 @@ body.embedded main{padding-bottom:16px}
 @media(max-height:620px) and (min-width:621px){body.multi:not(.replaying) #tabs button:last-child{grid-column:1/-1}}
 body.replaying.multi #tabs button{padding-inline:clamp(6px,2vw,16px)}
 body.replaying.multi #hint.compareHint{display:block;max-width:520px}
+#tabs #timeTab{font-variant-numeric:tabular-nums;gap:6px}
+#timeTab svg{width:16px;height:16px}
+#tabs #timeTab[data-phase="1"]:not([aria-pressed=true]){color:var(--a);background:#18453f}
+#tabs #timeTab[data-phase="2"]:not([aria-pressed=true]){color:#ffc794}
+#tabs #timeTab[data-phase="3"]{background:#ffbc82;color:#182c36}
+@media(max-width:620px){
+ body.timed #tabs,body.timed.multi #tabs{width:min(100%,460px);justify-content:space-evenly;gap:2px;padding:4px}
+ body.timed #tabs button,body.timed.multi #tabs button{padding:0 clamp(4px,1.5vw,9px);font-size:13px}
+}
+@media(max-width:370px){body.timed.multi #timeTab svg{display:none}}
+@media(max-height:620px) and (min-width:621px){
+ body.timed.multi:not(.replaying) #tabs button:last-child{grid-column:auto}
+ body.timed:not(.multi) #timeTab{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -145,6 +159,32 @@ const scene=JSON.parse(new TextDecoder().decode(decode('__PLAYER_SEED__')));
 const cv=by('screen'),ctx=cv.getContext('2d',{alpha:false}),frame=by('case');
 const {w,h,round}=scene.screen,light=scene.view==='light',meter=scene.view==='meter',desk=scene.view==='desk';
 const multi=desk&&!!scene.state.extra;
+const hasTimer=desk&&!!scene.state.countdown;
+let timerStamp=null;
+function timeLabel(){
+ const b=by('timeTab'),phase=api.countdown_info(2);
+ const left=Math.ceil(api.countdown_info(1)/1000);
+ const text=phase===3?'时间到':String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+ if(b.dataset.phase!==String(phase)||b.lastChild.textContent!==text){
+    b.dataset.phase=phase;
+    b.lastChild.textContent=text;
+    b.setAttribute('aria-label','专注倒计时 · '+['待机 ','计时中 ','暂停 ',''][phase]+text);
+ }
+ return b.getAttribute('aria-label');
+}
+// Keep the LVGL clock moving once per elapsed interval, including a delayed
+// animation frame. Never advance it twice when a coast animation is active.
+function syncTime(){
+ const now=performance.now();
+ if(api.countdown_info(2)!==1){timerStamp=null;return false}
+ if(timerStamp===null)timerStamp=now;
+ const elapsed=Math.floor(now-timerStamp);
+ if(elapsed>0){
+    timerStamp+=elapsed;
+    api.tick(Math.min(elapsed,3600100));
+ }
+ return true;
+}
 function showPage(n){cancel();api.desk_show(multi&&n===2?4:multi&&n===4?5:n);paint()}
 let mod,device,api,image,seq=-1,finger=null,last=0;
 @@FEED_JS@@
@@ -156,9 +196,10 @@ function fit(){
  cv.style.imageRendering=scale>1.95?'pixelated':'auto';
 }
 function paint(ms=0){
- if(ms)api.tick(ms);
+ if(!(hasTimer&&syncTime())&&ms)api.tick(ms);
  const next=api.redraw();
  api.take_regions();
+ const timerName=hasTimer?timeLabel():'';
  if(next===seq)return;
  seq=next;
  rgb565Pixels(image,new Uint16Array(api.memory.buffer,device.address,w*h));
@@ -170,11 +211,13 @@ function paint(ms=0){
       by('tabs').dataset.editing=editing;
       by('tabs').dataset.page=page;
       by('tabs').dataset.kind=kind;
-      by('view').textContent=['触屏桌面','海岸时钟',['温度','湿度','电压'][kind]+'记录','灯光调节','传感器总览','同刻对照'][page];
+      by('view').textContent=['触屏桌面','海岸时钟',['温度','湿度','电压'][kind]+'记录','灯光调节','传感器总览','同刻对照','专注倒计时'][page];
       by('hint').classList.toggle('compareHint',page===5);
-      by('hint').textContent=page===5?'拖动曲线对齐时间，点箭头逐点查看，点时间回到最新。横线表示该时刻没有采样点。':
+      by('hint').textContent=page===6?'拖动外圈设时，中键开始或暂停。切换页面后继续计时。':
+        page===0&&hasTimer?'点海景上的计时按钮开始专注，也可以打开海岸、仪表或灯光。':
+        page===5?'拖动曲线对齐时间，点箭头逐点查看，点时间回到最新。横线表示该时刻没有采样点。':
         ['轻点海景、读数或亮度，打开对应页面。','长按倍速调时，拖动潮线定位。','拖动曲线，长按切换精读。','拖动外环调亮度，点电源开关灯。','轻点卡片查看曲线，长按进入同刻对照。'][page]+(page?' 轻点底部短横条返回'+(multi&&page===2?'总览':'桌面')+'。':'');
-      [...by('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===(page===4?2:page===5?4:page)));
+      [...by('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===(page===4?2:page===5?4:page===6?5:page)));
    }
    if(editing){
       by('hint').textContent='滑动选择时分，点勾确认，点叉取消。';
@@ -185,7 +228,7 @@ function paint(ms=0){
          const raw=api.compare_info(6+k);
          return title+(!(mask&(1<<k))?'无采样点':raw===-32768?'缺测':raw/(k===2?100:10)+units[k]);
       }).join('，'));
-   }else cv.setAttribute('aria-label',by('view').textContent+'触摸屏');
+   }else cv.setAttribute('aria-label',page===6?timerName:by('view').textContent+'触摸屏');
    return;
  }
  const draft=api.wheel_info(0);
@@ -211,7 +254,7 @@ function paint(ms=0){
 function reset(){
  cancel();
  device=bootDevice(mod,scene);
- api=device.api;seq=-1;last=0;
+ api=device.api;seq=-1;last=0;timerStamp=null;
  if(multi)restartFeed();
  paint();
 }
@@ -244,6 +287,13 @@ function control(action){
 }
 function pointer(ev,down){
  const r=cv.getBoundingClientRect(),at=(v,n)=>Math.max(0,Math.min(n-1,Math.floor(v*n)));
+ if(hasTimer){
+    syncTime();
+    if(ev.clientX<r.left||ev.clientX>=r.right||ev.clientY<r.top||ev.clientY>=r.bottom){
+       if(finger!==null)cancel();else{api.cancel();paint()}
+       return;
+    }
+ }
  api.touch(at((ev.clientX-r.left)/r.width,w),at((ev.clientY-r.top)/r.height,h),down);
  paint();
 }
@@ -267,6 +317,13 @@ function init(){
        document.body.classList.add('multi');
     }
     [...by('tabs').children].forEach((b,i)=>b.onclick=()=>showPage(i));
+    if(hasTimer){
+       document.body.classList.add('timed');
+       const b=document.createElement('button');
+       b.id='timeTab';b.title='专注倒计时 (8)';
+       b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m0 8 3-4m3-2 2-2"/></svg><span></span>';
+       b.onclick=()=>showPage(6);by('tabs').append(b);
+    }
  }
  cv.width=w;cv.height=h;image=ctx.createImageData(w,h);
  cv.setAttribute('aria-label',sceneName(scene)+'触摸屏');
@@ -284,7 +341,7 @@ function init(){
  cv.onpointercancel=cv.onlostpointercapture=ev=>{if(finger===ev.pointerId)cancel()};
  cv.oncontextmenu=ev=>ev.preventDefault();
  window.addEventListener('blur',cancel);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();last=0});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();else if(hasTimer)paint();last=0});
  for(const id of ['prev','act','next','alt'])by(id).onclick=()=>control(id);
  document.addEventListener('keydown',ev=>{
     if(by('info').open)return;
@@ -294,6 +351,20 @@ function init(){
        return;
     }
     if(desk){
+       if(hasTimer&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey){
+          if(ev.key==='8'){ev.preventDefault();showPage(6);return}
+          const action=['r',' ','+'].indexOf(ev.key.toLowerCase());
+          if(api.desk_info(0)===6&&action>=0&&!(ev.key===' '&&ev.target.closest('button'))){
+             ev.preventDefault();
+             if(!ev.repeat){
+                cancel();
+                const running=syncTime();
+                if(!running||api.countdown_info(2)===1||action===0)api.countdown_key(action);
+                paint();
+             }
+             return;
+          }
+       }
        const n=({Home:0,'0':0,'1':1,'2':2,'3':3})[ev.key];
        if(n!==undefined){ev.preventDefault();showPage(n)}
        else if(multi&&['4','5','6'].includes(ev.key)){ev.preventDefault();cancel();api.desk_sensor(Number(ev.key)-4);paint()}
@@ -329,7 +400,7 @@ function init(){
     const elapsed=Math.floor(now-last);
     if(elapsed>=25){
        last+=elapsed;
-       if(!document.hidden&&!by('info').open&&(finger!==null||(!light&&!meter&&(!desk||api.desk_info(0)<2)&&api.get(3))))
+       if(!document.hidden&&!by('info').open&&(finger!==null||(hasTimer&&api.countdown_info(2)===1)||(!light&&!meter&&(!desk||api.desk_info(0)<2)&&api.get(3))))
           paint(Math.min(250,elapsed));
     }
     requestAnimationFrame(frameAt);

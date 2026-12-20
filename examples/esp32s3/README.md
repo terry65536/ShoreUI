@@ -76,6 +76,8 @@ idf.py build
 
 ## 触屏桌面
 
+需要[桌面倒计时](../../docs/DESK_COUNTDOWN.md)时，启用 `SHORE_DESK_DEMO`，再打开 `SHORE_DESK_COUNTDOWN`，将 `SHORE_DESK_SECONDS` 设为 1 到 3600 秒。也可以使用 `SHORE_DESK_LOCAL`，把[白屿湾](../profiles/focus-bay.h)或[暮湾](../profiles/focus-dusk.h)复制为 `main/shore_desk_local.h`，此时时长由头文件决定。桌面和单独的 `SHORE_COUNTDOWN_DEMO` 是两个入口。
+
 在 **ShoreUI startup** 启用 `SHORE_DESK_DEMO`。默认使用内置温度样本和调光演示，轻触海景或读数卡片进入页面，触摸底部短横条返回。原有独立验屏模式优先，使用桌面时请确认 `SHORE_LCD_TEST` 为 0。
 
 要载入自己的方案，在模拟器点「方案」→「体验触屏桌面」→「下载 C 头文件」，将文件保存为 `main/shore_desk_local.h`，再启用 `SHORE_DESK_LOCAL`。已有同名文件请另存。也可以用[白屿湾示例头文件](../profiles/desk-sunset.h)试编译。这个头文件包含读数，请留意分享范围。屏幕规格、触摸、校准和引脚沿用板级配置。详见[桌面指南](../../docs/DESK.md)。

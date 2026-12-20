@@ -2,6 +2,7 @@
 #pragma once
 #include "internal.h"
 #include "shore_desk.h"
+#include "shore_countdown.h"
 
 struct shore_desk {
     shore_skin_t skin;
@@ -11,6 +12,8 @@ struct shore_desk {
     shore_meter_t *sensors[3];
     unsigned count;
     shore_light_t *light;
+    shore_countdown_t *countdown;
+    bool time_up;
     shore_page_t page;
     shore_quantity_t kind;
     bool round;

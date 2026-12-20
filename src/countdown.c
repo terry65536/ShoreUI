@@ -11,9 +11,24 @@ struct shore_countdown {
     shore_theme_t theme;
     shore_countdown_state_t state;
     uint32_t last;
+    void *owner;
+    void (*refresh)(void *owner, bool done);
     int contact;
     bool round;
 };
+
+void shore_countdown_bind(shore_countdown_t *m, void *owner, void (*refresh)(void *, bool))
+{
+    m->owner = owner;
+    m->refresh = refresh;
+}
+
+static void update_readout(shore_countdown_t *m)
+{
+    lv_obj_invalidate(m->obj);
+    if (m->refresh)
+        m->refresh(m->owner, m->state.phase == SHORE_CD_DONE);
+}
 
 lv_obj_t *shore_countdown_object(shore_countdown_t *m)
 {
@@ -70,14 +85,14 @@ static bool advance(shore_countdown_t *m)
         s->remaining_ms = 0;
         s->phase = SHORE_CD_DONE;
         shore_countdown_cancel_touch(m);
-        lv_obj_invalidate(m->obj);
+        update_readout(m);
         lv_obj_send_event(m->obj, LV_EVENT_READY, NULL);
         return false;
     }
     unsigned before = display_seconds(s->remaining_ms);
     s->remaining_ms -= delta;
     if (before != display_seconds(s->remaining_ms))
-        lv_obj_invalidate(m->obj);
+        update_readout(m);
     return true;
 }
 
@@ -93,7 +108,7 @@ bool shore_countdown_set(shore_countdown_t *m, unsigned seconds)
     lv_timer_pause(m->timer);
     shore_countdown_cancel_touch(m);
     m->state = (shore_countdown_state_t){.seconds = seconds, .remaining_ms = seconds * 1000};
-    lv_obj_invalidate(m->obj);
+    update_readout(m);
     return true;
 }
 
@@ -127,7 +142,7 @@ bool shore_countdown_action(shore_countdown_t *m, shore_countdown_action_t actio
         lv_timer_reset(m->timer);
         lv_timer_resume(m->timer);
     }
-    lv_obj_invalidate(m->obj);
+    update_readout(m);
     lv_obj_send_event(m->obj, LV_EVENT_VALUE_CHANGED, NULL);
     return true;
 }

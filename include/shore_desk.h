@@ -16,7 +16,8 @@ typedef enum {
     SHORE_DESK_METER,
     SHORE_DESK_LIGHT,
     SHORE_DESK_SENSORS,
-    SHORE_DESK_COMPARE
+    SHORE_DESK_COMPARE,
+    SHORE_DESK_COUNTDOWN
 } shore_page_t;
 typedef struct {
     shore_config_t coast;
@@ -41,6 +42,16 @@ shore_ui_t *shore_desk_coast(shore_desk_t *desk);
 shore_meter_t *shore_desk_meter(shore_desk_t *desk);
 shore_light_t *shore_desk_light(shore_desk_t *desk);
 void shore_desk_refresh(shore_desk_t *desk);
+
+/* Optional, one idle countdown per desktop, 1..3600 seconds. The home
+ * shortcut and SHORE_DESK_COUNTDOWN are enabled only after installation.
+ * Include shore_countdown.h to use its API. The borrowed object keeps
+ * time across page changes. Subscribe to LV_EVENT_READY on that object.
+ * The shortcut area uses inclusive desktop-local coordinates. */
+struct shore_countdown;
+struct shore_countdown *shore_desk_add_countdown(shore_desk_t *desk, unsigned seconds);
+struct shore_countdown *shore_desk_countdown(shore_desk_t *desk);
+bool shore_desk_countdown_area(shore_desk_t *desk, lv_area_t *out);
 
 /* Optional multi-sensor view. Add one meter per additional quantity.
  * Duplicates, invalid configs and allocation failures return NULL.

@@ -603,17 +603,42 @@ EXPORT(countdown_boot) uint16_t *countdown_boot(int w, int h, int round, int the
     lv_refr_now(display);
     return ptr;
 }
+static shore_countdown_t *current_timer(void)
+{
+    return desk ? shore_desk_countdown(desk) : countdown;
+}
+EXPORT(desk_countdown) int desk_countdown(int seconds)
+{
+    if (!desk || down)
+        return 0;
+    shore_countdown_t *m = shore_desk_add_countdown(desk, seconds);
+    if (!m)
+        return 0;
+    edits = finishes = 0;
+    lv_obj_t *obj = shore_countdown_object(m);
+    lv_obj_add_event_cb(obj, count_event, LV_EVENT_READY, NULL);
+    lv_obj_add_event_cb(obj, count_event, LV_EVENT_VALUE_CHANGED, NULL);
+    return 1;
+}
+EXPORT(desk_time_area) int desk_time_area(int i)
+{
+    lv_area_t a;
+    if (!shore_desk_countdown_area(desk, &a) || (unsigned)i >= 4)
+        return -1;
+    int coords[] = {a.x1, a.y1, a.x2, a.y2};
+    return coords[i];
+}
 EXPORT(countdown_info) int countdown_info(int field)
 {
     shore_countdown_state_t s;
-    if (!shore_countdown_read(countdown, &s))
+    if (!shore_countdown_read(current_timer(), &s))
         return -1;
     if ((unsigned)field < 6) {
         int info[] = {s.seconds, s.remaining_ms, s.phase, s.preview, finishes, edits};
         return info[field];
     }
     shore_countdown_geometry_t g;
-    if (!shore_countdown_geometry(countdown, &g))
+    if (!shore_countdown_geometry(current_timer(), &g))
         return -1;
     int geo[] = {g.center.x, g.center.y, g.radius, g.start, g.span, g.buttons[0].x,
                  g.buttons[0].y, g.buttons[1].x, g.buttons[1].y, g.buttons[2].x, g.buttons[2].y};
@@ -621,11 +646,11 @@ EXPORT(countdown_info) int countdown_info(int field)
 }
 EXPORT(countdown_set) int countdown_set(int seconds)
 {
-    return shore_countdown_set(countdown, seconds);
+    return shore_countdown_set(current_timer(), seconds);
 }
 EXPORT(countdown_key) int countdown_key(int action)
 {
-    return shore_countdown_action(countdown, (shore_countdown_action_t)action);
+    return shore_countdown_action(current_timer(), (shore_countdown_action_t)action);
 }
 EXPORT(countdown_theme) void countdown_theme(int theme)
 {
@@ -833,7 +858,7 @@ EXPORT(desk_open)
 int desk_open(int kind, int theme, int first, int interval, int count, int index, int detail,
               int level, int kelvin, int on, int lamp_theme)
 {
-    if (!ui || picker || wizard || ruler || card || meter || light || desk || down ||
+    if (!ui || picker || wizard || ruler || card || meter || light || desk || countdown || down ||
         (unsigned)kind > 2 || (unsigned)theme > 2 || (unsigned)lamp_theme > 2 ||
         (unsigned)first >= 1440 || interval < 1 || interval > 15 || count < 1 ||
         count > SHORE_METER_CAPACITY || index < 0 || index >= count || (unsigned)detail > 1 ||

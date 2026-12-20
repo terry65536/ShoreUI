@@ -153,7 +153,7 @@ function header(){
         shore_countdown_palette(timer, &colors);
     return timer;`:'return shore_countdown_create(parent, &c);';
     return `// SPDX-License-Identifier: MIT
-// ShoreUI 0.29.0. One-shot countdown, initially idle.
+// ShoreUI 0.30.0. One-shot countdown, initially idle.
 #pragma once
 #include "shore_countdown.h"
 
