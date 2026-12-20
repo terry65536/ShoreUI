@@ -11,7 +11,9 @@ struct shore_meter {
     int16_t history[SHORE_METER_CAPACITY];
     uint8_t head, count, index;
     int start_x, start_y;
-    bool dragging, tapping;
+    bool dragging, tapping, stationary, detail;
+    uint8_t button;
+    shore_meter_window_t frozen;
 };
 
 static bool allowed(const shore_meter_t *m, int v)
@@ -40,7 +42,7 @@ static bool load_values(shore_meter_t *m, unsigned first, const int16_t *values,
     m->cfg.first_minute = first;
     m->count = count;
     m->index = count - 1;
-    m->dragging = m->tapping = false;
+    shore_meter_cancel_touch(m);
     lv_obj_invalidate(m->obj);
     return true;
 }
@@ -55,10 +57,12 @@ bool shore_meter_load_slots(shore_meter_t *m, unsigned first, const int16_t *slo
 // Each public write invalidates at most once, even if multiple slots are added.
 static void append_slot(shore_meter_t *m, int16_t value)
 {
-    bool follow = !m->count || m->index == m->count - 1;
+    bool follow = !m->count || (m->index == m->count - 1 && !(m->detail && m->dragging));
     if (m->count == SHORE_METER_CAPACITY) {
         m->cfg.first_minute = minute(m, 1);
         m->head = (m->head + 1) % SHORE_METER_CAPACITY;
+        if (m->dragging && m->frozen.first)
+            --m->frozen.first;
         if (m->index)
             --m->index;
     } else
@@ -114,12 +118,10 @@ bool shore_meter_fill_at(shore_meter_t *m, unsigned t, int value)
     lv_obj_invalidate(m->obj);
     return true;
 }
-bool shore_meter_read(const shore_meter_t *m, shore_reading_t *out)
+static void read_span(const shore_meter_t *m, shore_reading_t *out, unsigned first, unsigned count)
 {
-    if (!m || !out || !m->count)
-        return false;
     int lo = SHORE_METER_MISSING, hi = lo, sum = 0, valid = 0;
-    for (unsigned i = 0; i < m->count; ++i) {
+    for (unsigned i = first; i < first + count; ++i) {
         int v = sample(m, i);
         if (v == SHORE_METER_MISSING)
             continue;
@@ -135,16 +137,24 @@ bool shore_meter_read(const shore_meter_t *m, shore_reading_t *out)
                              .maximum = hi,
                              .mean = valid ? (sum + (sum < 0 ? -half : half)) / valid
                                            : SHORE_METER_MISSING,
-                             .index = m->index,
-                             .count = m->count,
+                             .index = m->index - first,
+                             .count = count,
                              .latest = m->index == m->count - 1,
                              .valid_count = valid};
+}
+bool shore_meter_read(const shore_meter_t *m, shore_reading_t *out)
+{
+    if (!m || !out || !m->count)
+        return false;
+    read_span(m, out, 0, m->count);
     return true;
 }
 bool shore_meter_select(shore_meter_t *m, unsigned i)
 {
     if (!m || i >= m->count)
         return false;
+    if (m->detail && m->dragging && (i < m->frozen.first || i >= m->frozen.first + m->frozen.count))
+        shore_meter_cancel_touch(m);
     if (m->index != i) {
         m->index = i;
         lv_obj_invalidate(m->obj);
@@ -160,9 +170,18 @@ void shore_meter_cancel_touch(shore_meter_t *m)
 {
     if (!m)
         return;
-    if (m->dragging)
+    if (m->dragging || m->button)
         lv_obj_invalidate(m->obj);
-    m->tapping = m->dragging = false;
+    m->dragging = m->tapping = m->stationary = false;
+    m->button = 0;
+}
+void shore_meter_set_detail(shore_meter_t *m, bool detail)
+{
+    if (!m || m->detail == detail)
+        return;
+    shore_meter_cancel_touch(m);
+    m->detail = detail;
+    lv_obj_invalidate(m->obj);
 }
 
 typedef struct {
@@ -179,21 +198,42 @@ static layout_t layout(const shore_meter_t *m)
     int edge = round ? smin(w * 14 / 100, smax(0, (w - SHORE_METER_CAPACITY) / 2)) : pad;
     bool stats = !round || w >= 220;
     bool ticks = !round && h >= 190 && w >= 195;
-    return (layout_t){.w = w,
-                      .h = h,
-                      .pad = pad,
-                      .round = round,
-                      .split = split,
-                      .title = bound(smin(w / 19, h / 13), 12, 26),
-                      .left = column + edge,
-                      .right = w - 1 - edge,
-                      .top = split ? h * 15 / 100 : h * 47 / 100,
-                      .bottom = round ? h * (stats ? 63 : 70) / 100 : h * (ticks ? 65 : 69) / 100,
-                      .stat = bound(smin((w - column) / 23, h / 15), 12, 24),
-                      .stat_center = round ? h * 72 / 100 : h * 87 / 100,
-                      .stat_width = round ? w * 78 / 100 : w - column,
-                      .ticks = ticks,
-                      .stats = stats};
+    layout_t l = {.w = w,
+                  .h = h,
+                  .pad = pad,
+                  .round = round,
+                  .split = split,
+                  .title = bound(smin(w / 19, h / 13), 12, 26),
+                  .left = column + edge,
+                  .right = w - 1 - edge,
+                  .top = split ? h * 15 / 100 : h * 47 / 100,
+                  .bottom = round ? h * (stats ? 63 : 70) / 100 : h * (ticks ? 65 : 69) / 100,
+                  .stat = bound(smin((w - column) / 23, h / 15), 12, 24),
+                  .stat_center = round ? h * 72 / 100 : h * 87 / 100,
+                  .stat_width = round ? w * 78 / 100 : w - column,
+                  .ticks = ticks,
+                  .stats = stats};
+    if (m->detail) {
+        l.top = h * (split ? 13 : 45) / 100;
+        l.bottom = h * (split ? 53 : round ? 60 : 62) / 100;
+        l.ticks = l.stats = false;
+    }
+    return l;
+}
+shore_meter_window_t shore_meter_window(const shore_meter_t *m)
+{
+    if (!m)
+        return (shore_meter_window_t){0};
+    if (!m->detail)
+        return (shore_meter_window_t){0, m->count, false};
+    if (m->dragging)
+        return m->frozen;
+    layout_t l = layout(m);
+    // Odd counts keep the selection centered except at a history boundary.
+    int visible = bound((l.right - l.left) / 64, 1, 6) * 2 + 1;
+    visible = smin(m->count, visible);
+    int first = bound(m->index - visible / 2, 0, m->count - visible);
+    return (shore_meter_window_t){first, visible, true};
 }
 static void number(const shore_meter_t *m, char *str, int16_t value)
 {
@@ -225,6 +265,12 @@ static const lv_font_t *labels(int size)
            : size <= 20 ? &shore_u18
            : size <= 24 ? &shore_u22
                         : &shore_u26;
+}
+static const lv_font_t *detail_labels(int size)
+{
+    // Keep the original 14 px font metrics for the overview.
+    const lv_font_t *f = labels(size);
+    return f == &shore_u14 ? &shore_u16 : f;
 }
 static int num_width(int size, const char *s)
 {
@@ -302,24 +348,31 @@ static void heading(const shore_meter_t *m, paint_t p, layout_t l, const shore_r
     }
     int title_w = shore_font_width(labels(f), name) + 2 * r + f / 2 + 3;
     int x = (l.round || l.split) ? (col - title_w) / 2 : l.pad;
-    icon(p, x + r, cy, r, color, m->cfg.quantity);
-    shore_font_label(p, x + 2 * r + f / 2 + 3, cy, labels(f), -1, c->text, name);
+    bool compact = m->detail && l.round && v->count;
+    if (!compact) {
+        icon(p, x + r, cy, r, color, m->cfg.quantity);
+        shore_font_label(p, x + 2 * r + f / 2 + 3, cy, labels(f), -1, c->text, name);
+    }
     if (v->count) {
         char clock[8];
         clock_text(clock, v->minute);
         int t = bound(f - 1, 12, 24), cw = shore_twidth(t, clock);
         int room = l.round ? p.w * 61 / 100 : l.split ? col - 6 : p.w - l.pad - x - title_w - 4;
-        const char *tag = v->latest ? "最新" : "回看";
-        int tagw = shore_font_width(labels(t), tag) + t / 2;
+        const char *tag = m->detail ? "精读" : v->latest ? "最新" : "回看";
+        const lv_font_t *tag_font = m->detail ? detail_labels(t) : labels(t);
+        int tagw = shore_font_width(tag_font, tag) + t / 2;
         if (tagw + cw + 2 * t > room)
             tagw = 0;
         int w = tagw + cw + 2 * t, h = t * 17 / 10;
         int left = (l.split || l.round) ? (col - w) / 2 : p.w - l.pad - w;
-        int y = l.round ? p.h * 86 / 100 : l.split ? p.h * 82 / 100 : cy;
+        int y = compact ? cy : l.round ? p.h * 86 / 100 : l.split ? p.h * 82 / 100 : cy;
         shore_box(p, left, y - h / 2, w, h, h, mark, 31);
-        shore_disc(p, left + t * 2 / 3, y, smax(2, t / 5), mark, 255);
+        if (compact)
+            icon(p, left + t * 2 / 3, y, smax(5, t / 2), color, m->cfg.quantity);
+        else
+            shore_disc(p, left + t * 2 / 3, y, smax(2, t / 5), mark, 255);
         if (tagw)
-            shore_font_label(p, left + t * 6 / 5, y, labels(t), -1, mark, tag);
+            shore_font_label(p, left + t * 6 / 5, y, tag_font, -1, mark, tag);
         shore_label(p, left + t * 6 / 5 + tagw, y, t, -1, mark, clock);
     }
     char value[12] = "--";
@@ -366,19 +419,19 @@ static int ordinate(layout_t l, const shore_reading_t *v, int n)
 }
 /* Merge adjacent empty slots into one hatched interval. The edges lie
  * halfway between neighbouring timestamps. Never draw a synthetic point. */
-static void draw_gaps(const shore_meter_t *m, paint_t p, layout_t l)
+static void draw_gaps(const shore_meter_t *m, paint_t p, layout_t l, unsigned base, int count)
 {
-    int n = m->count - 1, w = l.right - l.left, h = l.bottom - l.top;
+    int n = count - 1, w = l.right - l.left, h = l.bottom - l.top;
     uint32_t ink = gap_ink(m);
     for (int i = 0; i <= n; i++) {
-        if (sample(m, i) != SHORE_METER_MISSING)
+        if (sample(m, base + i) != SHORE_METER_MISSING)
             continue;
         int first = i;
-        while (i < n && sample(m, i + 1) == SHORE_METER_MISSING)
+        while (i < n && sample(m, base + i + 1) == SHORE_METER_MISSING)
             i++;
         int left = first ? l.left + ((2 * first - 1) * w + n) / (2 * n) : l.left;
         int right = i < n ? l.left + ((2 * i + 1) * w + n) / (2 * n) : l.right;
-        bool selected = m->index >= first && m->index <= i;
+        bool selected = m->index >= base + first && m->index <= base + i;
         shore_box(p, left, l.top, right - left + 1, h + 1, 0, ink, selected ? 40 : 19);
         int pitch = bound(h / 4, 5, 14);
         for (int x = left - h; x <= right; x += pitch) {
@@ -391,7 +444,8 @@ static void draw_gaps(const shore_meter_t *m, paint_t p, layout_t l)
         shore_box(p, right, l.top, 1, h + 1, 0, ink, 110);
     }
 }
-static void graph(const shore_meter_t *m, paint_t p, layout_t l, const shore_reading_t *v)
+static void graph(const shore_meter_t *m, paint_t p, layout_t l, const shore_reading_t *v,
+                  unsigned base)
 {
     const shore_colors_t *c = shore_colors(m->cfg.theme);
     uint32_t color = accent(m), cursor = v->latest ? color : c->marker;
@@ -412,7 +466,7 @@ static void graph(const shore_meter_t *m, paint_t p, layout_t l, const shore_rea
     bool holes = v->valid_count != v->count;
     int cy = missing ? (l.top + l.bottom) / 2 : ordinate(l, v, v->value);
     if (holes)
-        draw_gaps(m, p, l);
+        draw_gaps(m, p, l, base, v->count);
     // The bars follow linear interpolation, but the polyline and the cursor
     // land on actual samples, including local extrema on a narrow display.
     int steps = smin(w / 3, 96);
@@ -424,35 +478,35 @@ static void graph(const shore_meter_t *m, paint_t p, layout_t l, const shore_rea
                 int last = ((i + 1) * n + steps - 1) / steps;
                 bool absent = false;
                 for (int s = j; s <= last; ++s)
-                    if (sample(m, s) == SHORE_METER_MISSING) {
+                    if (sample(m, base + s) == SHORE_METER_MISSING) {
                         absent = true;
                         break;
                     }
                 if (absent)
                     continue;
             }
-            int val = (sample(m, j) * (steps - z) + sample(m, j + 1) * z) / steps;
+            int val = (sample(m, base + j) * (steps - z) + sample(m, base + j + 1) * z) / steps;
             int y = ordinate(l, v, val), x = l.left + w * i / steps;
             int width = smax(1, l.left + w * (i + 1) / steps - x - 1);
             shore_box(p, x, y, width, l.bottom - y + 1, 0, color, x <= cx ? 54 : 22);
         }
     for (int i = 1; i <= n; ++i) {
-        if (holes &&
-            (sample(m, i - 1) == SHORE_METER_MISSING || sample(m, i) == SHORE_METER_MISSING))
+        if (holes && (sample(m, base + i - 1) == SHORE_METER_MISSING ||
+                      sample(m, base + i) == SHORE_METER_MISSING))
             continue;
         int a = l.left + (w * (i - 1) + n / 2) / n, b = l.left + (w * i + n / 2) / n;
-        shore_stroke(p, a, ordinate(l, v, sample(m, i - 1)), b, ordinate(l, v, sample(m, i)), thick,
-                     color, i <= v->index ? 255 : 120);
+        shore_stroke(p, a, ordinate(l, v, sample(m, base + i - 1)), b,
+                     ordinate(l, v, sample(m, base + i)), thick, color, i <= v->index ? 255 : 120);
     }
     int r = bound(w / 55, 3, 9);
-    if (holes && n) {
+    if ((holes || m->detail) && n) {
         for (int i = 0; i <= n; i++) {
-            if (sample(m, i) == SHORE_METER_MISSING)
+            if (sample(m, base + i) == SHORE_METER_MISSING)
                 continue;
-            if ((i > 0 && sample(m, i - 1) == SHORE_METER_MISSING) ||
-                (i < n && sample(m, i + 1) == SHORE_METER_MISSING))
-                shore_disc(p, l.left + (w * i + n / 2) / n, ordinate(l, v, sample(m, i)), thick,
-                           color, 255);
+            if (m->detail || (i > 0 && sample(m, base + i - 1) == SHORE_METER_MISSING) ||
+                (i < n && sample(m, base + i + 1) == SHORE_METER_MISSING))
+                shore_disc(p, l.left + (w * i + n / 2) / n, ordinate(l, v, sample(m, base + i)),
+                           m->detail ? smax(2, thick) : thick, color, 255);
         }
     }
     if (missing)
@@ -482,10 +536,104 @@ static void graph(const shore_meter_t *m, paint_t p, layout_t l, const shore_rea
         }
     }
 }
+enum { BACK_ONE = 1, OVERVIEW, FORWARD_ONE };
+typedef struct {
+    int left, width, y, height, rail;
+} nav_t;
+static nav_t navigation(layout_t l)
+{
+    int inset = l.round ? l.w * 15 / 100 : l.left;
+    int right = l.round ? l.w - inset : l.right + 1;
+    return (nav_t){inset, (right - inset) / 3, l.h * (l.round ? 79 : 85) / 100,
+                   bound(l.h * (l.round ? 19 : 21) / 100, 22, 76),
+                   l.h *
+                       (l.split   ? 64
+                        : l.round ? 67
+                                  : 70) /
+                       100};
+}
+static int button_at(layout_t l, int x, int y)
+{
+    nav_t n = navigation(l);
+    int k = bound((x - n.left) / smax(1, n.width), 0, 2);
+    int extra = bound(l.h / 18, 5, 16);
+    if (y < smax(n.rail + 1, n.y - n.height / 2 - extra) || y > n.y + n.height / 2 + extra ||
+        x < n.left - extra || x >= n.left + 3 * n.width + extra)
+        return 0;
+    return BACK_ONE + k;
+}
+static void detail_controls(const shore_meter_t *m, paint_t p, layout_t l,
+                            shore_meter_window_t view)
+{
+    nav_t n = navigation(l);
+    const shore_colors_t *c = shore_colors(m->cfg.theme);
+    uint32_t color = accent(m);
+    int span = l.right - l.left + 1, thickness = bound(l.h / 60, 2, 7);
+    // Overview rail has one position per slot, including gaps outside the plot.
+    shore_box(p, l.left, n.rail - thickness / 2, span, thickness, thickness, c->secondary, 60);
+    if (view.count) {
+        for (int i = 0; i < m->count; i++) {
+            if (sample(m, i) == SHORE_METER_MISSING) {
+                int x = l.left + span * i / m->count;
+                shore_box(p, x, n.rail - thickness / 2,
+                          smax(1, l.left + span * (i + 1) / m->count - x), thickness, 0, gap_ink(m),
+                          235);
+            }
+        }
+        int first = l.left + span * view.first / m->count;
+        int end = l.left + span * (view.first + view.count) / m->count;
+        shore_box(p, first, n.rail - thickness / 2 - 1, smax(1, end - first), thickness + 2,
+                  thickness, color, 255);
+        int cursor = l.left + span * (2 * m->index + 1) / (2 * m->count);
+        shore_disc(p, cursor, n.rail, thickness + 1, c->panel, 255);
+        shore_disc(p, cursor, n.rail, thickness,
+                   sample(m, m->index) == SHORE_METER_MISSING ? gap_ink(m) : color, 255);
+    }
+    int f = bound(smin(n.height * 4 / 10, n.width / 4), 12, 26);
+    int pad = bound(n.width / 24, 2, 9);
+    for (int k = BACK_ONE; k <= FORWARD_ONE; k++) {
+        int cx = n.left + (k - 1) * n.width + n.width / 2;
+        int w = n.width - pad * 2;
+        bool disabled = k == BACK_ONE      ? !m->index
+                        : k == FORWARD_ONE ? m->index + 1 >= m->count
+                                           : false;
+        bool center = k == OVERVIEW;
+        bool pressed = !disabled && m->button == k;
+        uint32_t ink = center ? color : c->text;
+        shore_box(p, cx - w / 2, n.y - n.height / 2, w, n.height, n.height / 3,
+                  center ? color : c->secondary,
+                  disabled  ? 12
+                  : pressed ? 80
+                  : center  ? 42
+                            : 27);
+        if (center) {
+            shore_font_label(p, cx, n.y, detail_labels(f), 0, color, "总览");
+        } else {
+            int dir = k == BACK_ONE ? -1 : 1;
+            int r = bound(smin(n.height / 6, n.width / 7), 4, 11);
+            int x = cx;
+            if (!disabled) {
+                char t[8];
+                clock_text(t, minute(m, m->index + dir));
+                int tf = f;
+                while (tf > 12 && shore_twidth(tf, t) + 4 * r > w)
+                    tf -= 2;
+                int tw = shore_twidth(tf, t);
+                if (tw + 4 * r <= w) {
+                    x += dir * (tw + r) / 2;
+                    shore_label(p, cx - dir * r, n.y, tf, 0, ink, t);
+                }
+            }
+            int d = smax(2, r / 3), a = disabled ? 55 : 255;
+            shore_stroke(p, x - dir * r / 2, n.y - r, x + dir * r / 2, n.y, d, ink, a);
+            shore_stroke(p, x + dir * r / 2, n.y, x - dir * r / 2, n.y + r, d, ink, a);
+        }
+    }
+}
 static void input(shore_meter_t *m, lv_event_t *e)
 {
     lv_indev_t *d = lv_event_get_indev(e);
-    if (!d || lv_indev_get_type(d) != LV_INDEV_TYPE_POINTER || !m->count)
+    if (!d || lv_indev_get_type(d) != LV_INDEV_TYPE_POINTER || (!m->count && !m->detail))
         return;
     lv_point_t pt;
     lv_indev_get_point(d, &pt);
@@ -504,20 +652,48 @@ static void input(shore_meter_t *m, lv_event_t *e)
             return;
         m->start_x = x;
         m->start_y = y;
+        m->button = m->detail ? button_at(l, x, y) : 0;
         int slop = bound(l.h / 16, 6, 22);
-        m->dragging = y >= l.top - slop && y <= l.bottom + slop && (!l.split || x >= l.left - slop);
-        m->tapping = !m->dragging;
-        if (m->dragging)
+        m->frozen = shore_meter_window(m);
+        m->dragging = !m->button && m->count && y >= l.top - slop && y <= l.bottom + slop &&
+                      (!l.split || x >= l.left - slop);
+        m->stationary = m->dragging;
+        m->tapping = !m->dragging && !m->button && m->count &&
+                     (!m->detail || y < l.top || (l.split && x < l.left));
+        if (m->dragging || m->button)
             lv_obj_invalidate(m->obj);
     }
-    if (!inside || abs(x - m->start_x) > 12 || abs(y - m->start_y) > 12)
+    if (!inside || abs(x - m->start_x) > 8 || abs(y - m->start_y) > 8)
+        m->stationary = false;
+    if (!inside || abs(x - m->start_x) > 12 || abs(y - m->start_y) > 12) {
         m->tapping = false;
+        if (m->button) {
+            m->button = 0;
+            lv_obj_invalidate(m->obj);
+        }
+    }
+    if (code == LV_EVENT_LONG_PRESSED) {
+        // Swallow this contact until release. Do not remap the held finger
+        // onto a new graph, or activate a newly exposed navigation button.
+        if (m->stationary)
+            shore_meter_set_detail(m, !m->detail);
+        return;
+    }
     unsigned next = m->index;
     if (m->dragging) {
         int span = l.right - l.left;
-        next = (bound(x - l.left, 0, span) * (m->count - 1) + span / 2) / span;
+        shore_meter_window_t view = shore_meter_window(m);
+        next = view.first + (bound(x - l.left, 0, span) * (view.count - 1) + span / 2) / span;
     } else if (code == LV_EVENT_RELEASED && m->tapping)
         next = m->count - 1;
+    else if (code == LV_EVENT_RELEASED && m->button && m->button == button_at(l, x, y)) {
+        if (m->button == BACK_ONE && next)
+            next--;
+        else if (m->button == FORWARD_ONE && next + 1 < m->count)
+            next++;
+        else if (m->button == OVERVIEW)
+            shore_meter_set_detail(m, false);
+    }
     if (code == LV_EVENT_RELEASED)
         shore_meter_cancel_touch(m);
     if (next != m->index) {
@@ -538,6 +714,7 @@ static void event(lv_event_t *e)
         break;
     case LV_EVENT_PRESSED:
     case LV_EVENT_PRESSING:
+    case LV_EVENT_LONG_PRESSED:
     case LV_EVENT_RELEASED:
         input(m, e);
         break;
@@ -547,10 +724,15 @@ static void event(lv_event_t *e)
             return;
         layout_t l = layout(m);
         shore_reading_t v = {0};
-        shore_meter_read(m, &v);
+        shore_meter_window_t view = shore_meter_window(m);
+        if (view.count)
+            read_span(m, &v, view.first, view.count);
         heading(m, p, l, &v);
-        graph(m, p, l, &v);
-        stats(m, p, l, &v);
+        graph(m, p, l, &v, view.first);
+        if (view.detail)
+            detail_controls(m, p, l, view);
+        else
+            stats(m, p, l, &v);
         break;
     }
     default:

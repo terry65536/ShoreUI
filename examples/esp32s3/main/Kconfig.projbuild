@@ -68,6 +68,13 @@ config SHORE_METER_GAPS
     help
         Start with two missing intervals, then simulate occasional missed
         samples. The clock advances and missing values are excluded from stats.
+config SHORE_METER_DETAIL
+    bool "Open the sensor dashboard in detail view"
+    depends on SHORE_METER_DEMO
+    default n
+    help
+        Start with the most recent readings enlarged. Long press the chart
+        to switch views. The arrow buttons step by one sample at a time.
 config SHORE_BAY
     int "Bay (0 lighthouse, 1 windmill, 2 pavilion)"
     range 0 2

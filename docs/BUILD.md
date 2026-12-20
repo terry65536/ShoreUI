@@ -46,6 +46,14 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.8.0 精读验证
+
+- 执行 `node tests/detail.cjs` 检查内嵌 LVGL。33 种预设加一块自定义 128 × 128 圆屏，覆盖三种传感器和三种主题，共 306 组。按 [双版本对比步骤](DETAIL.md) 提供 0.7.0 的 HTML，可核对每组返回总览后的像素。
+- 另检查小圆屏逐条选中 96 个时刻、首次和末次按钮边界、长按释放、拖动中追加、取消触点、跨午夜、缺测补录和空闲刷新。重建后执行 `node tests/widgets.cjs build` 检查空仪表、实例隔离与尺寸变化。
+- 无窗口 Chromium 在离线状态下验证长按、键盘、滑块、缺测补录、校准后的 128 像素圆屏、桌面预览稳定性和 320 像素宽页面。导出的 C 函数和接入示例通过 ESP32-S3 交叉编译。
+- 使用 ESP-IDF 5.5 完整构建 320 × 240 横屏、FT6x36、开机校准、合成温度、缺测与精读同时启用的示例，应用镜像 793,680 字节。另编译 30 种 `main.c` 配置分支。测试没有烧录硬件，触控手感和性能还需实机验证。
+- 工具 `tools/meter_fonts.py` 让 14 像素字库保留原有字符集和行高。新增的「精读」「总览」在该字号下使用 16 像素字库。
+
 ## 0.7.0 缺测验证
 
 - 在仓库根目录执行 `node tests/gaps.cjs`。要检查重建版本，执行 `node tests/gaps.cjs build/ShoreUI.html`。另运行 `node tests/meter.cjs` 覆盖完整读数。

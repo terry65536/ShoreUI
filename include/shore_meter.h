@@ -61,6 +61,16 @@ bool shore_meter_read(const shore_meter_t *meter, shore_reading_t *out);
  * sends LV_EVENT_VALUE_CHANGED from shore_meter_object(). */
 bool shore_meter_select(shore_meter_t *meter, unsigned index);
 void shore_meter_latest(shore_meter_t *meter);
+/* The detail view magnifies a small span around the selection. The window
+ * uses zero-based indices in the full history, including missing slots.
+ * Query after LVGL has applied the object's size. Statistics always refer
+ * to the full history. No extra samples are allocated or copied. */
+typedef struct {
+    uint8_t first, count;
+    bool detail;
+} shore_meter_window_t;
+void shore_meter_set_detail(shore_meter_t *meter, bool detail);
+shore_meter_window_t shore_meter_window(const shore_meter_t *meter);
 void shore_meter_cancel_touch(shore_meter_t *meter);
 
 #ifdef __cplusplus

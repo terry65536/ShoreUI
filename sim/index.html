@@ -240,6 +240,21 @@ aside{padding-top:22px}
 }
 #meterTab{padding:9px 12px;border-radius:10px;font-size:13px;color:#05675e;border:1px solid #a6ccc4;background:#f6fffc;font-weight:600}
 #meterTab[aria-pressed=true]{color:white;background:#087568;border-color:#087568}
+/* Detail controls and gap reports must not move the canvas under a held finger. */
+@media(min-width:851px){
+ .meter:not(.focus) aside{max-height:calc(100svh - 74px);overflow-y:auto;scrollbar-width:thin}
+ .meter aside>*{flex-shrink:0}
+}
+@media(min-width:851px) and (max-height:950px){
+ .meter aside{padding-top:16px;padding-bottom:12px}
+ .meter aside .group{padding:10px 0}
+ .meter #quantity{margin:7px 0}
+ .meter .reading{padding:10px 12px;margin:7px 0}
+ .meter #meterGuide{margin:5px 0}
+}
+@media(min-width:851px) and (max-height:820px){
+ .meter:not(.focus) aside{max-height:calc(100svh - 60px)}
+}
 #sensorPanel{display:none}
 .meter #sensorPanel{display:block}
 .meter #compare,.meter #coastPanel,.meter .switchline,.meter .note{display:none}
@@ -251,6 +266,16 @@ aside{padding-top:22px}
 #reading{font:600 21px var(--mono);letter-spacing:-.5px}
 #readTime{font:13px var(--mono);color:#476570}
 #record{font-size:12px;color:#536a78;margin:6px 0 0}
+#detailControls{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:5px;margin:9px 0 7px}
+#detailControls button{display:flex;align-items:center;justify-content:center;gap:4px;padding:8px 0;font-size:12px;font-weight:600;min-height:37px;border:1px solid #d5e2e4;color:#24465a;border-radius:9px}
+#detailControls svg{width:14px;height:14px}
+#detailControls button:disabled{opacity:.45;cursor:default}
+#detailControls #detailToggle{background:#e4f6f1;color:#00655a;border-color:#a6d9cc}
+#detailControls #detailToggle[aria-pressed=true]{color:white;background:#087568;border-color:#087568}
+#positionBox{padding:4px 0 0;color:#425e6a;font:12px var(--mono)}
+#positionBox[hidden]{display:none}
+#seekSample{display:block;width:100%;height:24px;margin:1px 0 0;accent-color:#087568;cursor:pointer}
+#positionBox small{font:12px sans-serif;color:#52717d}
 #appendForm .line{margin:6px 0}
 #readingInput{border-radius:9px;padding:9px 10px;border:1px solid #cddade;font:16px var(--mono);width:100%;min-width:0}
 #appendForm button{flex:none;padding:8px 15px}
@@ -358,10 +383,19 @@ aside{padding-top:22px}
 <div id="gapMap" aria-hidden="true"></div>
 <div class="line"><span id="gapCount"></span><button id="findGap">定位缺测</button><button id="repair" hidden>补录</button></div>
 </div></div>
+<div id="detailControls" role="group" aria-label="逐条查看">
+<button id="prevSample"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>上一条</button>
+<button id="detailToggle" aria-pressed="false" title="长按屏幕曲线，或在屏幕上按 Z 键"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6" /><path id="zoomPlus" d="M10 7v6"/></svg><span>精读</span></button>
+<button id="nextSample">下一条<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+<div id="positionBox" hidden>
+<div class="line"><small>精读范围</small><span id="detailSpan"></span></div>
+<input type="range" id="seekSample" min="0" max="95" step="1" aria-label="在完整记录中定位">
+</div>
 <div class="line meterTools"><button class="textlink" id="latest">回到最新</button><button class="textlink" id="markGap" title="在下一次采样时刻追加一个缺测标记">追加缺测</button><button class="textlink" id="exportCsv">导出 CSV</button></div>
 <form id="appendForm"><label id="appendLabel" for="readingInput">追加读数</label><div class="line"><input id="readingInput" required maxlength="9" inputmode="decimal" autocomplete="off"><button class="solid" type="submit">追加</button></div></form>
 <div id="meterError" role="alert"></div>
-<div id="meterGuide">拖动曲线回看，点读数区回到最新。斜纹表示缺测，选中后可补录。仅保留最近 96 个时刻。</div>
+<div id="meterGuide">长按曲线进入精读，点读数区回到最新。斜纹表示缺测，选中后可补录。仅保留最近 96 个时刻。</div>
 </div>
 <div class="group" id="coastPanel">
 <div class="line"><h2>海岸场景</h2><select id="bay" aria-label="切换海湾"><option>白屿湾</option><option>松岬港</option><option>月牙岛</option></select></div>
@@ -381,7 +415,7 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4m12-8 4 4-4 4"/></svg>左右滑动海面跳到相邻潮次</p>
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 </div>
-<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.7.0 · 许可</button></div>
+<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.8.0 · 许可</button></div>
 </aside>
 </main>
 <dialog id="repairDialog" aria-labelledby="repairTitle"><form id="repairForm">

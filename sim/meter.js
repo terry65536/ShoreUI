@@ -72,6 +72,7 @@ function loadSeries(i,s){
  new Int16Array(e.memory.buffer,e.meter_data(),s.data.length).set(s.data.map(v=>v===null?MISSING:v));
  if(!e.meter_slots(i,meterTheme,s.first,s.step,s.data.length))throw Error('未能载入读数，请松开触点后再试');
  e.meter_pick(s.selected);
+ if(s.detail)e.meter_detail(1);
 }
 function useMeter(i,s=histories[i]){
  if(active!==null){e.cancel();active=null}
@@ -108,6 +109,27 @@ function gapPanel(series,index){
    return block;
  }));
 }
+function detailPanel(series,index){
+ const detail=series.detail=!!e.meter_info(9);
+ const button=$('detailToggle'),seek=$('seekSample');
+ button.setAttribute('aria-pressed',detail);
+ button.querySelector('span').textContent=detail?'总览':'精读';
+ $('zoomPlus').style.display=detail?'none':'';
+ $('prevSample').disabled=index===0;
+ $('nextSample').disabled=index===series.data.length-1;
+ $('positionBox').hidden=!detail;
+ if(detail){
+   const start=e.meter_info(10),length=e.meter_info(11);
+   $('detailSpan').textContent=meterTime(timeAt(series,start))+' – '+meterTime(timeAt(series,start+length-1))+' · '+length+' 条';
+   seek.max=series.data.length-1;
+   seek.value=index;
+   seek.setAttribute('aria-valuetext','第 '+(index+1)+' 条，'+meterTime(timeAt(series,index))+'，'+$('reading').textContent);
+ }
+ $('touchHint').textContent=detail?'点箭头逐条查看，点总览保留当前位置':'拖动曲线回看，长按进入精读';
+ $('meterGuide').textContent=detail?
+   '滑块可跳到任意记录。精读曲线按局部数值缩放，点读数区回到最新。斜纹处可补录。':
+   '长按曲线进入精读，点读数区回到最新。斜纹表示缺测，选中后可补录。仅保留最近 96 个时刻。';
+}
 function meterPanel(){
  const series=currentSeries(),sensor=sensors[kind],index=e.meter_info(1);
  series.selected=index;
@@ -122,7 +144,7 @@ function meterPanel(){
  const example=series.data.slice().reverse().find(x=>x!==null);
  $('readingInput').placeholder=example===undefined?'输入实际读数':'例如 '+valueText(example,kind);
  $('markGap').title='追加 '+meterTime(timeAt(series,series.data.length))+' 缺测记录';
- $('touchHint').textContent='拖动曲线回看，轻触读数区回到最新';
+ detailPanel(series,index);
  [...$('mode').children].forEach(b=>b.setAttribute('aria-pressed',false));
  [...$('themes').children].forEach((b,i)=>{
    b.disabled=false;b.title='仪表配色';b.setAttribute('aria-pressed',i===meterTheme);
@@ -130,13 +152,16 @@ function meterPanel(){
  [...$('quantity').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===kind));
  calibrationPanel();
  if(!document.body.classList.contains('calibrating'))
-   canvas.setAttribute('aria-label',sensor.name+'记录。左右方向键回看，End 回到最新');
+   canvas.setAttribute('aria-label',sensor.name+(series.detail?'精读':'总览')+'。左右方向键回看，End 回到最新，Z 键切换精读');
 }
 function meterKey(ev){
  const max=currentSeries().data.length-1,index=e.meter_info(1);
- const target={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:max}[ev.key];
+ const step=e.meter_info(9)?e.meter_info(11):1;
+ const target={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:max,PageUp:index-step,PageDown:index+step}[ev.key];
  if(typeof target==='number'){
    ev.preventDefault();e.meter_pick(Math.max(0,Math.min(max,target)));render();
+ }else if((ev.key==='z'||ev.key==='Z')&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){
+   ev.preventDefault();if(!ev.repeat)$('detailToggle').click();
  }else if(ev.key==='t'){
    meterTheme=(meterTheme+1)%3;e.meter_style(meterTheme);render();
  }
@@ -158,7 +183,9 @@ function meterCode(){
   '    if (!m) return NULL;',
   '    if (!'+(gaps?'shore_meter_load_slots':'shore_meter_load')+'(m, '+s.first+', data, sizeof data / sizeof data[0])) {',
   '        lv_obj_delete(shore_meter_object(m));','        return NULL;','    }',
-  '    shore_meter_select(m, '+s.selected+');','    return m;','}'].join('\n');
+  '    shore_meter_select(m, '+s.selected+');',
+  ...(s.detail?['    shore_meter_set_detail(m, true);']:[]),
+  '    return m;','}'].join('\n');
 }
 function appendSlot(value){
  const s=currentSeries();
@@ -216,6 +243,10 @@ function initGaps(){
 }
 function initMeter(){
  initGaps();
+ $('detailToggle').onclick=()=>{if(e.meter_detail(!e.meter_info(9)))render()};
+ $('prevSample').onclick=()=>{e.meter_pick(e.meter_info(1)-1);render()};
+ $('nextSample').onclick=()=>{e.meter_pick(e.meter_info(1)+1);render()};
+ $('seekSample').oninput=()=>{e.meter_pick(Number($('seekSample').value));render()};
  $('meterTab').onclick=()=>{if(!meterMode)useMeter(kind)};
  [...$('quantity').children].forEach((b,i)=>b.onclick=()=>useMeter(i));
  $('latest').onclick=()=>{e.meter_pick(currentSeries().data.length-1);render()};

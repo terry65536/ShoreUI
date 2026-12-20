@@ -265,6 +265,9 @@ void app_main(void)
 #else
     ESP_ERROR_CHECK(shore_meter_load(ui, 8 * 60, temperatures, 48) ? ESP_OK : ESP_ERR_INVALID_ARG);
 #endif
+#ifdef CONFIG_SHORE_METER_DETAIL
+    shore_meter_set_detail(ui, true);
+#endif
     ESP_ERROR_CHECK(lv_timer_create(next_reading, 3000, ui) ? ESP_OK : ESP_ERR_NO_MEM);
     ESP_LOGI(TAG, "Simulated temperature history. 3 real seconds per 5-minute sample.");
 #else

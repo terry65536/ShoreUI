@@ -20,6 +20,7 @@ idf.py build
 | --- | --- |
 | `SHORE_METER_DEMO` | 默认关闭。打开后显示传感器仪表，使用合成温度序列，保留配色和触控配置 |
 | `SHORE_METER_GAPS` | 启用仪表后可选，默认关闭。开机显示 4 个缺测时刻，后续每 24 次模拟采样连续漏采 2 次 |
+| `SHORE_METER_DETAIL` | 启用仪表后可选，默认关闭。直接进入精读，能与缺测演示一起使用 |
 | `SHORE_BAY` | 0 白屿湾、1 松岬港、2 月牙岛 |
 | `SHORE_THEME` | 0 深海、1 浅沙、2 纯黑 |
 | `SHORE_PANORAMA` | 开启后直接进入全景时钟 |
@@ -43,6 +44,8 @@ idf.py build
 在 **ShoreUI startup** 中开启 `SHORE_METER_DEMO`，可单独构建传感器仪表。示例每 3 秒追加一条合成温度，表示 5 分钟的间隔。开机后可以拖动曲线回看，轻触读数区回到最新值。海湾、全景、倍速和海岸动画开关仅在海岸模式下生效。示例不读取真实传感器。详见 [数据接入和时间约定](../../docs/METER.md)。
 
 同时开启 `SHORE_METER_GAPS` 后，拖到 09:00、09:05、09:10 或 10:40 即可看到「缺测」。实际采样任务可以用 `shore_meter_push_at` 按时间写入，延迟到达时用 `shore_meter_fill_at` 补回。详见 [时间限制与接入示例](../../docs/GAPS.md)。
+
+无论是否打开 `SHORE_METER_DETAIL`，在仪表中长按曲线都可以切换[精读视图](../../docs/DETAIL.md)。点左右箭头逐条查看，点中央「总览」保留选择，点读数区跟随最新值。没有触屏时可以在 LVGL 线程中调用 `shore_meter_set_detail` 与 `shore_meter_select`。
 
 ## 五点触摸校准
 

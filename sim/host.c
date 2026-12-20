@@ -178,6 +178,13 @@ EXPORT(meter_style) void meter_style(int theme)
 {
     shore_meter_theme(meter, (shore_theme_t)theme);
 }
+EXPORT(meter_detail) int meter_detail(int enable)
+{
+    if (wizard || down || !meter)
+        return 0;
+    shore_meter_set_detail(meter, enable != 0);
+    return 1;
+}
 EXPORT(meter_info) int meter_info(int field)
 {
     shore_reading_t r;
@@ -202,6 +209,12 @@ EXPORT(meter_info) int meter_info(int field)
         return r.latest;
     case 8:
         return r.valid_count;
+    case 9:
+        return shore_meter_window(meter).detail;
+    case 10:
+        return shore_meter_window(meter).first;
+    case 11:
+        return shore_meter_window(meter).count;
     default:
         return -1;
     }

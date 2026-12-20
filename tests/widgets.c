@@ -165,6 +165,14 @@ EXPORT(meter_pair) int meter_pair(void)
         lv_obj_set_pos(o, 5 + 160 * i, 25);
     }
     CHECK(!shore_meter_read(a, &r) && !shore_meter_read(b, &r));
+    shore_meter_set_detail(NULL, true);
+    CHECK(!shore_meter_window(NULL).count);
+    shore_meter_set_detail(a, true);
+    CHECK(shore_meter_window(a).detail && !shore_meter_window(a).count);
+    CHECK(!shore_meter_window(b).detail);
+    lv_obj_update_layout(panel);
+    lv_refr_now(NULL);
+    shore_meter_set_detail(a, false);
     lv_obj_add_event_cb(shore_meter_object(a), meter_changed, LV_EVENT_VALUE_CHANGED, a);
     CHECK(!shore_meter_push_gap(NULL));
     CHECK(!shore_meter_fill_at(b, 0, 42) && !shore_meter_push_at(b, 1440, 42));
@@ -187,6 +195,17 @@ EXPORT(meter_pair) int meter_pair(void)
     shore_meter_latest(a);
     CHECK(shore_meter_read(a, &r) && r.latest);
     CHECK(shore_meter_read(b, &r) && r.count == 4 && r.value == 178);
+    shore_meter_set_detail(b, true);
+    CHECK(!shore_meter_window(a).detail && shore_meter_window(b).detail);
+    lv_obj_set_width(shore_meter_object(b), 128);
+    lv_obj_update_layout(panel);
+    CHECK(shore_meter_window(b).count == 3 && shore_meter_window(b).first == 1);
+    lv_obj_set_width(shore_meter_object(b), 260);
+    lv_obj_update_layout(panel);
+    CHECK(shore_meter_window(b).count == 4 && shore_meter_window(b).first == 0);
+    lv_obj_set_width(shore_meter_object(b), 150);
+    lv_obj_update_layout(panel);
+    shore_meter_set_detail(b, false);
     shore_meter_theme(b, SHORE_SAND);
     CHECK(!meter_events);
     return 0;
