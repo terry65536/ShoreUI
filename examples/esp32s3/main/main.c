@@ -25,6 +25,38 @@ static const char *TAG = "ShoreUI";
 #if SHORE_LCD_TEST
 #include "shore_testcard.h"
 typedef shore_testcard_t app_view_t;
+#elif defined(CONFIG_SHORE_DESK_DEMO)
+#include "shore_desk.h"
+typedef shore_desk_t app_view_t;
+#ifdef CONFIG_SHORE_DESK_LOCAL
+#include "shore_desk_local.h"
+#else
+static shore_desk_t *default_desk(lv_obj_t *parent)
+{
+    shore_desk_config_t cfg = SHORE_DESK_DEFAULT;
+    cfg.coast.shape = FACE;
+    cfg.coast.theme = cfg.meter.theme = cfg.light.theme = (shore_theme_t)CONFIG_SHORE_THEME;
+    cfg.coast.bay = CONFIG_SHORE_BAY;
+    cfg.coast.speed = CONFIG_SHORE_SPEED;
+#ifdef CONFIG_SHORE_STILL
+    cfg.coast.still = true;
+#endif
+#ifdef CONFIG_SHORE_PANORAMA
+    cfg.coast.panorama = true;
+#endif
+    shore_desk_t *desk = shore_desk_create(parent, &cfg);
+    if (!desk)
+        return NULL;
+    static const int16_t demo[] = {210, 211, 213, 210, 220, 225, 219, 215,
+                                   216, 219, 211, 231, 228, 230, 235, 237};
+    if (!shore_meter_load(shore_desk_meter(desk), 480, demo, sizeof demo / sizeof demo[0])) {
+        lv_obj_delete(shore_desk_object(desk));
+        return NULL;
+    }
+    shore_desk_refresh(desk);
+    return desk;
+}
+#endif
 #elif defined(CONFIG_SHORE_LIGHT_DEMO)
 #include "shore_light.h"
 typedef shore_light_t app_view_t;
@@ -70,6 +102,8 @@ static void cancel_view(lv_indev_t *dev)
 {
 #if SHORE_LCD_TEST
     shore_testcard_cancel_touch(lv_indev_get_user_data(dev));
+#elif defined(CONFIG_SHORE_DESK_DEMO)
+    shore_desk_cancel_touch(lv_indev_get_user_data(dev));
 #elif defined(CONFIG_SHORE_LIGHT_DEMO)
     shore_light_cancel_touch(lv_indev_get_user_data(dev));
 #elif defined(CONFIG_SHORE_METER_DEMO)
@@ -84,6 +118,14 @@ static shore_calibration_t *wizard;
 static shore_touch_map_t map;
 #if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO)
 static shore_config_t before;
+static shore_ui_t *clock_view(app_view_t *view)
+{
+#ifdef CONFIG_SHORE_DESK_DEMO
+    return shore_desk_coast(view);
+#else
+    return view;
+#endif
+}
 #endif
 static void read_calibration(lv_indev_t *dev, bool down, shore_xy_t raw)
 {
@@ -95,7 +137,7 @@ static void read_calibration(lv_indev_t *dev, bool down, shore_xy_t raw)
     lv_obj_delete(shore_calibration_object(wizard));
     wizard = NULL;
 #if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO)
-    shore_set(lv_indev_get_user_data(dev), before);
+    shore_set(clock_view(lv_indev_get_user_data(dev)), before);
 #else
     (void)dev;
 #endif
@@ -213,10 +255,10 @@ static void add_touch(lv_display_t *display, app_view_t *ui)
                                           SHORE_LCD_ROUND);
         ESP_ERROR_CHECK(wizard ? ESP_OK : ESP_ERR_NO_MEM);
 #if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO)
-        before = shore_get(ui);
+        before = shore_get(clock_view(ui));
         shore_config_t paused = before;
         paused.playing = false;
-        shore_set(ui, paused);
+        shore_set(clock_view(ui), paused);
 #endif
     }
 #endif
@@ -280,6 +322,16 @@ void app_main(void)
 #if SHORE_LCD_TEST
     app_view_t *ui = shore_testcard_create(lv_display_get_screen_active(display), FACE);
     ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
+#elif defined(CONFIG_SHORE_DESK_DEMO)
+#ifdef CONFIG_SHORE_DESK_LOCAL
+    app_view_t *ui = shore_desk_from_project(lv_display_get_screen_active(display), FACE);
+#else
+    app_view_t *ui = default_desk(lv_display_get_screen_active(display));
+#endif
+    ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
+#ifdef CONFIG_SHORE_WHOLE_SCENE
+    shore_set_partial(shore_desk_coast(ui), false);
+#endif
 #elif defined(CONFIG_SHORE_LIGHT_DEMO)
     shore_light_config_t lamp = SHORE_LIGHT_DEFAULT;
     lamp.shape = FACE;

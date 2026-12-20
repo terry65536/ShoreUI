@@ -7,13 +7,19 @@ function bootDevice(module,scene,coast=null){
  const {screen:{w,h,round},view,state:s}=scene;
  const address=api.boot(w,h,round);
  if(!address)throw Error('无法创建指定尺寸的屏幕。');
- const c=view==='coast'?s:coast;
+ const c=view==='desk'?s.coast:view==='coast'?s:coast;
  if(c){
    api.style(c.theme,+c.panorama,+c.still);
    api.set(c.minute,c.speed,c.bay,+c.playing);
    if(!api.scene_restore(c.phase,c.fraction,c.idle,+c.hidden))throw Error('海岸动画进度无效。');
  }
- if(view==='light'){
+ if(view==='desk'){
+   const m=s.meter,l=s.light;
+   const data=new Int16Array(api.memory.buffer,api.meter_data(),m.data.length);
+   data.set(m.data.map(v=>v===null?-32768:v));
+   if(!api.desk_open(m.kind,m.theme,m.first,m.step,m.data.length,m.selected,+m.detail,
+      l.level,l.kelvin,+l.on,l.theme))throw Error('无法创建触屏桌面。');
+ }else if(view==='light'){
    if(!api.light_set(s.level,s.kelvin,+s.on,s.theme))throw Error('灯光设置无法载入。');
  }else if(view==='meter'){
    const data=new Int16Array(api.memory.buffer,api.meter_data(),s.data.length);
@@ -40,6 +46,7 @@ function blitDevice(target,device){
  ctx.putImageData(img,0,0);
 }
 function sceneName(scene){
+ if(scene.view==='desk')return '三页桌面';
  if(scene.view==='light')return '灯光调节';
  if(scene.view==='meter')return ['温度','湿度','电压'][scene.state.kind]+(scene.state.detail?'精读':'记录');
  return scene.state.panorama?'全景时钟':'潮汐仪表';

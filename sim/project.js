@@ -163,8 +163,7 @@ function bytes64(bytes){
  for(let i=0;i<bytes.length;i+=8192)parts.push(String.fromCharCode(...bytes.subarray(i,i+8192)));
  return btoa(parts.join(''));
 }
-function playerHtml(p){
- const scene=sceneFor(p);
+function playerHtml(p,scene=sceneFor(p)){
  const data=bytes64(new TextEncoder().encode(JSON.stringify(scene)));
  // Supply a constant template; never clone an editor DOM containing data
  // from other projects, file inputs, edited histories or the undo buffer.
@@ -203,6 +202,7 @@ function initProjects(){
     $('projectSummary').textContent=items.join(' · ');
     $('projectScope').textContent=scene.view==='meter'?'HTML · 含当前'+sensors[scene.state.kind].name+'的全部 '+scene.state.data.length+' 条记录':'HTML · 仅含当前视图，不含传感器记录';
     $('projectExports').hidden=!!pending;
+    $('deskScope').textContent='海岸、灯光与'+sensors[projectKinds.indexOf(p.meter.kind)].name+' · 可导出 HTML 和 C';
     $('projectConfirm').hidden=!pending;
     $('projectUndo').hidden=!!pending||!projectUndo;
     name.value=p.name;name.readOnly=!!pending;
@@ -276,6 +276,11 @@ function initProjects(){
       notice(player?'已生成演示文件，双击下载的 HTML 即可操作。':'已生成方案文件，稍后可用「载入 JSON」恢复。');
    }catch(err){notice(err.message,true)}
  }
+ $('projectDesk').onclick=()=>{
+    if(pending)return;
+    ticket++;
+    try{openDesk(projectCheck(readProject(name.value)))}catch(err){notice(err.message,true)}
+ };
  $('projectSave').onclick=()=>save(false);
  $('projectDemo').onclick=()=>save(true);
 }

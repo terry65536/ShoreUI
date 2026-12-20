@@ -63,15 +63,29 @@ endif
 endmenu
 
 menu "ShoreUI startup"
+config SHORE_DESK_DEMO
+    bool "Start on the touch desktop (coast, sensor and light)"
+    default n
+    help
+        All three pages stay available. Tap a tile to enter a page and
+        the small bottom handle to return. No real sensor or PWM driver.
+config SHORE_DESK_LOCAL
+    bool "Use main/shore_desk_local.h from the simulator"
+    depends on SHORE_DESK_DEMO
+    default n
+    help
+        Use the selected history and settings exported from the desktop.
+        The physical display, touch and calibration still use board settings.
 config SHORE_LIGHT_DEMO
     bool "Show the touch light controller"
+    depends on !SHORE_DESK_DEMO
     default n
     help
         Preview brightness and white temperature. Reports relative channel
         levels to the serial log. No PWM outputs or lamp wiring required.
 config SHORE_METER_DEMO
     bool "Show the sensor history demo instead of the coast"
-    depends on !SHORE_LIGHT_DEMO
+    depends on !SHORE_LIGHT_DEMO && !SHORE_DESK_DEMO
     default n
     help
         The example uses a synthetic temperature series. One sample every

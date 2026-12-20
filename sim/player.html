@@ -73,6 +73,19 @@ body.failed main{display:none}
  #value{width:100%;border:none}
  footer{padding-block:4px}
 }
+body.desk nav{display:none}
+#tabs{display:none}
+body.desk #tabs{display:flex;gap:4px;padding:6px;background:#061826aa;border:1px solid var(--hair);border-radius:15px}
+#tabs button{border:0;padding:0 18px;height:42px;width:auto}
+#tabs button[aria-pressed=true]{background:var(--a);color:#0c2937;font-weight:600}
+body.embedded header,body.embedded footer{display:none}
+body.embedded main{padding-bottom:16px}
+@media(max-width:460px){#tabs button{padding:0 12px;height:37px;font-size:13px}}
+@media(max-height:640px){body.desk main{gap:8px;padding:9px}body.desk #stage{min-height:185px}}
+@media(max-height:620px) and (min-width:621px){
+ body.desk main{grid-template-columns:minmax(0,1fr) 226px}
+ body.desk #tabs{display:grid;grid-template-columns:1fr 1fr}
+}
 @media(prefers-reduced-motion:reduce){button:active{transform:none}}
 </style>
 </head>
@@ -91,6 +104,7 @@ body.failed main{display:none}
 <button id="act"></button>
 <button id="next" aria-label="下一步"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
 <button id="alt"></button></nav>
+<nav id="tabs" aria-label="桌面页面"><button>桌面</button><button>海岸</button><button>仪表</button><button>灯光</button></nav>
 </main>
 <p id="failure" role="alert"></p>
 <footer><span id="note">LVGL 9.6 · 离线演示</span><button id="about">关于与许可</button></footer>
@@ -102,7 +116,7 @@ const by=id=>document.getElementById(id);
 const decode=data=>Uint8Array.from(atob(data),c=>c.charCodeAt(0));
 const scene=JSON.parse(new TextDecoder().decode(decode('__PLAYER_SEED__')));
 const cv=by('screen'),ctx=cv.getContext('2d',{alpha:false}),frame=by('case');
-const {w,h,round}=scene.screen,light=scene.view==='light',meter=scene.view==='meter';
+const {w,h,round}=scene.screen,light=scene.view==='light',meter=scene.view==='meter',desk=scene.view==='desk';
 let mod,device,api,image,seq=-1,finger=null,last=0;
 function fit(){
  const pad=2*parseFloat(getComputedStyle(frame).paddingLeft);
@@ -119,6 +133,16 @@ function paint(ms=0){
  seq=next;
  rgb565Pixels(image,new Uint16Array(api.memory.buffer,device.address,w*h));
  ctx.putImageData(image,0,0);
+ if(desk){
+   const page=api.desk_info(0);
+   if(by('tabs').dataset.page!==String(page)){
+      by('tabs').dataset.page=page;
+      by('view').textContent=['触屏桌面','海岸时钟',['温度','湿度','电压'][scene.state.meter.kind]+'记录','灯光调节'][page];
+      by('hint').textContent=['轻点海景、读数或亮度，打开对应页面。','拖动潮线或长按海面。','拖动曲线，长按切换精读。','拖动外环调亮度，点电源开关灯。'][page]+(page?' 轻点屏幕底部短横条返回。':'');
+      [...by('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===page));
+   }
+   return;
+ }
  by('value').textContent=sceneValue(scene,api);
  by('view').textContent=light?'灯光调节':meter?['温度','湿度','电压'][scene.state.kind]+(api.meter_info(9)?'精读':'记录'):api.get(6)?'全景时钟':'潮汐仪表';
  by('act').textContent=light?(api.light_info(2)?'关灯':'开灯'):meter?(api.meter_info(9)?'总览':'精读'):(api.get(3)?'暂停':'播放');
@@ -171,6 +195,12 @@ function init(){
     '轻点海面播放或暂停，左右滑动切换高低潮，长按切换视图。';
  by('note').textContent=light?'灯光模拟 · 未连接设备':meter?'本地读数 · 离线演示':'虚构潮汐 · 仅供演示';
  by('legal').textContent=new TextDecoder().decode(decode('__PLAYER_LEGAL__'));
+ if(desk){
+    document.body.classList.add('desk');
+    if(window.parent!==window)document.body.classList.add('embedded');
+    by('note').textContent='潮汐为虚构数据 · 灯光未连接设备';
+    [...by('tabs').children].forEach((b,i)=>b.onclick=()=>{cancel();api.desk_show(i);paint()});
+ }
  cv.width=w;cv.height=h;image=ctx.createImageData(w,h);
  cv.setAttribute('aria-label',sceneName(scene)+'触摸屏');
  frame.classList.toggle('round',round);
@@ -189,7 +219,13 @@ function init(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();last=0});
  for(const id of ['prev','act','next','alt'])by(id).onclick=()=>control(id);
  document.addEventListener('keydown',ev=>{
-    if(by('info').open||ev.target.closest('button'))return;
+    if(by('info').open)return;
+    if(desk){
+       const n=({Home:0,'0':0,'1':1,'2':2,'3':3})[ev.key];
+       if(n!==undefined){ev.preventDefault();cancel();api.desk_show(n);paint()}
+       return;
+    }
+    if(ev.target.closest('button'))return;
     const key=({ArrowLeft:'prev',ArrowRight:'next',' ':'act',Enter:'alt',
       ...(light?{ArrowUp:'up',ArrowDown:'down'}:{})})[ev.key];
     if(key){ev.preventDefault();control(key)}
@@ -215,7 +251,7 @@ function init(){
     const elapsed=Math.floor(now-last);
     if(elapsed>=25){
        last+=elapsed;
-       if(!document.hidden&&!by('info').open&&(finger!==null||(!light&&!meter&&api.get(3))))
+       if(!document.hidden&&!by('info').open&&(finger!==null||(!light&&!meter&&(!desk||api.desk_info(0)<2)&&api.get(3))))
           paint(Math.min(250,elapsed));
     }
     requestAnimationFrame(frameAt);

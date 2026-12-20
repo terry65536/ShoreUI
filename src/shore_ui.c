@@ -19,7 +19,7 @@ struct shore_ui {
     unsigned phase, last_tick, fraction;
     int start_x, start_y;
     hit_t pressed;
-    bool moved, hidden;
+    bool moved, hidden, tile, asleep;
     uint32_t idle_since;
 };
 static unsigned normalized(unsigned t, unsigned b)
@@ -44,6 +44,12 @@ static void place(shore_ui_t *s)
     int w = lv_obj_get_width(s->root), h = lv_obj_get_height(s->root);
     if (w < 1 || h < 1)
         return;
+    if (s->tile) {
+        lv_obj_set_size(shore_scene_object(s->scene), w, h);
+        shore_scene_round(s->scene, s->cfg.shape == SHORE_ROUND);
+        lv_obj_set_hidden(shore_timeline_object(s->chart), true);
+        return;
+    }
     bool round = s->cfg.shape == SHORE_ROUND;
     bool split = !round && w >= 256 && w * 10 >= h * 19;
     if (s->cfg.panorama)
@@ -398,6 +404,8 @@ static void root_event(lv_event_t *e)
         free(s);
     } else if (code == LV_EVENT_SIZE_CHANGED)
         place(s);
+    else if (s->tile)
+        return;
     else if (code == LV_EVENT_DRAW_POST) {
         paint_t p = shore_paint(e);
         hero(p, s);
@@ -479,7 +487,7 @@ void shore_set(shore_ui_t *s, shore_config_t c)
         return;
     s->hidden = false;
     s->idle_since = lv_tick_get();
-    if (c.playing)
+    if (c.playing && !s->asleep)
         lv_timer_resume(s->timer);
     else
         lv_timer_pause(s->timer);
@@ -490,6 +498,23 @@ void shore_set(shore_ui_t *s, shore_config_t c)
     if (resize)
         place(s);
     sync_widgets(s, series);
+}
+void shore_coast_embed(shore_ui_t *s, bool tile, bool asleep)
+{
+    if (s->asleep != asleep || s->tile != tile) {
+        s->last_tick = s->idle_since = lv_tick_get();
+        s->hidden = false;
+        s->asleep = asleep;
+        if (asleep || !s->cfg.playing)
+            lv_timer_pause(s->timer);
+        else
+            lv_timer_resume(s->timer);
+    }
+    if (s->tile != tile) {
+        s->tile = tile;
+        place(s);
+        lv_obj_invalidate(s->root);
+    }
 }
 bool shore_controls_visible(const shore_ui_t *s)
 {

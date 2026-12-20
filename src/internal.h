@@ -48,6 +48,10 @@ typedef struct {
 void shore_art(uint16_t *buf, int w, int h, int minute, int level, int bay, unsigned phase,
                bool round, shore_motion_t *motion);
 void shore_scene_round(shore_scene_t *s, bool round);
+/* The desktop reuses the coast's own texture, chart and clock. */
+void shore_coast_embed(shore_ui_t *s, bool tile, bool asleep);
+struct shore_meter;
+int shore_meter_sample(const struct shore_meter *m, unsigned i);
 
 #ifdef SHORE_SIM_SNAPSHOT
 /* Browser-only session state. No additional fields on the device. */

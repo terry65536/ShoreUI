@@ -12,6 +12,16 @@
 
 **数据说明**　白屿湾、松岬港、月牙岛和潮汐数据均为虚构。一天内有两次高低潮，按 24 小时循环。适用于交互演示，不能用于出海、赶海或通行判断。
 
+## 把海岸、仪表和灯光放在同一个桌面
+
+打开[触屏桌面](examples/demos/desk.html)，点海景、温度或亮度进入对应页面。点屏幕底部的短横条返回。试着关灯再回到桌面，亮度卡片会变成「已关」。点进仪表拖动曲线，返回后卡片会保留刚选中的读数。
+
+<p><img src="docs/desk-home.png" alt="白屿湾桌面" width="480">　<img src="docs/desk-face.png" alt="圆屏桌面" width="252"></p>
+
+在[离线模拟器](sim/ShoreUI.html)中打开「方案」→「体验触屏桌面」，可将当前设置导出为 HTML 或 ESP32-S3 示例可用的 C 头文件。导出只包含当前选中的一类传感器记录。
+
+[圆屏夜景](examples/demos/desk-round.html) · [缺测回看](examples/demos/desk-log.html) · [用法与接入](docs/DESK.md) · [原生 LVGL 接口](include/shore_desk.h)
+
 ## 保存方案，分享可操作的屏幕
 
 在[离线模拟器](sim/ShoreUI.html)顶部点「方案」。想下次接着调，选「保存可编辑方案」。想让别人直接试手感，选「导出互动演示」。演示只有一个 HTML 文件，在支持 WebAssembly 的浏览器里就能离线操作。

@@ -25,6 +25,10 @@ static int sample(const shore_meter_t *m, unsigned i)
 {
     return m->history[(m->head + i) % SHORE_METER_CAPACITY];
 }
+int shore_meter_sample(const shore_meter_t *m, unsigned i)
+{
+    return m && i < m->count ? sample(m, i) : SHORE_METER_MISSING;
+}
 static unsigned minute(const shore_meter_t *m, unsigned i)
 {
     return (m->cfg.first_minute + i * m->cfg.interval) % 1440;

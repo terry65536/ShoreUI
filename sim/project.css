@@ -28,6 +28,26 @@
 #projectExports button small{display:block;font-weight:400;font-size:12px;line-height:1.6;margin-top:4px;color:#53727b}
 #projectSave{color:#105757;background:#eaf7f4}
 #projectSave:hover{background:#d5f3ec}
+#projectExports #projectDesk{background:#fff6e7;color:#70451e;border-color:#efd5b4}
+#projectExports #projectDesk:hover{background:#ffedcd}
+#projectDesk svg{color:#bd6623}
+#deskPreview{padding:0;width:min(1100px,97vw);height:min(920px,97svh);max-width:none;max-height:none;background:#0b202e;color:#ecfafb}
+#deskPreview[open]{display:flex;flex-direction:column}
+.deskHead{padding:12px 18px;border-bottom:1px solid #345066}
+.deskHead strong{font-size:16px}
+.deskHead button{color:#cde9ef;background:#224254;font-size:13px;padding:10px 14px}
+.deskHead #deskHTML{color:#13303d;background:#87e5d1}
+.deskHead #deskClose{background:transparent;padding:9px}
+#deskFrame{width:100%;min-height:0;flex:1;border:0}
+#deskStatus{padding:9px 14px;text-align:center;color:#c6d9df;font-size:12px;border-top:1px solid #315263}
+@media(max-width:560px){
+ .deskHead{padding:7px 10px}
+ .deskHead .line{gap:5px;width:100%}
+ .deskHead strong{display:none}
+ .deskHead #deskClose{margin-left:auto}
+ .deskHead button{padding:9px;font-size:12px}
+ #deskStatus{font-size:11px;padding:6px}
+}
 #projectExports #projectDemo{background:#142f40;color:white;border-color:#142f40}
 #projectExports #projectDemo:hover{background:#1d445b}
 #projectDemo svg{color:#7fe4ce}

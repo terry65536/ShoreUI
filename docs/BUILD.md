@@ -46,6 +46,22 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.13.0 触屏桌面验证
+
+在仓库根目录运行。第一项只需要 Node.js，HTML 路径可以省略。第二项需要 Python Playwright 和配套的 Chromium。第三、四项需要先运行上面的 Zig 构建命令。
+
+```sh
+node tests/desk.cjs sim/ShoreUI.html
+python tests/desk.py
+node tests/widgets.cjs build
+node tests/desk_export.cjs build
+```
+
+- `desk.cjs` 检查 33 种预设和 9 种边界尺寸，每种使用三套场景。对比不同分块下的桌面、仪表和灯光。海岸曲线的斜线边缘可能随分块改变几个像素，因此分别与相同分块下的独立海岸页比较，返回条单独对照。可在命令末尾增加上一版模拟器路径作为海岸基准。
+- `desk.py` 离线加载方案，操作桌面预览并实际下载 HTML 和 C 头文件。可传入模拟器路径和一个新的空目录以保留样本。
+- `widgets.cjs` 检查两个桌面在同一父容器中的事件隔离、更新、缩放和删除。
+- `desk_export.cjs` 将示例头文件编译进独立的测试模块，与 HTML 桌面在 33 种预设下比较四个页面。可在构建目录参数后依次传入自己导出的可信头文件和配套 HTML。比较采用动画第零帧，与固件启动一致。运行测试不会烧录设备。
+
 ## 0.12.0 本地方案与演示验证
 
 上面的构建命令会把 `sim/device.js`、`sim/project.js`、`sim/project.css` 和 `sim/player.html` 嵌入模拟器。只有模拟器构建启用 `SHORE_SIM_SNAPSHOT`，用于读取和恢复海岸动画进度。

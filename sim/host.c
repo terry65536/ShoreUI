@@ -4,6 +4,7 @@
 #include "shore_meter.h"
 #include "shore_light.h"
 #include "shore_testcard.h"
+#include "shore_desk.h"
 #include <string.h>
 #define EXPORT(name) __attribute__((export_name(#name)))
 #define MAX_SIDE 1024
@@ -19,6 +20,8 @@ static shore_touch_map_t mapping;
 static bool calibrated, rejected;
 static uint16_t frame[MAX_PIXELS], buffer[MAX_SIDE * 24];
 static shore_ui_t *ui;
+static shore_desk_t *desk;
+static unsigned page_events;
 static shore_meter_t *meter;
 static shore_light_t *light;
 static unsigned light_events;
@@ -134,8 +137,9 @@ EXPORT(light_close) void light_close(void)
 }
 EXPORT(light_set) int light_set(int level, int kelvin, int on, int theme)
 {
-    if (!ui || wizard || meter || card || down || level < 1 || level > 100 || kelvin < 2700 ||
-        kelvin > 6500 || kelvin % 100 || (unsigned)on > 1 || (unsigned)theme > SHORE_OLED)
+    if (!ui || desk || wizard || meter || card || down || level < 1 || level > 100 ||
+        kelvin < 2700 || kelvin > 6500 || kelvin % 100 || (unsigned)on > 1 ||
+        (unsigned)theme > SHORE_OLED)
         return 0;
     shore_light_config_t cfg = {shore_get(ui).shape, (shore_theme_t)theme, {level, kelvin, on}};
     if (light) {
@@ -190,7 +194,7 @@ EXPORT(meter_data) int16_t *meter_data(void)
 // Replace the active view only after the entire new history validates.
 static int open_history(int kind, int theme, int first, int interval, int n, bool gaps)
 {
-    if (!ui || wizard || card || light || down || (unsigned)kind > SHORE_VOLTAGE ||
+    if (!ui || desk || wizard || card || light || down || (unsigned)kind > SHORE_VOLTAGE ||
         (unsigned)theme > SHORE_OLED || (unsigned)first >= 1440 || interval < 1 || interval > 15 ||
         n < 1 || n > SHORE_METER_CAPACITY)
         return 0;
@@ -326,7 +330,11 @@ EXPORT(boot) uint16_t *boot(int w, int h, int round)
         down = false;
         lv_indev_read(mouse);
         c = shore_get(ui);
-        lv_obj_delete(shore_object(ui));
+        if (desk) {
+            lv_obj_delete(shore_desk_object(desk));
+            desk = NULL;
+        } else
+            lv_obj_delete(shore_object(ui));
         lv_display_set_resolution(display, w, h);
     }
     size_t capacity = panel_buffer ? w * 24 * sizeof buffer[0] : sizeof buffer;
@@ -421,7 +429,7 @@ static void send_pointer(int x, int y, int pressed)
 void cancel(void);
 EXPORT(cal_begin) int cal_begin(void)
 {
-    if (!ui || wizard || card)
+    if (!ui || desk || wizard || card)
         return 0;
     cancel();
     saved = shore_get(ui);
@@ -520,6 +528,7 @@ EXPORT(touch) void touch(int x, int y, int pressed)
 }
 EXPORT(cancel) void cancel(void)
 {
+    shore_desk_cancel_touch(desk);
     if (wizard)
         shore_calibration_cancel(wizard);
     rejected = false;
@@ -531,6 +540,77 @@ EXPORT(cancel) void cancel(void)
     lv_indev_reset(mouse, NULL);
     lv_indev_read(mouse);
     lv_obj_invalidate(shore_object(ui));
+}
+static void desk_changed(lv_event_t *e)
+{
+    (void)e;
+    ++page_events;
+}
+EXPORT(desk_open)
+int desk_open(int kind, int theme, int first, int interval, int count, int index, int detail,
+              int level, int kelvin, int on, int lamp_theme)
+{
+    if (!ui || wizard || card || meter || light || desk || down || (unsigned)kind > 2 ||
+        (unsigned)theme > 2 || (unsigned)lamp_theme > 2 || (unsigned)first >= 1440 ||
+        interval < 1 || interval > 15 || count < 1 || count > SHORE_METER_CAPACITY || index < 0 ||
+        index >= count || (unsigned)detail > 1 || (unsigned)on > 1 || level < 1 || level > 100 ||
+        kelvin < 2700 || kelvin > 6500 || kelvin % 100)
+        return 0;
+    shore_desk_config_t cfg = SHORE_DESK_DEFAULT;
+    cfg.coast = shore_get(ui);
+    cfg.meter = (shore_meter_config_t){kind, cfg.coast.shape, theme, first, interval};
+    cfg.light = (shore_light_config_t){cfg.coast.shape, lamp_theme, {level, kelvin, on}};
+    shore_desk_t *next = shore_desk_create(lv_screen_active(), &cfg);
+    if (!next)
+        return 0;
+    shore_meter_t *m = shore_desk_meter(next);
+    if (!shore_meter_load_slots(m, first, samples, count) || !shore_meter_select(m, index)) {
+        lv_obj_delete(shore_desk_object(next));
+        return 0;
+    }
+    shore_meter_set_detail(m, detail);
+    shore_sim_restore(shore_desk_coast(next), shore_sim_clock(ui, 0), shore_sim_clock(ui, 1), 0, 0);
+    lv_obj_delete(shore_object(ui));
+    desk = next;
+    ui = shore_desk_coast(desk);
+    shore_set_partial(ui, !whole_scene);
+    page_events = 0;
+    lv_obj_add_event_cb(shore_desk_object(desk), desk_changed, LV_EVENT_VALUE_CHANGED, NULL);
+    shore_desk_refresh(desk);
+    return 1;
+}
+EXPORT(desk_show) int desk_show(int page)
+{
+    return !down && shore_desk_show(desk, (shore_page_t)page);
+}
+EXPORT(desk_info) int desk_info(int i)
+{
+    if (!desk)
+        return -1;
+    shore_reading_t r;
+    shore_light_state_t v;
+    shore_light_read(shore_desk_light(desk), &v);
+    shore_meter_read(shore_desk_meter(desk), &r);
+    switch (i) {
+    case 0:
+        return (int)shore_desk_page(desk);
+    case 1:
+        return r.index;
+    case 2:
+        return r.value;
+    case 3:
+        return shore_meter_window(shore_desk_meter(desk)).detail;
+    case 4:
+        return v.brightness;
+    case 5:
+        return v.kelvin;
+    case 6:
+        return v.on;
+    case 7:
+        return (int)page_events;
+    default:
+        return -1;
+    }
 }
 EXPORT(style) void style(int theme, int panorama, int still)
 {
@@ -557,7 +637,8 @@ EXPORT(scene_clock) uint32_t scene_clock(int field)
 {
     return shore_sim_clock(ui, field);
 }
-EXPORT(scene_restore) int scene_restore(uint32_t phase, uint32_t fraction, unsigned idle, unsigned hidden)
+EXPORT(scene_restore)
+int scene_restore(uint32_t phase, uint32_t fraction, unsigned idle, unsigned hidden)
 {
     return ui && !meter && !light && !wizard && !card && !down &&
            shore_sim_restore(ui, phase, fraction, idle, hidden);

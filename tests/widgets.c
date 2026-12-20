@@ -4,6 +4,7 @@
 #include "shore_touch.h"
 #include "shore_meter.h"
 #include "shore_light.h"
+#include "shore_desk.h"
 #include "shore_testcard.h"
 #include <stddef.h>
 
@@ -273,6 +274,63 @@ EXPORT(card_check) int card_check(int step)
 }
 static shore_light_t *lights[2];
 static int edits[2];
+static shore_desk_t *desks[2];
+static int navigation[2];
+EXPORT(desk_pair) int desk_pair(void)
+{
+    CHECK(!shore_desk_create(NULL, NULL) && !shore_desk_show(NULL, SHORE_DESK_HOME));
+    CHECK(!shore_desk_object(NULL) && !shore_desk_light(NULL) && !shore_desk_meter(NULL));
+    shore_desk_cancel_touch(NULL);
+    shore_desk_refresh(NULL);
+    panel = lv_obj_create(lv_screen_active());
+    CHECK(panel);
+    lv_obj_remove_style_all(panel);
+    lv_obj_set_scrollable(panel, false);
+    lv_obj_set_size(panel, 320, 240);
+    shore_desk_config_t cfg = SHORE_DESK_DEFAULT;
+    cfg.meter.interval = 0;
+    CHECK(!shore_desk_create(panel, &cfg));
+    cfg.meter.interval = 5;
+    cfg.light.state.kelvin = 1;
+    CHECK(!shore_desk_create(panel, &cfg));
+    cfg.light.state.kelvin = 3000;
+    cfg.coast.playing = false;
+    for (int i = 0; i < 2; i++) {
+        cfg.coast.shape = i ? SHORE_ROUND : SHORE_RECT;
+        desks[i] = shore_desk_create(panel, &cfg);
+        CHECK(desks[i]);
+        lv_obj_t *o = shore_desk_object(desks[i]);
+        lv_obj_set_size(o, 128, 128);
+        lv_obj_set_pos(o, 10 + i * 160, 30);
+        navigation[i] = 0;
+        lv_obj_add_event_cb(o, card_changed, LV_EVENT_VALUE_CHANGED, &navigation[i]);
+    }
+    lv_obj_update_layout(panel);
+    return 0;
+}
+EXPORT(check_desks) int check_desks(int stage)
+{
+    shore_desk_t *a = desks[0], *b = desks[1];
+    if (stage == 0) {
+        CHECK(shore_desk_page(a) == SHORE_DESK_LIGHT && shore_desk_page(b) == SHORE_DESK_HOME);
+        CHECK(navigation[0] == 1 && !navigation[1]);
+        CHECK(shore_desk_show(a, SHORE_DESK_HOME));
+        CHECK(shore_meter_push(shore_desk_meter(a), -311));
+        CHECK(shore_meter_push_gap(shore_desk_meter(b)));
+        shore_desk_refresh(a);
+        shore_desk_refresh(b);
+    } else if (stage == 1) {
+        lv_obj_set_size(shore_desk_object(b), 144, 144);
+        lv_obj_update_layout(panel);
+    } else {
+        shore_reading_t r;
+        CHECK(shore_meter_read(shore_desk_meter(a), &r) && r.value == -311);
+        CHECK(shore_meter_read(shore_desk_meter(b), &r) && r.value == SHORE_METER_MISSING);
+        CHECK(shore_desk_page(a) == SHORE_DESK_HOME && navigation[0] == 1);
+        CHECK(shore_desk_page(b) == SHORE_DESK_METER && navigation[1] == 1);
+    }
+    return 0;
+}
 EXPORT(light_pair) int light_pair(void)
 {
     shore_light_config_t cfg = SHORE_LIGHT_DEFAULT;
