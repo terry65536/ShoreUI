@@ -1,0 +1,9 @@
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+__pycache__/
+node_modules/
+.cache/
+*.wasm
+.DS_Store

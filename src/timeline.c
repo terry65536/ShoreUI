@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: MIT
+#include "internal.h"
+#include <stdlib.h>
+
+struct shore_timeline {
+    lv_obj_t *obj;
+    uint16_t sample[97];
+    unsigned count, cursor;
+    uint32_t line, marker;
+    bool ticks;
+};
+static int inset(int w)
+{
+    return bound(w / 27, 9, 28);
+}
+static int value(const shore_timeline_t *t, int x, int w)
+{
+    int f = x * (t->count - 1), i = f / w;
+    if (i >= (int)t->count - 1)
+        return t->sample[t->count - 1];
+    return (t->sample[i] * (w - f % w) + t->sample[i + 1] * (f % w)) / w;
+}
+
+static void chart(shore_timeline_t *t, paint_t p)
+{
+    int margin = inset(p.w), w = p.w - 2 * margin - 1;
+    int font = bound(p.w / 24, 12, 22), thick = bound(w / 155 + 1, 2, 5);
+    int r = bound(w / 75, 4, 10);
+    int bottom = p.h - (t->ticks ? font + font / 2 : r + 3);
+    int top = r + 3, h = bottom - top;
+    if (w < 30 || h < 5)
+        return;
+    int cursor = (t->cursor * w + 500) / 1000, cy = bottom - h * value(t, cursor, w) / 1000;
+    const char *hours[] = {"00", "06", "12", "18", "24"};
+    for (int i = 0; i <= 4; i++) {
+        int x = margin + w * i / 4;
+        if (t->ticks)
+            label(p, x, p.h - font / 2 - 1, font, 0, SOFT, hours[i]);
+        box(p, x, top, 1, h, 0, SOFT, 45);
+    }
+    box(p, margin, bottom, w, 1, 0, SOFT, 55);
+    // A single path sampled in display coordinates. No full-screen chart buffer.
+    int n = smin(w / 3, 96);
+    uint32_t muted = lv_color_to_u32(lv_color_mix(lv_color_hex(t->line), lv_color_hex(INK), 143));
+    int last = bottom - h * value(t, 0, w) / 1000;
+    for (int i = 1; i <= n; i++) {
+        int x = i * w / n, y = bottom - h * value(t, x, w) / 1000;
+        int prev = (i - 1) * w / n;
+        box(p, margin + x, y, 1, bottom - y, 0, t->line, x <= cursor ? 72 : 30);
+        stroke(p, margin + prev, last, margin + x, y, thick, x <= cursor ? t->line : muted, 255);
+        last = y;
+    }
+    for (unsigned i = 1; i + 1 < t->count; i++) {
+        int a = t->sample[i - 1], b = t->sample[i], c = t->sample[i + 1];
+        if (!((a < b && b >= c) || (a > b && b <= c)))
+            continue;
+        int x = w * i / (t->count - 1);
+        if (abs(x - cursor) < r * 3)
+            continue;
+        int y = bottom - h * b / 1000;
+        disc(p, margin + x, y, thick + 1, INK, 255);
+        disc(p, margin + x, y, thick, t->line, 255);
+    }
+    int cx = margin + cursor;
+    box(p, cx, top, thick > 3 ? 2 : 1, h + 1, 0, t->marker, 210);
+    disc(p, cx, cy, r + 3, t->marker, 80);
+    disc(p, cx, cy, r + 1, INK, 255);
+    disc(p, cx, cy, r, t->marker, 255);
+    disc(p, cx, cy, r / 2, PAPER, 255);
+}
+static void timeline_event(lv_event_t *e)
+{
+    shore_timeline_t *t = lv_event_get_user_data(e);
+    lv_event_code_t code = lv_event_get_code(e);
+    if (code == LV_EVENT_DELETE) {
+        free(t);
+        return;
+    }
+    if (code == LV_EVENT_DRAW_MAIN) {
+        chart(t, shore_paint(e));
+        return;
+    }
+    if (code != LV_EVENT_PRESSED && code != LV_EVENT_PRESSING && code != LV_EVENT_RELEASED)
+        return;
+    lv_indev_t *dev = lv_event_get_indev(e);
+    if (!dev || lv_indev_get_type(dev) != LV_INDEV_TYPE_POINTER)
+        return;
+    lv_point_t point;
+    lv_indev_get_point(dev, &point);
+    lv_area_t area;
+    lv_obj_get_coords(t->obj, &area);
+    int w = lv_obj_get_width(t->obj), m = inset(w), span = w - m * 2 - 1;
+    if (span < 1)
+        return;
+    unsigned cursor = bound(point.x - area.x1 - m, 0, span) * 1000 / span;
+    if (t->cursor != cursor || code == LV_EVENT_PRESSED) {
+        shore_timeline_seek(t, cursor);
+        lv_obj_send_event(t->obj, LV_EVENT_VALUE_CHANGED, NULL);
+    }
+}
+shore_timeline_t *shore_timeline_create(lv_obj_t *parent)
+{
+    shore_timeline_t *t = calloc(1, sizeof *t);
+    if (!t)
+        return NULL;
+    t->count = 2;
+    t->ticks = true;
+    t->line = SURF;
+    t->marker = SUN;
+    t->obj = shore_base(parent);
+    lv_obj_add_event_cb(t->obj, timeline_event, LV_EVENT_ALL, t);
+    return t;
+}
+lv_obj_t *shore_timeline_object(shore_timeline_t *t)
+{
+    return t->obj;
+}
+bool shore_timeline_data(shore_timeline_t *t, const uint16_t *v, unsigned n)
+{
+    if (!v || n < 2 || n > 97)
+        return false;
+    for (unsigned i = 0; i < n; i++)
+        t->sample[i] = smin(v[i], 1000);
+    t->count = n;
+    lv_obj_invalidate(t->obj);
+    return true;
+}
+void shore_timeline_seek(shore_timeline_t *t, unsigned cursor)
+{
+    if (cursor > 1000)
+        cursor = 1000;
+    if (cursor != t->cursor) {
+        t->cursor = cursor;
+        lv_obj_invalidate(t->obj);
+    }
+}
+unsigned shore_timeline_cursor(const shore_timeline_t *t)
+{
+    return t->cursor;
+}
+void shore_timeline_ticks(shore_timeline_t *t, bool show)
+{
+    t->ticks = show;
+    lv_obj_invalidate(t->obj);
+}
+void shore_timeline_colors(shore_timeline_t *t, uint32_t line, uint32_t cursor)
+{
+    t->line = line;
+    t->marker = cursor;
+    lv_obj_invalidate(t->obj);
+}

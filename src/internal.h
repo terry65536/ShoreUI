@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+#include "shore_ui.h"
+
+#define INK 0x0b1b2d
+#define PAPER 0xf6f7f3
+#define SOFT 0x9eafc4
+#define SURF 0x54e1ce
+#define SUN 0xffae6c
+static inline int smin(int a, int b)
+{
+    return a < b ? a : b;
+}
+static inline int smax(int a, int b)
+{
+    return a > b ? a : b;
+}
+static inline int bound(int v, int a, int b)
+{
+    return smax(a, smin(v, b));
+}
+typedef struct {
+    lv_layer_t *layer;
+    int x, y, w, h;
+} paint_t;
+lv_obj_t *shore_base(lv_obj_t *parent);
+paint_t shore_paint(lv_event_t *e);
+const lv_font_t *sfont(int size);
+int twidth(int size, const char *s);
+void label(paint_t p, int x, int y, int size, int align, uint32_t color, const char *s);
+void box(paint_t p, int x, int y, int w, int h, int r, uint32_t rgb, int opa);
+void stroke(paint_t p, int x, int y, int xx, int yy, int width, uint32_t rgb, int opa);
+void disc(paint_t p, int x, int y, int r, uint32_t rgb, int opa);
+void shore_art(uint16_t *buf, int w, int h, int minute, int level, int bay, unsigned phase,
+               bool round);
+void shore_scene_round(shore_scene_t *s, bool round);

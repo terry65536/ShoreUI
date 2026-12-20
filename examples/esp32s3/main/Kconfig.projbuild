@@ -1,0 +1,46 @@
+menu "ShoreUI board wiring"
+config SHORE_MOSI
+    int "LCD SPI MOSI"
+    default 11
+config SHORE_SCLK
+    int "LCD SPI SCLK"
+    default 12
+config SHORE_CS
+    int "LCD CS"
+    default 10
+config SHORE_DC
+    int "LCD DC"
+    default 9
+config SHORE_RST
+    int "LCD reset (-1 if not connected)"
+    default 8
+config SHORE_BL
+    int "Backlight enable (-1 if not connected)"
+    default -1
+config SHORE_PORTRAIT
+    bool "ST7789 portrait 240x320 (otherwise 320x240)"
+    default n
+config SHORE_INVERT
+    bool "Invert LCD colors"
+    default y
+config SHORE_TOUCH
+    bool "FT6x36 touch at I2C address 0x38"
+    default y
+if SHORE_TOUCH
+config SHORE_SDA
+    int "Touch SDA"
+    default 5
+config SHORE_SCL
+    int "Touch SCL"
+    default 6
+config SHORE_SWAP
+    bool "Swap touch X/Y"
+    default y if !SHORE_PORTRAIT
+config SHORE_FLIP_X
+    bool "Mirror touch X after swap"
+    default y if !SHORE_PORTRAIT
+config SHORE_FLIP_Y
+    bool "Mirror touch Y after swap"
+    default n
+endif
+endmenu
