@@ -52,6 +52,7 @@ for(const [i,presets] of profiles.entries())for(const [w,h] of presets){
         new Int16Array(e.memory.buffer,e.meter_data(),s.data.length).set(s.data.map(v=>v===null?-32768:v));
         assert(e.desk_add(s.kind,s.theme,s.first,s.step,s.data.length,s.selected,+s.detail));
     }
+    if(scene.palette)assert(e.palette(1,...scene.palette));
     if(extra.length){
         if(scene.state.days)scene.state.days.forEach((day,k)=>assert(e.compare_day(k,day)));
         assert(e.desk_show(scene.state.compare?5:4));

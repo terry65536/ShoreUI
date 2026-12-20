@@ -18,6 +18,7 @@ function openLight(){
  if(active!==null){e.cancel();active=null}
  if(meterMode)closeMeter();
  writeLight(e,light);
+ if(projectPalette)setDevicePalette(e,projectPalette);
  lightMode=true;
  $('lightTab').setAttribute('aria-pressed',true);
  document.body.classList.toggle('lamp',true);
@@ -26,6 +27,7 @@ function openLight(){
 function closeLight(){
  if(active!==null){e.cancel();active=null}
  e.light_close();lightMode=false;
+ setDevicePalette(e,projectPalette);
  $('lightTab').setAttribute('aria-pressed',false);
  document.body.classList.toggle('lamp',false);
  $('sourceLabel').textContent='虚构潮汐 · 仅供演示';
@@ -78,7 +80,8 @@ function lightCode(){
   '    cfg.theme = '+['SHORE_DEEP','SHORE_SAND','SHORE_OLED'][light.theme]+';',
   '    cfg.state = (shore_light_state_t){'+light.level+', '+light.kelvin+', '+(light.on?'true':'false')+'};',
   '    shore_light_t *lamp = shore_light_create(parent, &cfg);',
-  '    if (lamp) {','        lv_obj_add_event_cb(shore_light_object(lamp), changed, LV_EVENT_VALUE_CHANGED, lamp);',
+  '    if (lamp) {',...paletteCode(projectPalette,'light','lamp','        '),
+  '        lv_obj_add_event_cb(shore_light_object(lamp), changed, LV_EVENT_VALUE_CHANGED, lamp);',
   '        output(lamp);','    }','    return lamp;','}'
  ].join('\n');
 }

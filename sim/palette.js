@@ -179,7 +179,7 @@ function reflect(){
     by('fix').disabled=count===3||!!dirty.size;
     by('undo').disabled=!history.length;
     by('redo').disabled=!future.length;
-    by('exportDemo').disabled=by('exportC').disabled=by('save').disabled=!!dirty.size;
+    by('usePalette').disabled=by('exportDemo').disabled=by('exportC').disabled=by('save').disabled=!!dirty.size;
 }
 function clean(){
     for(const i of dirty)by('hex'+i).removeAttribute('aria-invalid');
@@ -289,7 +289,7 @@ function download(name,body,type){
     setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function header(){
-    return ['// SPDX-License-Identifier: MIT','// ShoreUI 0.20.0. RGB888 panel, text, accent, marker.',
+    return ['// SPDX-License-Identifier: MIT','// ShoreUI 0.21.0. RGB888 panel, text, accent, marker.',
       '#pragma once','#include "shore_palette.h"','',
       'static const shore_palette_t shore_project_palette = {',
       '    '+colors.map(c=>'0x'+hex(c)).join(', '),
@@ -309,6 +309,13 @@ async function loadFile(file){
 }
 function init(){
     mod=new WebAssembly.Module(decode(binary));
+    if(initial.embedded&&parent!==window){
+        by('usePalette').hidden=false;
+        by('exportC').classList.remove('primary');
+        by('usePalette').onclick=()=>{
+            if(!dirty.size)parent.postMessage({type:'shore-apply-palette',colors},'*');
+        };
+    }
     for(const s of screens)if(!sizes.some(x=>same(x,s.slice(1))))sizes.push(s.slice(1));
     controls();
     screens.forEach((_,i)=>setupScreen(i));

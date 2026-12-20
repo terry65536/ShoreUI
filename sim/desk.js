@@ -7,7 +7,7 @@ function deskScene(p,all=false,compare=false){
  if(all&&compare)state.compare=true;
  if(all)state.extra=projectKinds.filter(kind=>kind!==p.meter.kind).map(kind=>
     sceneFor({...p,view:'meter',meter:{...p.meter,kind}}).state);
- return {view:'desk',name:p.name,screen:p.screen,state};
+ return {view:'desk',name:p.name,screen:p.screen,state,...paletteFields(p.palette)};
 }
 function deskCode(scene){
  const {coast:c,meter:m,light:l}=scene.state;
@@ -44,9 +44,10 @@ function deskCode(scene){
  if(extra.length)extra.push('    shore_desk_show(desk, '+(scene.state.compare?'SHORE_DESK_COMPARE':'SHORE_DESK_SENSORS')+');');
  return [
  '// SPDX-License-Identifier: MIT',
- '// ShoreUI 0.20.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
+ '// ShoreUI 0.21.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
  '#pragma once',
  '#include "shore_desk.h"',
+ ...(scene.palette?['#include "shore_palette.h"']:[]),
  '',
  'static inline shore_desk_t *shore_desk_from_project(lv_obj_t *parent, shore_shape_t shape)',
  '{',
@@ -79,6 +80,7 @@ function deskCode(scene){
  '    }',
  '    shore_meter_set_detail(meter, '+m.detail+');',
  ...extra,
+ ...paletteCode(scene.palette,'desk','desk'),
  '    shore_desk_refresh(desk);',
  '    return desk;',
  '}',''].join('\n');

@@ -8,6 +8,37 @@ const screenKey=v=>[v.w,v.h,+v.round].join('/');
 const projectScreen=([s,i])=>({w:profiles[s][i][0],h:profiles[s][i][1],round:s===3});
 const bytesLimit=65536;
 let projectName='我的潮间',projectUndo=null;
+let projectPalette=null;
+const colorHex=c=>c.toString(16).padStart(6,'0').toUpperCase();
+const validPalette=v=>Array.isArray(v)&&v.length===4&&
+  [0,1,2,3].every(i=>Number.isInteger(v[i])&&v[i]>=0&&v[i]<=0xffffff);
+const paletteFields=p=>p?{palette:p.slice()}:{};
+function paintPalette(el,colors){
+ el.replaceChildren(...(colors||[]).map(c=>{
+   const chip=document.createElement('i');
+   chip.style.background='#'+colorHex(c);
+   return chip;
+ }));
+ el.title=(colors||[]).map(c=>'#'+colorHex(c)).join(' · ');
+}
+function paletteBar(colors){
+ projectPalette=colors?colors.slice():null;
+ $('themes').hidden=!!projectPalette;
+ $('activePalette').hidden=!projectPalette;
+ paintPalette($('swatches'),projectPalette);
+}
+// Changing the overlay never replaces the LVGL instance, history or touch map.
+function changePalette(colors){
+ if(active!==null){active=null;e.cancel()}
+ setDevicePalette(e,colors);
+ paletteBar(colors);
+ seq=-1;previous='';render();
+}
+function paletteCode(colors,kind,object,indent='    '){
+ if(!colors)return [];
+ return [indent+'const shore_palette_t palette = { '+colors.map(c=>'0x'+colorHex(c)).join(', ')+' };',
+         indent+'shore_'+kind+'_palette('+object+', &palette);'];
+}
 
 function validName(name){
  if(typeof name!=='string'||!name.trim()||name.length>40||/[\u0000-\u001f\u007f]/.test(name))
@@ -28,8 +59,13 @@ function projectCheck(doc){
    need(integer(v.w,128,1024)&&integer(v.h,128,1024)&&bit(v.round)&&(!v.round||v.w===v.h)&&
      v.w*v.h<=655360&&Math.max(v.w,v.h)*10<=Math.min(v.w,v.h)*28,'屏幕尺寸');
  }
- need(doc&&doc.format==='shoreui.project'&&doc.version===1,'文件类型或版本');
- fields(doc,['format','version','name','view','screen','custom','comparison','coast','light','meter','panel'],'文件结构');
+ need(doc&&doc.format==='shoreui.project'&&[1,2].includes(doc.version),'文件类型或版本');
+ const keys=['format','version','name','view','screen','custom','comparison','coast','light','meter','panel'];
+ if(doc.version===2){
+    keys.push('palette');
+    need(validPalette(doc.palette),'方案配色');
+ }
+ fields(doc,keys,'文件结构');
  validName(doc.name);
  need(['coast','meter','light'].includes(doc.view),'主屏视图');
  size(doc.screen);
@@ -88,7 +124,7 @@ function readProject(name=projectName){
  histories.forEach((s,i)=>{
    series[sensors[i].id]={first:s.first,step:s.step,data:s.data.slice(),selected:s.selected,detail:!!s.detail};
  });
- return {format:'shoreui.project',version:1,name:validName(name),
+ return {format:'shoreui.project',version:projectPalette?2:1,name:validName(name),...paletteFields(projectPalette),
    view:lightMode?'light':meterMode?'meter':'coast',screen:{w,h,round:shape===3},custom,
    comparison:pinnedScreens?pinnedScreens.map(projectScreen):null,
    coast:{minute:e.get(0),speed:e.get(1),bay:e.get(2),playing:coastPlaying,
@@ -98,13 +134,13 @@ function readProject(name=projectName){
    meter:{theme:meterVisited?meterTheme:e.get(5),kind:sensors[kind].id,histories:series},panel:panelAccess.read()};
 }
 function sceneFor(p){
- const {view,screen,name}=p;
+ const {view,screen,name}=p,base={view,screen,name,...paletteFields(p.palette)};
  if(view==='meter'){
     const {kind,theme,histories}=p.meter;
     const {first,step,data,selected,detail}=histories[kind];
-    return {view,screen,name,state:{kind:projectKinds.indexOf(kind),theme,first,step,data,selected,detail}};
+    return {...base,state:{kind:projectKinds.indexOf(kind),theme,first,step,data,selected,detail}};
  }
- return {view,screen,name,state:view==='light'?p.light:p.coast};
+ return {...base,state:view==='light'?p.light:p.coast};
 }
 function prepareProject(p){
  const device=bootDevice(engine,sceneFor(p),p.coast);
@@ -154,6 +190,7 @@ function installProject({doc:p,device,sources,visited=true,draft=''}){
  $('dimensions').textContent=w+' × '+h+' px';
  panelAccess.write(p.panel);
  projectName=p.name;
+ paletteBar(p.palette);
  $('projectOpen').title='本地方案 · '+p.name;
  previous='';lastBay=-1;seq=-1;last=0;
  resize();render();
@@ -194,6 +231,9 @@ function initProjects(){
     $('projectView').textContent=sceneName(scene);
     $('projectValue').textContent=sceneValue(scene,device.api);
     $('projectBadge').textContent=pending?(undoing?'撤销预览':'待载入'):'当前主屏';
+    $('projectColorBar').hidden=!p.palette;
+    $('projectRestore').hidden=!!pending;
+    paintPalette($('projectColors'),p.palette);
     const values=Object.values(p.meter.histories).flatMap(v=>v.data);
     const items=['3 类传感器，共 '+values.length+' 条，含 '+values.filter(v=>v===null).length+' 条缺测'];
     if(p.custom.length)items.push(p.custom.length+' 个自定义尺寸');
@@ -281,10 +321,21 @@ function initProjects(){
     ticket++;
     try{openDesk(projectCheck(readProject(name.value)))}catch(err){notice(err.message,true)}
  };
+ function updatePalette(colors){
+    changePalette(colors);
+    if(!dialog.open)return;
+    const draft=name.value;
+    current();name.value=draft;
+    dialog.scrollTop=0;
+    notice(colors?'已应用到本页。保存方案后可保留配色。':'已恢复各视图原有的内置配色。');
+ }
+ $('projectRestore').onclick=$('restorePalette').onclick=()=>updatePalette(null);
  function openControl(isPicker,studio=false){
+    if(pending||active!==null)return;
+    ticket++;
     const d=$('rulerDialog'),frame=$('rulerFrame');
     const common={screen:[w,h,+(shape===3)],theme:e.get(5)};
-    const initial=studio?{colors:[0x171932,0xf4f3ff,0xa49dff,0xffb882],screens:[[0,...common.screen],[1,320,170,0],[2,240,240,1]]}:
+    const initial=studio?{embedded:true,colors:projectPalette||[0x171932,0xf4f3ff,0xa49dff,0xffb882],screens:[[0,...common.screen],[1,320,170,0],[2,240,240,1]]}:
        isPicker?{...common,hsv:[1720,704,918],slots:[0xff886b,0xffd07e,0x50e5cf,0xb19dff]}:
        {...common,mode:0,lo:160,hi:320,step:5,value:235,decimals:1};
     frame.title=studio?'主题工坊':isPicker?'触摸取色盘':'触摸刻度尺';
@@ -293,12 +344,24 @@ function initProjects(){
     frame.srcdoc=(studio?paletteSource:isPicker?pickerSource:rulerSource).replace(prefix+'INIT__',JSON.stringify(initial))
        .replace(prefix+'BYTES__',bytes64(projectBytes)).replace(prefix+'LEGAL__',bytes64(new TextEncoder().encode($('legal').textContent)));
     $('closeRuler').onclick=()=>d.close();
-    d.onclose=()=>{if(!d.open)frame.removeAttribute('srcdoc')};
+    // A sandboxed srcdoc has an opaque origin. Accept only the live studio
+    // window and four checked numbers. No project data goes into the frame.
+    function receive(ev){
+       if(!d.open||pending||ev.source!==frame.contentWindow||
+          ev.data?.type!=='shore-apply-palette'||!validPalette(ev.data.colors))return;
+       updatePalette(ev.data.colors);
+       d.close();
+    }
+    if(studio)window.addEventListener('message',receive);
+    d.onclose=()=>{
+       window.removeEventListener('message',receive);
+       if(!d.open)frame.removeAttribute('srcdoc');
+    };
     d.showModal();
  };
  $('projectRuler').onclick=()=>openControl(false);
  $('projectPicker').onclick=()=>openControl(true);
- $('projectPalette').onclick=()=>openControl(false,true);
+ $('projectPalette').onclick=$('quickPalette').onclick=$('editPalette').onclick=()=>openControl(false,true);
  $('projectSave').onclick=()=>save(false);
  $('projectDemo').onclick=()=>save(true);
 }

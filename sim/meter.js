@@ -73,6 +73,7 @@ function loadSeries(i,s){
  if(!e.meter_slots(i,meterTheme,s.first,s.step,s.data.length))throw Error('未能载入读数，请松开触点后再试');
  e.meter_pick(s.selected);
  if(s.detail)e.meter_detail(1);
+ if(projectPalette)setDevicePalette(e,projectPalette);
 }
 function useMeter(i,s=histories[i]){
  if(lightMode)closeLight();
@@ -91,6 +92,7 @@ function closeMeter(){
  if(active!==null){e.cancel();active=null}
  currentSeries().selected=e.meter_info(1);
  e.meter_close();meterMode=false;
+ setDevicePalette(e,projectPalette);
  $('meterTab').setAttribute('aria-pressed',false);
  document.body.classList.toggle('meter',false);
  $('sourceLabel').textContent='虚构潮汐 · 仅供演示';
@@ -164,7 +166,7 @@ function meterKey(ev){
    ev.preventDefault();e.meter_pick(Math.max(0,Math.min(max,target)));render();
  }else if((ev.key==='z'||ev.key==='Z')&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){
    ev.preventDefault();if(!ev.repeat)$('detailToggle').click();
- }else if(ev.key==='t'){
+ }else if(ev.key==='t'&&!projectPalette){
    meterTheme=(meterTheme+1)%3;e.meter_style(meterTheme);render();
  }
 }
@@ -183,6 +185,7 @@ function meterCode(){
   '    static const int16_t data[] = {',lines.join(',\n'),'    };',
   '    shore_meter_t *m = shore_meter_create(parent, &cfg);',
   '    if (!m) return NULL;',
+  ...paletteCode(projectPalette,'meter','m'),
   '    if (!'+(gaps?'shore_meter_load_slots':'shore_meter_load')+'(m, '+s.first+', data, sizeof data / sizeof data[0])) {',
   '        lv_obj_delete(shore_meter_object(m));','        return NULL;','    }',
   '    shore_meter_select(m, '+s.selected+');',

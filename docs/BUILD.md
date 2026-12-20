@@ -46,6 +46,20 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.21.0 方案配色验证
+
+在仓库根目录完成模拟器构建后运行以下命令。
+
+```sh
+python tests/themed.py build/ShoreUI.html build/themed-samples
+node tests/themed_export.cjs build build/themed-samples
+node tests/desk_export.cjs build build/themed-samples/themed.h build/themed-samples/themed.html
+```
+
+第一条通过 Playwright 在离线 Chromium 中操作工坊、导入方案、恢复内置主题并撤销载入。测试逐像素核对海岸、传感器和灯光三类多屏预览，保存三类视图在矩形和圆屏上的六段接入代码、桌面头文件、互动演示及截图。省略两个参数会使用随库的模拟器和临时目录。
+
+第二条用 Zig 编译六段接入代码，在 33 种屏幕上和单屏演示逐像素比较。第三条编译导出的桌面头文件，逐像素对照同一配色和读数的 HTML 桌面。可将第三条命令的最后两个参数替换为 `examples/profiles/themed.h` 和 `examples/demos/themed.html` 复测随库示例。只编译自己生成或信任的代码。
+
 ## 0.20.0 主题工坊验证
 
 ```sh

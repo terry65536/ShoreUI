@@ -19,7 +19,11 @@
 | 保存演示 | 单个离线 HTML，保留配色、各屏尺寸和示例类型。重新打开时加载示例初始读数，不记录输入草稿、当前选点或临时页面 |
 | 导出 C 头文件 | `shore_palette_local.h`，含常量 `shore_project_palette`，可交给任一支持配色的 C 控件 |
 
-从主模拟器进入时，第一屏继承主屏尺寸，演示使用内置样本。编辑器不会改动原方案。只加载本地、最多 2 KiB 的 `shore-palette/1` 配色文件。载入失败时原配色保留。
+从主模拟器进入时，第一屏继承主屏尺寸，已有的方案配色也会带入。三屏使用内置样本，主屏传感器记录保留在模拟器中。工坊支持载入本地、最多 2 KiB 的 `shore-palette/1` 配色文件。载入失败时原配色保留。
+
+**应用到方案**　从模拟器打开时，点右上角的「应用到方案」才会把四种颜色写回当前页面。直接关闭工坊会放弃这次试色。单独打开或从工坊导出的演示不会出现写回按钮。要用自己的数据试色，应用后点主屏「多屏预览」。全景海岸保留原插画色彩，可以切回潮汐仪表查看面板和曲线。
+
+**保存与接入**　在「方案」中保存[可编辑文件](PROJECTS.md)，或在主屏点「接入代码」生成当前视图的初始化函数。「体验触屏桌面」导出的 HTML 与 C 头文件也会保留配色，详见[暮港示例](../examples/profiles/themed.h)。使用这种桌面头文件时启用 `SHORE_DESK_LOCAL` 即可。若另外启用 `SHORE_PALETTE_LOCAL`，板端会在创建桌面后用独立配色覆盖方案配色。
 
 [暮湾 JSON](../examples/profiles/palette.json) · [暮湾 C 配置](../examples/profiles/palette.h) · [杏仁 JSON](../examples/profiles/palette-sand.json) · [杏仁 C 配置](../examples/profiles/palette-sand.h)
 

@@ -1,5 +1,11 @@
 # 版本记录
 
+## 0.21.0
+
+- 在主屏或「方案」里打开主题工坊，确认后即可把四种颜色用到海岸仪表、传感器和灯光。切换尺寸、多屏预览、生成接入代码时保留配色。
+- 带自定义配色的方案使用版本 2。载入、取消、撤销和恢复内置配色均保留原有数据边界。继续支持版本 1。
+- 新增[暮港桌面](examples/demos/themed.html)、[可编辑方案](examples/projects/themed.shore.json)、[ESP32-S3 头文件](examples/profiles/themed.h)及[跨屏像素测试](tests/themed.py)。
+
 ## 0.20.0
 
 - 新增[主题工坊](docs/PALETTE.md)，用三块独立的 LVGL 预览屏同时试用配色。支持四套预设、触摸取色、HEX 编辑、RGB565 对比度提示、撤销与重做。

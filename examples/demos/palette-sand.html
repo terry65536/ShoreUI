@@ -6,6 +6,12 @@
 <title>ShoreUI · 主题工坊</title>
 <style>/* SPDX-License-Identifier: MIT */
 *{box-sizing:border-box}
+#usePalette[hidden]{display:none}
+@media(max-width:805px){
+ header:has(#usePalette:not([hidden])){flex-wrap:wrap;justify-content:center}
+ #usePalette:not([hidden]){flex:1}
+ header:has(#usePalette:not([hidden])) .actions{flex-wrap:wrap;justify-content:center}
+}
 :root{--ink:#1c2544;--muted:#626e87;--edge:#dce2ef;--a:#5158c8;font:14px/1.5 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink);background:#f3f5fb}
 body{margin:0;min-height:100svh;display:flex;flex-direction:column}
 header,footer,.bar,.brand,.actions,nav,.live,.filebar,.selects{display:flex;align-items:center;gap:10px}
@@ -122,6 +128,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto;fo
   <button id="reset" title="还原打开时的配色与屏幕" aria-label="还原"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6"></path></svg><span>还原</span></button>
   <button id="exportDemo">保存演示</button>
   <button id="exportC" class="primary"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"></path></svg>导出 C 头文件</button>
+  <button id="usePalette" class="primary" hidden="">应用到方案</button>
  </div>
 </header>
 <main>
@@ -337,7 +344,7 @@ function reflect(){
     by('fix').disabled=count===3||!!dirty.size;
     by('undo').disabled=!history.length;
     by('redo').disabled=!future.length;
-    by('exportDemo').disabled=by('exportC').disabled=by('save').disabled=!!dirty.size;
+    by('usePalette').disabled=by('exportDemo').disabled=by('exportC').disabled=by('save').disabled=!!dirty.size;
 }
 function clean(){
     for(const i of dirty)by('hex'+i).removeAttribute('aria-invalid');
@@ -447,7 +454,7 @@ function download(name,body,type){
     setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function header(){
-    return ['// SPDX-License-Identifier: MIT','// ShoreUI 0.20.0. RGB888 panel, text, accent, marker.',
+    return ['// SPDX-License-Identifier: MIT','// ShoreUI 0.21.0. RGB888 panel, text, accent, marker.',
       '#pragma once','#include "shore_palette.h"','',
       'static const shore_palette_t shore_project_palette = {',
       '    '+colors.map(c=>'0x'+hex(c)).join(', '),
@@ -467,6 +474,13 @@ async function loadFile(file){
 }
 function init(){
     mod=new WebAssembly.Module(decode(binary));
+    if(initial.embedded&&parent!==window){
+        by('usePalette').hidden=false;
+        by('exportC').classList.remove('primary');
+        by('usePalette').onclick=()=>{
+            if(!dirty.size)parent.postMessage({type:'shore-apply-palette',colors},'*');
+        };
+    }
     for(const s of screens)if(!sizes.some(x=>same(x,s.slice(1))))sizes.push(s.slice(1));
     controls();
     screens.forEach((_,i)=>setupScreen(i));

@@ -65,6 +65,10 @@ function labMount(specs){
        if(!api.meter_slots(lab.quantity,lab.state.theme,first,step,data.length))
          throw Error('读取曲线失败，请关闭预览后重试');
     }
+    if(projectPalette){
+       if(lab.lamp)writeLight(api,lab.state);
+       setDevicePalette(api,projectPalette);
+    }
  }
  [...$('labSets').children].forEach((b,i)=>b.setAttribute('aria-pressed',labGroups[i].every((g,j)=>labKey(g)===labKey(specs[j]))));
  $('labDeck').style.setProperty('--cols',specs.map(([s])=>'minmax(0,'+[1.26,.82,1,1][s]+'fr)').join(' '));
@@ -106,8 +110,8 @@ function labDraw(leader=null){
  $('labSeek').value=index;
  $('labSeek').setAttribute('aria-valuetext',time+' '+labStatus(s));
  $('labValue').textContent=labStatus(s);
- $('labTheme').selectedIndex=s.theme;
- $('labTheme').disabled=!!s.panorama;
+ $('labTheme').selectedIndex=projectPalette?3:s.theme;
+ $('labTheme').disabled=!!s.panorama||!!projectPalette;
  if(lab.lamp){
    $('labView').textContent=s.on?'关灯':'开灯';
    $('labView').setAttribute('aria-pressed',!!s.on);

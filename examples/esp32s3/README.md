@@ -68,6 +68,8 @@ idf.py build
 
 要载入自己的方案，在模拟器点「方案」→「体验触屏桌面」→「下载 C 头文件」，将文件保存为 `main/shore_desk_local.h`，再启用 `SHORE_DESK_LOCAL`。已有同名文件请另存。也可以用[白屿湾示例头文件](../profiles/desk-sunset.h)试编译。这个头文件包含读数，请留意分享范围。屏幕规格、触摸、校准和引脚沿用板级配置。详见[桌面指南](../../docs/DESK.md)。
 
+使用[暮港桌面头文件](../profiles/themed.h)时，项目配色已包含在 `shore_desk_from_project` 中。保留 `SHORE_PALETTE_LOCAL` 关闭即可看到[演示中的配色](../demos/themed.html)。如果另行启用该开关，独立配色会覆盖桌面配色。
+
 ### 多项传感器总览
 
 启用 `SHORE_DESK_DEMO` 后，打开 `SHORE_DESK_SENSORS` 即可使用内置温度、湿度和电压示例。示例使用固定样本，不要求传感器接线。若启用 `SHORE_DESK_LOCAL`，启动画面与传感器类型由导出的头文件决定，内置总览选项会隐藏。参阅[导出说明、示例文件和采样更新方式](../../docs/SENSORS.md)。

@@ -207,6 +207,9 @@ voltage,1,3.31</pre>
 // SPDX-License-Identifier: MIT
 // Shared between the editor's isolated import preview and standalone demos.
 // A scene contains only one view. No references to editor globals here.
+function setDevicePalette(api,colors){
+ if(!(colors?api.palette(1,...colors):api.palette(0,0,0,0,0)))throw Error('未能切换配色，请松开触点后再试。');
+}
 function bootDevice(module,scene,coast=null){
  const api=new WebAssembly.Instance(module,{}).exports;
  api._initialize();
@@ -244,6 +247,7 @@ function bootDevice(module,scene,coast=null){
       !api.meter_pick(s.selected)||!api.meter_detail(+s.detail))
        throw Error('传感器记录无法载入。');
  }
+ if(scene.palette)setDevicePalette(api,scene.palette);
  api.redraw();api.take_regions();
  return {api,address};
 }

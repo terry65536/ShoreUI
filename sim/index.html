@@ -430,13 +430,17 @@ aside{padding-top:22px}
 <div class="foot"><div class="line"><svg><use href="#i-touch"/></svg><span id="touchHint">轻触海面暂停，长按切换视图</span></div><span id="memory"></span></div>
 </section>
 <aside>
-<div class="line"><h1>预览设置</h1><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg>重置</button></div>
+<div class="line"><h1>预览设置</h1><div class="line"><button id="quickPalette">主题工坊</button><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg>重置</button></div></div>
 <div class="group">
 <div class="line"><h2>屏幕规格</h2><div><button id="custom">自定义尺寸</button> <button id="panelOpen">面板适配</button></div></div>
 <div class="four shape" id="shapes">
 <button><i></i>横屏</button><button><i></i>竖屏</button><button><i></i>方屏</button><button><i></i>圆屏</button>
 </div>
 <select id="resolution" aria-label="屏幕分辨率"></select>
+<div class="line" id="activePalette" hidden>
+ <button id="editPalette" aria-label="编辑方案配色"><span class="colorSet" id="swatches"></span>方案配色</button>
+ <button id="restorePalette">恢复内置</button>
+</div>
 <div id="themes" role="group" aria-label="仪表配色">
 <button><i style="--a:#0b1b2d;--b:#54e1ce"></i>深海</button><button><i style="--a:#ffefce;--b:#00776c"></i>浅沙</button><button><i style="--a:#000;--b:#b7f95b"></i>纯黑</button></div>
 </div>
@@ -494,7 +498,7 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4m12-8 4 4-4 4"/></svg>左右滑动海面跳到相邻潮次</p>
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 </div>
-<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.20.0 · 许可</button></div>
+<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.21.0 · 许可</button></div>
 </aside>
 </main>
 <dialog id="repairDialog" aria-labelledby="repairTitle"><form id="repairForm">
@@ -560,6 +564,7 @@ aside{padding-top:22px}
   <div class="line pjCaption"><span id="projectBadge"></span><span id="projectSize"></span></div>
   <div class="pjDevice"><canvas id="projectFrame" aria-label="当前方案的 LVGL 画面"></canvas></div>
   <div class="line pjCaption"><strong id="projectView"></strong><span id="projectValue"></span></div>
+  <div id="projectColorBar" class="line" hidden><span class="colorSet" id="projectColors"></span><span>方案配色</span><button id="projectRestore">恢复内置</button></div>
  </div>
  <div class="pjActions">
   <label for="projectName">方案名称</label><input id="projectName" maxlength="40" autocomplete="off" placeholder="输入方案名称">
@@ -570,7 +575,7 @@ aside{padding-top:22px}
    <button id="projectDesk"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 12h20M12 12v9"/></svg><span>体验触屏桌面<small id="deskScope"></small></span></button>
    <button id="projectRuler"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 5v5m4-5v3m4-3v5m4-5v3"/></svg><span>触摸刻度尺<small>沿用当前屏幕 · 独立设置范围与步长</small></span></button>
    <button id="projectPicker"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="8" cy="10" r="2"/><circle cx="15" cy="7" r="1"/><path d="m5 17 6-3 6 5M11 14l7-3"/></svg><span>触摸取色盘<small>选色、保存色板 · 查看 RGB565</small></span></button>
-   <button id="projectPalette"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 12h20M12 12v9"/></svg><span>主题工坊<small>三屏实时预览 · 配色与对比度</small></span></button>
+   <button id="projectPalette"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 12h20M12 12v9"/></svg><span>主题工坊<small>试配色 · 应用到方案和导出文件</small></span></button>
   </div>
   <div id="projectConfirm" hidden>
    <p id="projectWarning"></p>
@@ -615,7 +620,7 @@ aside{padding-top:22px}
 <div id="labTools">
  <div id="labSets" role="group" aria-label="屏幕组合"><button>混合屏</button><button>小尺寸</button><button>圆屏</button></div>
  <button id="labView"></button>
- <select id="labTheme" aria-label="三屏配色"><option>深海</option><option>浅沙</option><option>纯黑</option></select>
+ <select id="labTheme" aria-label="三屏配色"><option>深海</option><option>浅沙</option><option>纯黑</option><option disabled hidden>方案配色</option></select>
 </div>
 <div id="labDeck"></div>
 <div id="labTrack">
@@ -798,6 +803,7 @@ function display(){
  active=null;ptr=e.boot(w,h,shape===3);if(!ptr)throw Error('分辨率超出缓冲区');
  if(meterMode)loadSeries(kind,currentSeries());
  if(lightMode)writeLight(e,light);
+ if(!meterMode&&projectPalette)setDevicePalette(e,projectPalette);
  canvas.width=w;canvas.height=h;img=ctx.createImageData(w,h);
  $('device').classList.toggle('circle',shape===3);
  $('dimensions').textContent=w+' × '+h+' px';
@@ -836,6 +842,7 @@ function compareAnimation(speed){
    if(!start)throw Error('无法建立对照画面');
    x.set(e.get(0),speed,e.get(2),1);
    x.style(e.get(5),e.get(6),0);
+   if(projectPalette)setDevicePalette(x,projectPalette);
    x.redraw();x.take_regions();
    return ()=>{
      const before=x.get(9),seq=x.redraw();
@@ -998,7 +1005,7 @@ function init(){
  $('rate').onchange=ev=>set(undefined,+ev.target.value);
  $('bay').onchange=ev=>set(undefined,undefined,ev.target.selectedIndex);
  $('play').onclick=()=>action(0);$('prev').onclick=()=>action(2);$('next').onclick=()=>action(3);
- $('reset').onclick=()=>{if(meterMode)closeMeter();if(lightMode)closeLight();light=lightDefault();e.style(0,0,0);choose(0);set(1062,60,0,1)};
+ $('reset').onclick=()=>{paletteBar(null);if(meterMode)closeMeter();if(lightMode)closeLight();light=lightDefault();e.style(0,0,0);choose(0);set(1062,60,0,1)};
  $('focus').onclick=focusMode;
  $('calibrate').onclick=()=>{
     cancelPointer();
@@ -1032,7 +1039,7 @@ function init(){
        ev.preventDefault();set((e.get(0)+(ev.key==='ArrowLeft'?1439:1))%1440,undefined,undefined,0);return
     }
     const cmd={' ':0,ArrowLeft:5,ArrowRight:6,v:7,t:8}[ev.key];
-    if(cmd!==undefined){ev.preventDefault();action(cmd)}
+    if(cmd!==undefined&&!(cmd===8&&projectPalette)){ev.preventDefault();action(cmd)}
  });
  $('save').onclick=()=>{
     $('shotTitle').textContent='保存截图';
@@ -1054,9 +1061,21 @@ function init(){
     $('title').textContent=legal?'开源许可':'接入 LVGL 9.6';
     $('snippet').hidden=legal;$('licenses').hidden=!legal;
     $('hint').textContent=w+' × '+h+' · '+(shape===3?'圆屏':'矩形显示区');
-    $('sample').textContent='#include "shore_ui.h"\n\nvoid show_shore(lv_obj_t *parent)\n{\n    shore_config_t cfg = SHORE_DEFAULT;\n    cfg.minute = '+e.get(0)+';\n    cfg.speed = '+e.get(1)+';\n    cfg.playing = '+(e.get(3)?'true':'false')+';\n    cfg.bay = '+e.get(2)+';\n    cfg.shape = '+(shape===3?'SHORE_ROUND':'SHORE_RECT')+';\n    cfg.theme = '+['SHORE_DEEP','SHORE_SAND','SHORE_OLED'][e.get(5)]+';\n    cfg.panorama = '+(e.get(6)?'true':'false')+';\n    cfg.still = '+(e.get(7)?'true':'false')+';\n    shore_create(parent, &cfg);\n}';
+    const create=projectPalette?['    shore_ui_t *ui = shore_create(parent, &cfg);',
+       '    if (!ui) return;',...paletteCode(projectPalette,'ui','ui')]:['    shore_create(parent, &cfg);'];
+    $('sample').textContent=['#include "shore_ui.h"','','void show_shore(lv_obj_t *parent)','{',
+       '    shore_config_t cfg = SHORE_DEFAULT;',
+       '    cfg.minute = '+e.get(0)+';',
+       '    cfg.speed = '+e.get(1)+';',
+       '    cfg.playing = '+!!e.get(3)+';',
+       '    cfg.bay = '+e.get(2)+';',
+       '    cfg.shape = '+(shape===3?'SHORE_ROUND':'SHORE_RECT')+';',
+       '    cfg.theme = '+['SHORE_DEEP','SHORE_SAND','SHORE_OLED'][e.get(5)]+';',
+       '    cfg.panorama = '+!!e.get(6)+';',
+       '    cfg.still = '+!!e.get(7)+';',...create,'}'].join('\n');
     if(meterMode&&!legal){$('sample').textContent=meterCode();$('title').textContent='接入传感器仪表';$('hint').textContent='已包含当前 '+currentSeries().data.length+' 条读数'}
     if(lightMode&&!legal){$('sample').textContent=lightCode();$('title').textContent='接入灯光调节器';$('hint').textContent='当前配色与设置 · 10 位双路输出示例'}
+    if(projectPalette&&!legal)$('sample').textContent='#include "shore_palette.h"\n'+$('sample').textContent;
     $('copy').textContent='复制代码';$('modal').showModal()
  }
  $('code').onclick=()=>modal(false);$('about').onclick=()=>modal(true);
