@@ -17,6 +17,8 @@ function pixels(first,last){
     e.redraw();
     return new Uint16Array(e.memory.buffer,addr,320*240).slice(first*320,last*320);
 }
+check(e.check_palette());
+console.log('Palette isolation, child inheritance, atomic rejection and preset restoration passed.');
 check(e.check_rgb());
 console.log('All 16,777,216 RGB888 colors round-trip through HSV and match RGB565.');
 check(e.check_picker(0));e.redraw();

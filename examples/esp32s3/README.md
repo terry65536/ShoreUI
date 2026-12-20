@@ -28,6 +28,7 @@ idf.py build
 | 选项 | 取值 |
 | --- | --- |
 | `SHORE_DISPLAY_PROFILE` | 位于接线菜单，默认关闭。启用后从 `main/shore_display_local.h` 读取显示配置，优先于原有的横竖屏和反色菜单 |
+| `SHORE_PALETTE_LOCAL` | 默认关闭。将[主题工坊](../demos/palette.html)导出的头文件放在 `main/shore_palette_local.h`，保留已有同名文件。可与各演示组合，校准向导和验屏图保持原色。参见[配色指南](../../docs/PALETTE.md) |
 | `SHORE_PICKER_DEMO` | 默认关闭。桌面关闭时可选，显示[触摸取色盘](../../docs/PICKER.md)，串口输出 RGB888 和 RGB565，不驱动 LED |
 | `SHORE_PICKER_LOCAL` | 启用取色盘后可选。把[取色盘](../demos/picker.html)导出的头文件放到 `main/shore_picker_local.h`，保留已有同名文件。色板在运行期间保存在 RAM 中 |
 | `SHORE_RULER_DEMO` | 默认关闭。桌面和取色盘关闭时可选，显示[触摸刻度尺](../../docs/RULER.md)，用户调值后写入串口日志 |

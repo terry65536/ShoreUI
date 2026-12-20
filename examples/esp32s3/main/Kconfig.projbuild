@@ -63,6 +63,12 @@ endif
 endmenu
 
 menu "ShoreUI startup"
+config SHORE_PALETTE_LOCAL
+    bool "Apply main/shore_palette_local.h from the theme editor"
+    default n
+    help
+        Optional local palette for the application. Panel test and touch
+        calibration keep their reference colors.
 config SHORE_DESK_DEMO
     bool "Start on the touch desktop (coast, sensor and light)"
     default n

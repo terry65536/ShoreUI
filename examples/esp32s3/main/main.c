@@ -19,6 +19,9 @@
 #endif
 
 #include "shore_display.h"
+#if defined(CONFIG_SHORE_PALETTE_LOCAL) && !SHORE_LCD_TEST
+#include "shore_palette_local.h"
+#endif
 #define FACE (SHORE_LCD_ROUND ? SHORE_ROUND : SHORE_RECT)
 static const char *TAG = "ShoreUI";
 
@@ -499,6 +502,22 @@ void app_main(void)
 #ifdef CONFIG_SHORE_WHOLE_SCENE
     shore_set_partial(ui, false);
 #endif
+#endif
+#if defined(CONFIG_SHORE_PALETTE_LOCAL) && !SHORE_LCD_TEST
+#if defined(CONFIG_SHORE_DESK_DEMO)
+    bool themed = shore_desk_palette(ui, &shore_project_palette);
+#elif defined(CONFIG_SHORE_PICKER_DEMO)
+    bool themed = shore_picker_palette(ui, &shore_project_palette);
+#elif defined(CONFIG_SHORE_RULER_DEMO)
+    bool themed = shore_ruler_palette(ui, &shore_project_palette);
+#elif defined(CONFIG_SHORE_LIGHT_DEMO)
+    bool themed = shore_light_palette(ui, &shore_project_palette);
+#elif defined(CONFIG_SHORE_METER_DEMO)
+    bool themed = shore_meter_palette(ui, &shore_project_palette);
+#else
+    bool themed = shore_ui_palette(ui, &shore_project_palette);
+#endif
+    ESP_ERROR_CHECK(themed ? ESP_OK : ESP_ERR_INVALID_ARG);
 #endif
 #ifdef CONFIG_SHORE_TOUCH
     add_touch(display, ui);

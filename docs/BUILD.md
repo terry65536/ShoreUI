@@ -46,6 +46,20 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.20.0 主题工坊验证
+
+```sh
+node tests/palette.cjs
+python tests/palette.py
+node tests/widgets.cjs build
+node tests/palette_export.cjs build
+```
+
+- 第一条直接运行离线模拟器中的 LVGL。33 种预设加 6 种边界尺寸，覆盖 9 种模式。检查 351 组换色与还原画面、1,404 次非法色值写入，以及键盘草稿、曲线选点和常用色。
+- 第二条使用 Python Playwright 和 Chromium 在离线模式验证三屏、移动端、HEX、取色盘、对比度、撤销、导入、导出、独立演示和主方案隔离。用 `python tests/palette.py build/ShoreUI.html samples` 可保存样本和截图。模拟器构建时也生成 `build/palette.html`。
+- 后两条使用上文的 Zig 构建目录。组件测试覆盖配色复制、同屏实例、后加入的传感器、键盘继承与主题恢复。将两份随包附带的可信 C 配色头文件分别重新编译，对照 594 帧画面和两份配色 JSON。
+- 使用本地 ESP-IDF 5.5 编译参数与缓存依赖，交叉编译 96 种示例配置，链接 21 份 ESP32-S3 ELF。覆盖海岸、灯光、仪表、桌面、刻度尺和取色盘的本地主题设置。未烧录实机。
+
 ## 0.19.0 触摸取色盘验证
 
 ```sh
@@ -271,6 +285,7 @@ python tests/multiscreen.py build/ShoreUI.html build/multiscreen
 | 位置 | 内容 |
 | --- | --- |
 | `include/shore_ui.h` | 外部接口和句柄生命周期 |
+| `include/shore_palette.h`、`src/palette.c` | 独立实例的配色、派生颜色和内置主题还原 |
 | `include/shore_picker.h`、`src/picker.c` | 触摸取色盘、常用色与定点颜色换算 |
 | `include/shore_keypad.h`、`src/keypad.c` | 触屏数字键盘、定点数校验和独立输入事件 |
 | `include/shore_ruler.h`、`src/ruler.c` | 刻度尺、滑条和按需打开的数字键盘 |

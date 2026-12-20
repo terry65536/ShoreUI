@@ -7,6 +7,7 @@
 #include <string.h>
 
 struct shore_meter {
+    shore_skin_t skin;
     lv_obj_t *obj;
     shore_meter_config_t cfg;
     int64_t day;
@@ -367,6 +368,8 @@ static int fit(int size, int max_width, const char *str)
 }
 static uint32_t accent(const shore_meter_t *m)
 {
+    if (m->skin.active)
+        return m->skin.colors.line;
     static const uint32_t light[] = {0x007a68, 0x225fbb, 0xa0440b};
     static const uint32_t dark[] = {0x51e6cb, 0x7ebaff, 0xffb966};
     return (m->cfg.theme == SHORE_SAND ? light : dark)[m->cfg.quantity];
@@ -396,13 +399,15 @@ void shore_meter_icon(paint_t p, int x, int y, int r, uint32_t ink, int kind)
 }
 static uint32_t gap_ink(const shore_meter_t *m)
 {
+    if (m->skin.active)
+        return m->skin.colors.marker;
     return m->cfg.theme == SHORE_SAND ? 0xa44132 : 0xff967e;
 }
 static void heading(const shore_meter_t *m, paint_t p, layout_t l, const shore_reading_t *v)
 {
     static const char *titles[] = {"温度", "湿度", "电压"};
     static const char *units[] = {"°C", "%", "V"};
-    const shore_colors_t *c = shore_colors(m->cfg.theme);
+    const shore_colors_t *c = shore_skin_colors(&m->skin, m->cfg.theme);
     uint32_t color = accent(m), mark = v->latest ? color : c->marker;
     int f = l.title, r = smax(6, f * 2 / 3), col = l.split ? p.w * 39 / 100 : p.w;
     int cy = l.round ? p.h * 14 / 100 : l.split ? p.h * 18 / 100 : smax(f + 2, p.h / 10);
@@ -457,7 +462,7 @@ static void stats(const shore_meter_t *m, paint_t p, layout_t l, const shore_rea
 {
     if (!l.stats || !v->count)
         return;
-    const shore_colors_t *c = shore_colors(m->cfg.theme);
+    const shore_colors_t *c = shore_skin_colors(&m->skin, m->cfg.theme);
     const int values[] = {v->minimum, v->mean, v->maximum};
     const char *titles[] = {"最低", "平均", "最高"};
     int base = l.round ? (p.w - l.stat_width) / 2 : p.w - l.stat_width;
@@ -513,7 +518,7 @@ static void draw_gaps(const shore_meter_t *m, paint_t p, layout_t l, unsigned ba
 static void graph(const shore_meter_t *m, paint_t p, layout_t l, const shore_reading_t *v,
                   unsigned base)
 {
-    const shore_colors_t *c = shore_colors(m->cfg.theme);
+    const shore_colors_t *c = shore_skin_colors(&m->skin, m->cfg.theme);
     uint32_t color = accent(m), cursor = v->latest ? color : c->marker;
     int w = l.right - l.left, h = l.bottom - l.top;
     if (w < 10 || h < 4)
@@ -632,7 +637,7 @@ static void detail_controls(const shore_meter_t *m, paint_t p, layout_t l,
                             shore_meter_window_t view)
 {
     nav_t n = navigation(l);
-    const shore_colors_t *c = shore_colors(m->cfg.theme);
+    const shore_colors_t *c = shore_skin_colors(&m->skin, m->cfg.theme);
     uint32_t color = accent(m);
     int span = l.right - l.left + 1, thickness = bound(l.h / 60, 2, 7);
     // Overview rail has one position per slot, including gaps outside the plot.
@@ -810,7 +815,7 @@ void shore_meter_theme(shore_meter_t *m, shore_theme_t theme)
     if (!m || (unsigned)theme > SHORE_OLED)
         return;
     m->cfg.theme = theme;
-    lv_obj_set_style_bg_color(m->obj, lv_color_hex(shore_colors(theme)->panel), 0);
+    lv_obj_set_style_bg_color(m->obj, lv_color_hex(shore_skin_colors(&m->skin, theme)->panel), 0);
     lv_obj_invalidate(m->obj);
 }
 lv_obj_t *shore_meter_object(shore_meter_t *m)
@@ -839,4 +844,11 @@ shore_meter_t *shore_meter_create(lv_obj_t *parent, const shore_meter_config_t *
     lv_obj_set_style_bg_opa(m->obj, LV_OPA_COVER, 0);
     shore_meter_theme(m, cfg.theme);
     return m;
+}
+
+bool shore_meter_palette(shore_meter_t *m, const shore_palette_t *p)
+{
+    if (!m || !shore_skin_set(&m->skin, m->obj, m->cfg.theme, p))
+        return false;
+    return true;
 }

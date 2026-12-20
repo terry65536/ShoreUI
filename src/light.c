@@ -8,6 +8,7 @@ enum { NONE, POWER, RING, BAR, NIGHT, READ, DAY };
 enum { WIDE, TALL, COMPACT };
 static const shore_light_state_t scenes[] = {{18, 2700, true}, {68, 4000, true}, {96, 6000, true}};
 struct shore_light {
+    shore_skin_t skin;
     lv_obj_t *obj;
     shore_light_config_t cfg;
     int contact, start_x, start_y;
@@ -52,7 +53,7 @@ void shore_light_theme(shore_light_t *m, shore_theme_t theme)
     if (!m || (unsigned)theme > SHORE_OLED)
         return;
     m->cfg.theme = theme;
-    lv_obj_set_style_bg_color(m->obj, lv_color_hex(shore_colors(theme)->panel), 0);
+    lv_obj_set_style_bg_color(m->obj, lv_color_hex(shore_skin_colors(&m->skin, theme)->panel), 0);
     lv_obj_invalidate(m->obj);
 }
 lv_obj_t *shore_light_object(shore_light_t *m)
@@ -274,9 +275,11 @@ static void draw(shore_light_t *m, lv_event_t *e)
     layout_t l = layout(m);
     if (l.w < 128 || l.h < 128)
         return;
-    const shore_colors_t *c = shore_colors(m->cfg.theme);
+    const shore_colors_t *c = shore_skin_colors(&m->skin, m->cfg.theme);
     uint32_t tint = temperature((m->cfg.state.kelvin - 2700) / 100, m->cfg.theme == SHORE_SAND);
     paint_t p = shore_paint(e);
+    if (m->skin.active)
+        tint = c->line;
     dial(m, p, l, c, tint);
     controls(m, p, l, c, tint);
 }
@@ -414,4 +417,11 @@ shore_light_t *shore_light_create(lv_obj_t *parent, const shore_light_config_t *
     lv_obj_set_style_bg_opa(m->obj, LV_OPA_COVER, 0);
     shore_light_theme(m, cfg.theme);
     return m;
+}
+
+bool shore_light_palette(shore_light_t *m, const shore_palette_t *p)
+{
+    if (!m || !shore_skin_set(&m->skin, m->obj, m->cfg.theme, p))
+        return false;
+    return true;
 }

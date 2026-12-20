@@ -4,6 +4,7 @@
 #include "shore_desk.h"
 
 struct shore_desk {
+    shore_skin_t skin;
     lv_obj_t *root, *glass;
     shore_ui_t *coast;
     shore_meter_t *meter;

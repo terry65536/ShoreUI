@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 #include "shore_ui.h"
+#include "shore_palette.h"
 
 #define INK 0x0b1b2d
 #define PAPER 0xf6f7f3
@@ -11,6 +12,21 @@ typedef struct {
     uint32_t panel, text, secondary, line, falling, marker, control;
 } shore_colors_t;
 const shore_colors_t *shore_colors(shore_theme_t preset);
+typedef struct {
+    shore_colors_t colors;
+    bool active;
+} shore_skin_t;
+static inline const shore_colors_t *shore_skin_colors(const shore_skin_t *skin, shore_theme_t theme)
+{
+    return skin->active ? &skin->colors : shore_colors(theme);
+}
+static inline shore_palette_t shore_skin_copy(const shore_skin_t *skin)
+{
+    const shore_colors_t *c = &skin->colors;
+    return (shore_palette_t){c->panel, c->text, c->line, c->marker};
+}
+bool shore_skin_set(shore_skin_t *skin, lv_obj_t *obj, shore_theme_t theme,
+                    const shore_palette_t *palette);
 uint32_t shore_scene_bytes(const shore_scene_t *s);
 static inline int smin(int a, int b)
 {
@@ -61,5 +77,6 @@ void shore_meter_icon(paint_t p, int x, int y, int r, uint32_t ink, int kind);
 #ifdef SHORE_SIM_SNAPSHOT
 /* Browser-only session state. No additional fields on the device. */
 uint32_t shore_sim_clock(const shore_ui_t *s, int field);
-bool shore_sim_restore(shore_ui_t *s, uint32_t phase, uint32_t fraction, unsigned idle, unsigned hidden);
+bool shore_sim_restore(shore_ui_t *s, uint32_t phase, uint32_t fraction, unsigned idle,
+                       unsigned hidden);
 #endif

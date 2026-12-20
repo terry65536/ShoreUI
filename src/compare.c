@@ -328,7 +328,7 @@ void shore_compare_draw(shore_desk_t *d, paint_t p)
     static const uint32_t dark[] = {0x57e6ca, 0x89c2ff, 0xffbf79};
     static const uint32_t pale[] = {0x006458, 0x2356a8, 0x923900};
     shore_theme_t theme = shore_get(d->coast).theme;
-    const shore_colors_t *pal = shore_colors(theme);
+    const shore_colors_t *pal = shore_skin_colors(&d->skin, theme);
     chart_t c = chart(d);
     axis_t a;
     shore_comparison_t r = {.following = true};
@@ -337,6 +337,8 @@ void shore_compare_draw(shore_desk_t *d, paint_t p)
         read_at(d, &a, &r);
     controls(d, p, c, &r, pal, data);
     uint32_t warn = theme == SHORE_SAND ? 0xa52f38 : 0xff9c92;
+    if (d->skin.active)
+        warn = pal->marker;
     int dy = (c.bottom - c.top + c.gap) / (int)d->count;
     int h = dy - c.gap, left = c.left - c.pad, cx = c.pad + left / 2;
     int row = 0;
@@ -344,6 +346,8 @@ void shore_compare_draw(shore_desk_t *d, paint_t p)
         if (!d->sensors[k])
             continue;
         uint32_t ink = theme == SHORE_SAND ? pale[k] : dark[k];
+        if (d->skin.active)
+            ink = k == 0 ? pal->line : k == 1 ? pal->secondary : pal->marker;
         int y = c.top + dy * row++;
         int inset = bound(h / 5, 5, 36);
         shore_box(p, c.pad, y, c.w - c.pad * 2, h, smin(h / 4, c.w / 16), ink,

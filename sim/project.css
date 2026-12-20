@@ -34,6 +34,8 @@
 #projectExports #projectRuler:hover{background:#d4f1e6}
 #projectExports #projectPicker{background:#f2ecff;color:#52387c;border-color:#ded0ff}
 #projectExports #projectPicker:hover{background:#e8ddff}
+#projectExports #projectPalette{background:#edf1ff;color:#3c438f;border-color:#d7dfff}
+#projectExports #projectPalette:hover{background:#dfe6ff}
 #rulerDialog{background:#0c2030;padding:0;border:none;width:min(1350px,100vw);height:min(935px,100svh);max-height:none;max-width:none;overflow:hidden}
 #rulerDialog[open]{display:flex;flex-direction:column}
 #closeRuler{align-self:flex-end;color:#a7f7e2;background:transparent;border:none;padding:10px 20px}

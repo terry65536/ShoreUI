@@ -12,6 +12,14 @@
 
 **数据说明**　白屿湾、松岬港、月牙岛和潮汐数据均为虚构。一天内有两次高低潮，按 24 小时循环。适用于交互演示，不能用于出海、赶海或通行判断。
 
+## 让三块屏幕共用一套配色
+
+打开[主题工坊](examples/demos/palette.html)，试试改变曲线、刻度和卡片的颜色。三块屏幕可分别选择尺寸和示例，支持直接触摸。工坊按 RGB565 量化后的颜色估算对比度，可导出配色 JSON、独立 HTML 或 ESP32-S3 使用的 C 头文件。
+
+![暮湾主题，桌面、曲线与圆屏刻度尺](docs/palette.png)
+
+[杏仁浅色演示](examples/demos/palette-sand.html) · [接入与保存](docs/PALETTE.md) · [配色接口](include/shore_palette.h) · [手机预览](docs/palette-mobile.png)
+
 ## 触摸取色盘
 
 打开[横屏取色盘](examples/demos/picker.html)或[圆屏色板](examples/demos/picker-round.html)，在色盘上拖出想要的颜色，再用渐变条调整亮度。长按下方色块后松手即可存色。右侧同时显示 RGB888 和 RGB565，选好的颜色和四个常用色都能导出为独立 HTML 或板端 C 头文件。

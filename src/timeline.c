@@ -3,11 +3,13 @@
 #include <stdlib.h>
 
 struct shore_timeline {
+    shore_skin_t skin;
     lv_obj_t *obj;
     uint16_t sample[97];
     unsigned count, cursor;
     uint32_t line, marker;
-    const shore_colors_t *palette;
+    shore_theme_t theme;
+    bool opaque;
     bool ticks;
 };
 static int inset(int w)
@@ -24,7 +26,7 @@ static int value(const shore_timeline_t *t, int x, int w)
 
 static void chart(shore_timeline_t *t, paint_t p)
 {
-    const shore_colors_t *cset = t->palette;
+    const shore_colors_t *cset = shore_skin_colors(&t->skin, t->theme);
     uint32_t grid = cset->secondary;
     bool dragging = lv_obj_is_pressed(t->obj);
     int margin = inset(p.w), w = p.w - 2 * margin - 1;
@@ -119,7 +121,7 @@ shore_timeline_t *shore_timeline_create(lv_obj_t *parent)
     if (!t)
         return NULL;
     t->count = 2;
-    t->palette = shore_colors(SHORE_DEEP);
+    t->theme = SHORE_DEEP;
     t->ticks = true;
     t->line = SURF;
     t->marker = SUN;
@@ -165,14 +167,26 @@ void shore_timeline_ticks(shore_timeline_t *t, bool show)
 }
 void shore_timeline_theme(shore_timeline_t *t, shore_theme_t theme)
 {
-    t->palette = shore_colors(theme);
-    lv_obj_set_style_bg_color(t->obj, lv_color_hex(t->palette->panel), 0);
+    t->theme = theme;
+    t->opaque = true;
+    const shore_colors_t *current = shore_skin_colors(&t->skin, theme);
+    lv_obj_set_style_bg_color(t->obj, lv_color_hex(current->panel), 0);
     lv_obj_set_style_bg_opa(t->obj, LV_OPA_COVER, 0);
-    shore_timeline_colors(t, t->palette->line, t->palette->marker);
+    shore_timeline_colors(t, current->line, current->marker);
 }
 void shore_timeline_colors(shore_timeline_t *t, uint32_t line, uint32_t cursor)
 {
     t->line = line;
     t->marker = cursor;
     lv_obj_invalidate(t->obj);
+}
+
+bool shore_timeline_palette(shore_timeline_t *t, const shore_palette_t *p)
+{
+    if (!t || !shore_skin_set(&t->skin, t->obj, t->theme, p))
+        return false;
+    const shore_colors_t *c = shore_skin_colors(&t->skin, t->theme);
+    lv_obj_set_style_bg_opa(t->obj, p || t->opaque ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+    shore_timeline_colors(t, c->line, c->marker);
+    return true;
 }

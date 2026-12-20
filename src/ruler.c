@@ -11,6 +11,7 @@ LV_FONT_DECLARE(shore_r26);
 
 enum { IDLE, MINUS, PLUS, MARKS, TRACK, READOUT };
 struct shore_ruler {
+    shore_skin_t skin;
     lv_obj_t *obj;
     shore_keypad_t *pad;
     bool editing;
@@ -130,10 +131,11 @@ const char *shore_ruler_unit(shore_ruler_mode_t mode)
     static const char *units[] = {"°C", "rpm", "dB", "%", ""};
     return units[mode];
 }
-static void readout(paint_t p, layout_t l, const shore_ruler_config_t *c, uint32_t ink)
+static void readout(paint_t p, layout_t l, const shore_ruler_t *m, uint32_t ink)
 {
+    const shore_ruler_config_t *c = &m->cfg;
     const char *unit = shore_ruler_unit(c->mode);
-    const shore_colors_t *pal = shore_colors(c->theme);
+    const shore_colors_t *pal = shore_skin_colors(&m->skin, c->theme);
     char num[16];
     shore_format_number(num, c->value, c->decimals, false);
     int size = l.font, width = l.w * (l.round ? 76 : 93) / 100;
@@ -157,7 +159,7 @@ static void readout(paint_t p, layout_t l, const shore_ruler_config_t *c, uint32
 static void scale(paint_t p, layout_t l, const shore_ruler_t *m, uint32_t ink)
 {
     const shore_ruler_config_t *c = &m->cfg;
-    const shore_colors_t *pal = shore_colors(c->theme);
+    const shore_colors_t *pal = shore_skin_colors(&m->skin, c->theme);
     int i = position(c), last = steps(c), half = l.cx - l.pad;
     int visible = half / l.pitch + 2, base = l.scale, top = base - l.tick;
     int thickness = bound(l.pitch / 6, 1, 4);
@@ -201,7 +203,7 @@ static void scale(paint_t p, layout_t l, const shore_ruler_t *m, uint32_t ink)
 static void controls(paint_t p, layout_t l, const shore_ruler_t *m, uint32_t ink)
 {
     const shore_ruler_config_t *c = &m->cfg;
-    const shore_colors_t *pal = shore_colors(c->theme);
+    const shore_colors_t *pal = shore_skin_colors(&m->skin, c->theme);
     int r = l.button / 2, y = l.bar, pen = bound(r / 7, 2, 6);
     for (int id = MINUS; id <= PLUS; id++) {
         int x = id == MINUS ? l.minus : l.plus;
@@ -229,9 +231,9 @@ static void draw(shore_ruler_t *m, lv_event_t *ev)
     if (l.w < 128 || l.h < 128)
         return;
     paint_t p = shore_paint(ev);
-    uint32_t ink = shore_ruler_accent(&m->cfg);
+    uint32_t ink = m->skin.active ? m->skin.colors.line : shore_ruler_accent(&m->cfg);
     heading(p, l, &m->cfg, ink);
-    readout(p, l, &m->cfg, ink);
+    readout(p, l, m, ink);
     scale(p, l, m, ink);
     controls(p, l, m, ink);
 }
@@ -313,6 +315,10 @@ bool shore_ruler_edit(shore_ruler_t *m)
         m->pad = shore_keypad_create(m->obj, &m->cfg);
         if (!m->pad)
             return false;
+        if (m->skin.active) {
+            shore_palette_t colors = shore_skin_copy(&m->skin);
+            shore_keypad_palette(m->pad, &colors);
+        }
         lv_obj_t *obj = shore_keypad_object(m->pad);
         lv_obj_add_event_cb(obj, finish_edit, LV_EVENT_READY, m);
         lv_obj_add_event_cb(obj, finish_edit, LV_EVENT_CANCEL, m);
@@ -462,7 +468,8 @@ bool shore_ruler_configure(shore_ruler_t *m, const shore_ruler_config_t *cfg)
     shore_ruler_cancel_edit(m);
     shore_ruler_cancel_touch(m);
     m->cfg = *cfg;
-    lv_obj_set_style_bg_color(m->obj, lv_color_hex(shore_colors(cfg->theme)->panel), 0);
+    lv_obj_set_style_bg_color(m->obj, lv_color_hex(shore_skin_colors(&m->skin, cfg->theme)->panel),
+                              0);
     lv_obj_invalidate(m->obj);
     return true;
 }
@@ -510,4 +517,13 @@ shore_ruler_t *shore_ruler_create(lv_obj_t *parent, const shore_ruler_config_t *
     lv_obj_set_style_bg_opa(m->obj, LV_OPA_COVER, 0);
     shore_ruler_configure(m, &cfg);
     return m;
+}
+
+bool shore_ruler_palette(shore_ruler_t *m, const shore_palette_t *p)
+{
+    if (!m || !shore_skin_set(&m->skin, m->obj, m->cfg.theme, p))
+        return false;
+    if (m->pad)
+        shore_keypad_palette(m->pad, p);
+    return true;
 }

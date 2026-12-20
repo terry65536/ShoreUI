@@ -926,6 +926,25 @@ EXPORT(desk_info) int desk_info(int i)
         return -1;
     }
 }
+EXPORT(palette)
+int palette(int enabled, uint32_t panel, uint32_t text, uint32_t accent, uint32_t marker)
+{
+    shore_palette_t colors = {panel, text, accent, marker};
+    const shore_palette_t *p = enabled ? &colors : NULL;
+    if (!ui || down || wizard || card || (unsigned)enabled > 1)
+        return 0;
+    if (desk)
+        return shore_desk_palette(desk, p);
+    if (light)
+        return shore_light_palette(light, p);
+    if (meter)
+        return shore_meter_palette(meter, p);
+    if (picker)
+        return shore_picker_palette(picker, p);
+    if (ruler)
+        return shore_ruler_palette(ruler, p);
+    return shore_ui_palette(ui, p);
+}
 EXPORT(style) void style(int theme, int panorama, int still)
 {
     shore_config_t c = shore_get(ui);

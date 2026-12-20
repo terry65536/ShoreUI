@@ -9,6 +9,7 @@ LV_FONT_DECLARE(shore_k16);
 LV_FONT_DECLARE(shore_k22);
 
 struct shore_keypad {
+    shore_skin_t skin;
     lv_obj_t *obj;
     shore_ruler_config_t cfg;
     shore_entry_t entry;
@@ -255,7 +256,8 @@ bool shore_keypad_begin(shore_keypad_t *k, const shore_ruler_config_t *cfg)
     k->held = 0;
     k->cfg = *cfg;
     restore(k);
-    lv_obj_set_style_bg_color(k->obj, lv_color_hex(shore_colors(cfg->theme)->panel), 0);
+    lv_obj_set_style_bg_color(k->obj, lv_color_hex(shore_skin_colors(&k->skin, cfg->theme)->panel),
+                              0);
     lv_obj_invalidate(k->obj);
     return true;
 }
@@ -267,7 +269,7 @@ static const lv_font_t *caption(int size)
 static void hint(paint_t p, const shore_keypad_t *k, grid_t g, int y, bool step)
 {
     const shore_ruler_config_t *c = &k->cfg;
-    const shore_colors_t *pal = shore_colors(c->theme);
+    const shore_colors_t *pal = shore_skin_colors(&k->skin, c->theme);
     char a[16], b[16];
     shore_format_number(a, step ? c->step : c->minimum, c->decimals, true);
     shore_format_number(b, c->maximum, c->decimals, true);
@@ -299,13 +301,15 @@ static void hint(paint_t p, const shore_keypad_t *k, grid_t g, int y, bool step)
 static void header(paint_t p, grid_t g, const shore_keypad_t *k)
 {
     const shore_entry_t *e = &k->entry;
-    const shore_colors_t *pal = shore_colors(k->cfg.theme);
+    const shore_colors_t *pal = shore_skin_colors(&k->skin, k->cfg.theme);
     const char *msg[] = {"精确输入", "输入", "超限", "步长", "位数"};
     bool error = e->status >= SHORE_ENTRY_RANGE, neg = e->text[0] == '-';
     const char *digits = e->text + neg;
     const char *unit = shore_ruler_unit(k->cfg.mode);
     uint32_t ink =
         error ? (k->cfg.theme == SHORE_SAND ? 0xb22735 : 0xff887f) : shore_ruler_accent(&k->cfg);
+    if (k->skin.active)
+        ink = error ? pal->marker : pal->line;
     int cx = g.cx, top = g.round ? g.y - g.head : 0;
     bool title = g.head >= 58 || g.wide || error;
     bool details = g.wide && g.space >= 88;
@@ -422,8 +426,8 @@ static void draw(shore_keypad_t *k, lv_event_t *ev)
         return;
     grid_t g = grid(k);
     paint_t p = shore_paint(ev);
-    const shore_colors_t *pal = shore_colors(k->cfg.theme);
-    uint32_t ink = shore_ruler_accent(&k->cfg);
+    const shore_colors_t *pal = shore_skin_colors(&k->skin, k->cfg.theme);
+    uint32_t ink = k->skin.active ? k->skin.colors.line : shore_ruler_accent(&k->cfg);
     header(p, g, k);
     for (int i = 0; i < 16; i++) {
         lv_area_t a = cell(g, i);
@@ -527,4 +531,11 @@ shore_keypad_t *shore_keypad_create(lv_obj_t *parent, const shore_ruler_config_t
     lv_obj_set_style_bg_opa(k->obj, LV_OPA_COVER, 0);
     shore_keypad_begin(k, &c);
     return k;
+}
+
+bool shore_keypad_palette(shore_keypad_t *k, const shore_palette_t *p)
+{
+    if (!k || !shore_skin_set(&k->skin, k->obj, k->cfg.theme, p))
+        return false;
+    return true;
 }

@@ -7,6 +7,7 @@
 #include "shore_ruler.h"
 #include "shore_keypad.h"
 #include "shore_picker.h"
+#include "shore_palette.h"
 #include <string.h>
 #include "shore_desk.h"
 #include "shore_feed_freertos.h"
@@ -20,6 +21,59 @@
             return __LINE__;                                                                       \
     } while (0)
 
+static uint32_t background(lv_obj_t *obj)
+{
+    return lv_color_to_u32(lv_obj_get_style_bg_color(obj, LV_PART_MAIN)) & 0xffffff;
+}
+EXPORT(check_palette) int check_palette(void)
+{
+    lv_obj_t *parent = lv_screen_active();
+    shore_palette_t c = SHORE_PALETTE_DEFAULT;
+    CHECK(shore_palette_valid(&c) && !shore_palette_valid(NULL));
+    CHECK(!shore_ui_palette(NULL, &c) && !shore_timeline_palette(NULL, &c));
+    CHECK(!shore_meter_palette(NULL, &c) && !shore_light_palette(NULL, &c));
+    CHECK(!shore_desk_palette(NULL, &c) && !shore_picker_palette(NULL, &c));
+    CHECK(!shore_ruler_palette(NULL, &c) && !shore_keypad_palette(NULL, &c));
+    shore_ruler_t *a = shore_ruler_create(parent, NULL), *b = shore_ruler_create(parent, NULL);
+    CHECK(a && b);
+    uint32_t base = background(shore_ruler_object(b)), panel = c.panel;
+    CHECK(shore_ruler_palette(a, &c));
+    c.panel = 0xfff3de;
+    CHECK(shore_ruler_edit(a) && shore_ruler_edit(b));
+    lv_obj_t *ka = shore_keypad_object(shore_ruler_keypad(a));
+    lv_obj_t *kb = shore_keypad_object(shore_ruler_keypad(b));
+    CHECK(background(ka) == panel && background(kb) == base);
+    CHECK(shore_ruler_palette(b, &c));
+    CHECK(background(ka) == panel && background(kb) == c.panel);
+    c.marker = 0xffffffff;
+    CHECK(!shore_ruler_palette(a, &c) && background(ka) == panel);
+    CHECK(shore_ruler_palette(b, NULL) && background(kb) == base);
+    lv_obj_delete(shore_ruler_object(a));
+    lv_obj_delete(shore_ruler_object(b));
+    c.marker = 0x892323;
+    shore_desk_t *desk = shore_desk_create(parent, NULL);
+    CHECK(desk && shore_desk_palette(desk, &c));
+    shore_meter_config_t cfg = SHORE_METER_DEFAULT;
+    cfg.quantity = SHORE_HUMIDITY;
+    cfg.theme = SHORE_OLED;
+    shore_meter_t *meter = shore_desk_add_sensor(desk, &cfg);
+    CHECK(meter && background(shore_meter_object(meter)) == c.panel);
+    CHECK(background(shore_light_object(shore_desk_light(desk))) == c.panel);
+    CHECK(background(shore_object(shore_desk_coast(desk))) == c.panel);
+    shore_light_theme(shore_desk_light(desk), SHORE_SAND);
+    CHECK(background(shore_light_object(shore_desk_light(desk))) == c.panel);
+    CHECK(shore_desk_palette(desk, NULL));
+    CHECK(background(shore_meter_object(meter)) == 0);
+    CHECK(background(shore_light_object(shore_desk_light(desk))) == 0xfff6e6);
+    lv_obj_delete(shore_desk_object(desk));
+    shore_timeline_t *chart = shore_timeline_create(parent);
+    CHECK(chart && shore_timeline_palette(chart, &c));
+    shore_timeline_theme(chart, SHORE_OLED);
+    CHECK(background(shore_timeline_object(chart)) == c.panel);
+    CHECK(shore_timeline_palette(chart, NULL) && background(shore_timeline_object(chart)) == 0);
+    lv_obj_delete(shore_timeline_object(chart));
+    return 0;
+}
 static shore_picker_t *first_picker, *second_picker;
 static int color_events, store_events;
 static void color_event(lv_event_t *ev)

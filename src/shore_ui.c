@@ -10,6 +10,7 @@ typedef struct {
 } layout_t;
 typedef enum { HIT_NONE, HIT_BAY, HIT_PLAY, HIT_SPEED, HIT_SCENE, HIT_STATS, HIT_WAKE } hit_t;
 struct shore_ui {
+    shore_skin_t skin;
     lv_obj_t *root;
     shore_scene_t *scene;
     shore_timeline_t *chart;
@@ -166,27 +167,29 @@ static void arrow(paint_t p, int x, int y, int r, uint32_t color, bool down)
 static void transport(paint_t p, const shore_ui_t *s)
 {
     const layout_t *l = &s->l;
-    const shore_colors_t *c = shore_colors(s->cfg.theme);
+    const shore_colors_t *c = shore_skin_colors(&s->skin, s->cfg.theme);
     int f = l->tf, x = l->tx, y = l->ty, w = l->tw, r = smax(10, f * 4 / 5);
     int cx = (l->divider + x) / 2, a = f * 2 / 5, b = smax(2, f / 5);
     bool on_panel = l->round && !s->cfg.panorama;
     shore_box(p, x, y - r, w, 2 * r, 2 * r, on_panel ? c->control : 0x101932, on_panel ? 255 : 195);
+    uint32_t play_ink = on_panel && s->skin.active ? c->text : PAPER;
+    uint32_t play_accent = on_panel && s->skin.active ? c->line : SURF;
     if (s->pressed == HIT_PLAY || s->pressed == HIT_SPEED) {
         int left = s->pressed == HIT_PLAY ? x : l->divider;
         int right = s->pressed == HIT_PLAY ? l->divider : x + w;
-        shore_box(p, left + 1, y - r + 1, right - left - 2, 2 * r - 2, r, SURF, 95);
+        shore_box(p, left + 1, y - r + 1, right - left - 2, 2 * r - 2, r, play_accent, 95);
     }
-    shore_box(p, l->divider, y - r / 2, 1, r, 0, PAPER, 100);
+    shore_box(p, l->divider, y - r / 2, 1, r, 0, play_ink, 100);
     if (s->cfg.playing) {
-        shore_box(p, cx - b - 1, y - a, b, a * 2, 1, PAPER, 255);
-        shore_box(p, cx + 1, y - a, b, a * 2, 1, PAPER, 255);
+        shore_box(p, cx - b - 1, y - a, b, a * 2, 1, play_ink, 255);
+        shore_box(p, cx + 1, y - a, b, a * 2, 1, play_ink, 255);
     } else {
         for (int i = -a; i <= a; i++)
-            shore_box(p, cx - a / 2, y + i, (a - abs(i)) * 3 / 2 + 1, 1, 0, SURF, 255);
+            shore_box(p, cx - a / 2, y + i, (a - abs(i)) * 3 / 2 + 1, 1, 0, play_accent, 255);
     }
     char speed[12];
     snprintf(speed, sizeof speed, "%u×", (unsigned)s->cfg.speed);
-    shore_label(p, (l->divider + x + w) / 2, y, f, 0, PAPER, speed);
+    shore_label(p, (l->divider + x + w) / 2, y, f, 0, play_ink, speed);
 }
 
 static void hero(paint_t p, const shore_ui_t *s)
@@ -225,7 +228,7 @@ static void hero(paint_t p, const shore_ui_t *s)
 static void readout(paint_t p, const shore_ui_t *s)
 {
     layout_t l = s->l;
-    const shore_colors_t *colors = shore_colors(s->cfg.theme);
+    const shore_colors_t *colors = shore_skin_colors(&s->skin, s->cfg.theme);
     if (s->pressed == HIT_STATS)
         shore_box(p, l.px, l.py, l.pw, l.stats, 0, colors->line, 35);
     int pw = l.pw, x = l.px + smax(10, pw / 20), y = l.py + l.stats * 55 / 100;
@@ -476,7 +479,8 @@ void shore_set(shore_ui_t *s, shore_config_t c)
     bool resize = c.shape != s->cfg.shape || c.panorama != s->cfg.panorama,
          series = c.bay != s->cfg.bay;
     if (c.theme != s->cfg.theme || s->cfg.bay == 255) {
-        lv_obj_set_style_bg_color(s->root, lv_color_hex(shore_colors(c.theme)->panel), 0);
+        lv_obj_set_style_bg_color(s->root,
+                                  lv_color_hex(shore_skin_colors(&s->skin, c.theme)->panel), 0);
         shore_timeline_theme(s->chart, c.theme);
     }
     // A producer may submit the current state every frame. An identical write
@@ -574,7 +578,8 @@ uint32_t shore_sim_clock(const shore_ui_t *s, int field)
     }
     return 0;
 }
-bool shore_sim_restore(shore_ui_t *s, uint32_t phase, uint32_t fraction, unsigned idle, unsigned hidden)
+bool shore_sim_restore(shore_ui_t *s, uint32_t phase, uint32_t fraction, unsigned idle,
+                       unsigned hidden)
 {
     if (!s || fraction >= 60000 || idle > 3000 || hidden > 1 ||
         ((idle || hidden) && !(s->cfg.panorama && s->cfg.playing)))
@@ -588,3 +593,11 @@ bool shore_sim_restore(shore_ui_t *s, uint32_t phase, uint32_t fraction, unsigne
     return true;
 }
 #endif
+
+bool shore_ui_palette(shore_ui_t *s, const shore_palette_t *p)
+{
+    if (!s || !shore_skin_set(&s->skin, s->root, s->cfg.theme, p))
+        return false;
+    shore_timeline_palette(s->chart, p);
+    return true;
+}

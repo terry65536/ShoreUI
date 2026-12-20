@@ -21,6 +21,7 @@ static const lv_image_dsc_t disk = {.header = {.magic = LV_IMAGE_HEADER_MAGIC,
                                     .data = wheel_pixels};
 enum { IDLE, DISK, TRACK, SLOT };
 struct shore_picker {
+    shore_skin_t skin;
     lv_obj_t *obj;
     shore_picker_config_t cfg;
     int contact;
@@ -278,7 +279,8 @@ bool shore_picker_configure(shore_picker_t *m, const shore_picker_config_t *c)
         return false;
     m->cfg = *c;
     m->contact = IDLE;
-    lv_obj_set_style_bg_color(m->obj, lv_color_hex(shore_colors(c->theme)->panel), 0);
+    lv_obj_set_style_bg_color(m->obj, lv_color_hex(shore_skin_colors(&m->skin, c->theme)->panel),
+                              0);
     lv_obj_invalidate(m->obj);
     return true;
 }
@@ -304,7 +306,7 @@ static void draw(shore_picker_t *m, lv_event_t *ev)
         return;
     layout_t l = layout(m);
     shore_picker_geometry_t g = l.g;
-    const shore_colors_t *pal = shore_colors(m->cfg.theme);
+    const shore_colors_t *pal = shore_skin_colors(&m->skin, m->cfg.theme);
     shore_hsv_t h = m->cfg.hsv;
     uint32_t current = rgb(h);
     h.value = 1000;
@@ -504,4 +506,11 @@ shore_picker_t *shore_picker_create(lv_obj_t *parent, const shore_picker_config_
     lv_obj_set_style_bg_opa(m->obj, LV_OPA_COVER, 0);
     shore_picker_configure(m, &c);
     return m;
+}
+
+bool shore_picker_palette(shore_picker_t *m, const shore_palette_t *p)
+{
+    if (!m || !shore_skin_set(&m->skin, m->obj, m->cfg.theme, p))
+        return false;
+    return true;
 }

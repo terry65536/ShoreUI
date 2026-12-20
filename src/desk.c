@@ -206,6 +206,12 @@ static void card(shore_desk_t *d, paint_t p, rect_t a, int page, shore_theme_t t
                   : black ? 0x090f13
                           : (lamp ? 0x302c30 : 0x10383f);
     uint32_t text = sand ? 0x102c35 : 0xf7fcff;
+    if (d->skin.active) {
+        const shore_colors_t *c = &d->skin.colors;
+        text = c->text;
+        bg = c->control;
+        tint = lamp ? c->marker : c->line;
+    }
     int w = a.w, h = a.h, radius = smin(w, h) / 6;
     if (!round)
         shore_box(p, a.x, a.y, w, h, radius, bg, 255);
@@ -340,10 +346,15 @@ static void overview_card(shore_desk_t *d, paint_t p, layout_t l, int k, shore_t
     shore_reading_t v = {0};
     bool filled = shore_meter_read(m, &v);
     bool missing = filled && v.value == SHORE_METER_MISSING;
-    const shore_colors_t *c = shore_colors(theme);
+    const shore_colors_t *c = shore_skin_colors(&d->skin, theme);
     uint32_t accent = theme == SHORE_SAND ? pale[k] : dark[k];
     uint32_t base = theme == SHORE_SAND ? sand[k] : theme == SHORE_OLED ? oled[k] : bg[k];
     uint32_t warn = theme == SHORE_SAND ? 0x9c3035 : 0xff9c92;
+    if (d->skin.active) {
+        base = c->control;
+        accent = k == 0 ? c->line : k == 1 ? c->secondary : c->marker;
+        warn = c->marker;
+    }
     uint32_t status = missing ? warn : accent;
     rect_t a = sensor_area(d, l, k);
     int x = a.x, y = a.y, w = a.w, h = a.h, cx = x + w / 2, cy = y + h / 2;
@@ -430,8 +441,12 @@ static void handle(shore_desk_t *d, paint_t p, rect_t a)
 {
     int w = a.w * 2 / 3, bar = bound(a.h / 4, 2, 5), y = a.y + a.h - bar * 2;
     int x = a.x + (a.w - w) / 2;
-    shore_box(p, x - 2, y - 1, w + 4, bar + 2, LV_RADIUS_CIRCLE, 0x081223, 205);
-    shore_box(p, x, y, w, bar, LV_RADIUS_CIRCLE, d->press == 0 ? SURF : PAPER, 235);
+    const shore_colors_t *pal = &d->skin.colors;
+    uint32_t fg =
+        d->skin.active ? (d->press == 0 ? pal->line : pal->text) : (d->press == 0 ? SURF : PAPER);
+    shore_box(p, x - 2, y - 1, w + 4, bar + 2, LV_RADIUS_CIRCLE,
+              d->skin.active ? pal->panel : 0x081223, 205);
+    shore_box(p, x, y, w, bar, LV_RADIUS_CIRCLE, fg, 235);
 }
 
 static void draw(shore_desk_t *d, paint_t p)
@@ -465,8 +480,9 @@ static void draw(shore_desk_t *d, paint_t p)
     hero(d, p, l.tile[1], c);
     if (d->round) {
         int y = l.tile[2].y;
-        shore_box(p, 0, y, p.w, p.h - y, 0, shore_colors(c.theme)->panel, 255);
-        shore_box(p, p.w / 2, y + p.h / 16, 1, p.h / 5, 0, shore_colors(c.theme)->secondary, 90);
+        const shore_colors_t *pal = shore_skin_colors(&d->skin, c.theme);
+        shore_box(p, 0, y, p.w, p.h - y, 0, pal->panel, 255);
+        shore_box(p, p.w / 2, y + p.h / 16, 1, p.h / 5, 0, pal->secondary, 90);
     }
     card(d, p, l.tile[2], 2, c.theme);
     card(d, p, l.tile[3], 3, c.theme);
@@ -544,7 +560,8 @@ void shore_desk_refresh(shore_desk_t *d)
     if (d && (d->page == SHORE_DESK_HOME || d->page == SHORE_DESK_SENSORS ||
               d->page == SHORE_DESK_COMPARE)) {
         shore_config_t c = shore_get(d->coast);
-        lv_obj_set_style_bg_color(d->root, lv_color_hex(shore_colors(c.theme)->panel), 0);
+        lv_obj_set_style_bg_color(d->root,
+                                  lv_color_hex(shore_skin_colors(&d->skin, c.theme)->panel), 0);
         lv_obj_invalidate(d->glass);
     }
 }
@@ -721,6 +738,10 @@ shore_meter_t *shore_desk_add_sensor(shore_desk_t *d, const shore_meter_config_t
     lv_obj_set_hidden(o, true);
     lv_obj_move_to_index(o, lv_obj_get_index(d->glass));
     d->sensors[c.quantity] = m;
+    if (d->skin.active) {
+        shore_palette_t colors = shore_skin_copy(&d->skin);
+        shore_meter_palette(m, &colors);
+    }
     d->count++;
     shore_desk_refresh(d);
     return m;
@@ -734,5 +755,17 @@ bool shore_desk_open_sensor(shore_desk_t *d, shore_quantity_t k)
     d->kind = k;
     d->meter = m;
     select_page(d, SHORE_DESK_METER);
+    return true;
+}
+bool shore_desk_palette(shore_desk_t *d, const shore_palette_t *p)
+{
+    if (!d || !shore_skin_set(&d->skin, d->root, shore_get(d->coast).theme, p))
+        return false;
+    shore_ui_palette(d->coast, p);
+    shore_light_palette(d->light, p);
+    for (unsigned i = 0; i < 3; i++)
+        if (d->sensors[i])
+            shore_meter_palette(d->sensors[i], p);
+    lv_obj_invalidate(d->glass);
     return true;
 }
