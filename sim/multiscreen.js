@@ -11,15 +11,17 @@ const labGroups=[
 const labKey=([s,i])=>s+'-'+i;
 const labSize=([s,i])=>profiles[s][i];
 const labName=spec=>labShapes[spec[0]]+'  '+labSize(spec).join(' × ');
-const labMain=()=>meterMode?
+const labMain=()=>lightMode?readLight(e):meterMode?
  {index:e.meter_info(1),detail:e.meter_info(9),theme:meterTheme}:
  {minute:e.get(0),speed:e.get(1),bay:e.get(2),playing:0,theme:e.get(5),panorama:e.get(6),still:e.get(7)};
 function labRead(api){
+ if(lab.lamp)return readLight(api);
  return lab.series?{...lab.state,index:api.meter_info(1),detail:api.meter_info(9)}:
   {minute:api.get(0),speed:api.get(1),bay:api.get(2),playing:api.get(3),
    theme:api.get(5),panorama:api.get(6),still:api.get(7)};
 }
 function labApply(api,s){
+ if(lab.lamp){writeLight(api,s);return}
  if(lab.series){
    if(api.meter_info(1)!==s.index)api.meter_pick(s.index);
    if(api.meter_info(9)!==s.detail)api.meter_detail(s.detail);
@@ -63,6 +65,7 @@ function labMount(specs){
  labFit();labDraw();
 }
 function labStatus(s){
+ if(lab.lamp)return (s.on?'已开':'已关')+'  ·  '+s.kelvin+' K';
  if(!lab.series)return $('bay').options[s.bay].text+'  ·  '+s.speed+'×';
  const v=lab.series.data[s.index],k=lab.quantity;
  return sensors[k].name+'  '+(v===null?'缺测':valueText(v,k)+' '+sensors[k].unit)+'  ·  '+(s.index+1)+' / '+lab.series.data.length;
@@ -79,15 +82,18 @@ function labDraw(leader=null){
     p.frame=frame;
     image565(image,new Uint16Array(api.memory.buffer,ptr,c.width*c.height));
     ctx.putImageData(image,0,0);
-    if(series){
+    if(lab.lamp){
+       p.meta.textContent='暖光 '+api.light_info(3)+'  ·  冷光 '+api.light_info(4);
+    }else if(series){
        const first=api.meter_info(10),count=api.meter_info(11);
        p.meta.textContent=(s.detail?'精读 ':'全程 ')+meterTime(timeAt(series,first))+' – '+meterTime(timeAt(series,first+count-1))+' · '+count+' 点';
     }else{
        p.meta.textContent='RGB565  ·  '+(c.width*c.height*2/1024).toFixed(1)+' KiB / 帧';
     }
  }
- const index=series?s.index:s.minute,time=meterTime(series?timeAt(series,index):index);
- const sig=[time,index,s.detail,s.panorama,s.playing,s.speed,s.bay,s.theme].join();
+ const index=lab.lamp?s.level:series?s.index:s.minute;
+ const time=lab.lamp?index+'%':meterTime(series?timeAt(series,index):index);
+ const sig=[time,index,s.detail,s.panorama,s.playing,s.speed,s.bay,s.theme,s.kelvin,s.on].join();
  if(sig===lab.signature)return;
  lab.signature=sig;
  $('labTime').textContent=time;
@@ -96,6 +102,13 @@ function labDraw(leader=null){
  $('labValue').textContent=labStatus(s);
  $('labTheme').selectedIndex=s.theme;
  $('labTheme').disabled=!!s.panorama;
+ if(lab.lamp){
+   $('labView').textContent=s.on?'关灯':'开灯';
+   $('labView').setAttribute('aria-pressed',!!s.on);
+   $('labBack').disabled=index===1;
+   $('labNext').disabled=index===100;
+   return;
+ }
  $('labView').textContent=series?(s.detail?'查看全程':'精读曲线'):(s.panorama?'潮汐仪表':'全景时钟');
  $('labView').setAttribute('aria-pressed',!!(s.detail||s.panorama));
  $('labBack').disabled=!!series&&!index;
@@ -173,6 +186,12 @@ function labSlot(i){
  c.oncontextmenu=ev=>ev.preventDefault();
  c.onkeydown=ev=>{
    if(ev.key==='ArrowLeft'||ev.key==='ArrowRight')labStep(ev.key==='ArrowLeft'?-1:1);
+   else if(lab.lamp&&(ev.key==='ArrowUp'||ev.key==='ArrowDown')){
+      labCancel();
+      lab.state.kelvin=Math.max(2700,Math.min(6500,lab.state.kelvin+(ev.key==='ArrowUp'?100:-100)));
+      labDraw();
+   }
+   else if(lab.lamp&&ev.key===' ')$('labView').click();
    else if(ev.key===' '&&!lab.series)$('labPlay').click();
    else if(ev.key==='Enter')$('labView').click();
    else return;
@@ -185,12 +204,13 @@ function labSlot(i){
 
 function labLocate(n){
  labCancel();
- if(lab.series)lab.state.index=Math.min(lab.series.data.length-1,Math.max(0,n));
+ if(lab.lamp)lab.state.level=Math.max(1,Math.min(100,n));
+ else if(lab.series)lab.state.index=Math.min(lab.series.data.length-1,Math.max(0,n));
  else{lab.state.minute=(n+1440)%1440;lab.state.playing=0}
  labDraw();
 }
 function labStep(delta){
- labLocate((lab.series?lab.state.index:lab.state.minute)+delta);
+ labLocate((lab.lamp?lab.state.level:lab.series?lab.state.index:lab.state.minute)+delta);
 }
 function labSheet(){
  labCancel();
@@ -216,7 +236,7 @@ function labSheet(){
  }
  text('ShoreUI',margin+39,44,23,'#f0f8f9',true);
  const s=lab.state;
- const caption=lab.series?(s.detail?'精读曲线':'传感器仪表'):(s.panorama?'全景时钟':'潮汐仪表');
+ const caption=lab.lamp?'灯光调节':lab.series?(s.detail?'精读曲线':'传感器仪表'):(s.panorama?'全景时钟':'潮汐仪表');
  text(caption,margin+148,43,14,'#b1c7d3');
  text(labStatus(s),W-margin-83,43,14,'#c5d8de',true,'right');
  text($('labTime').textContent,W-margin,44,21,'#80ead3',true,'right');
@@ -243,7 +263,7 @@ function labExport(){
  $('shotTitle').textContent='三屏对照图';
  $('shotNote').textContent='各屏按原始像素排列，圆屏已裁成圆形。可右键或长按图片保存。';
  link.href=$('shot').src=sheet.toDataURL('image/png');
- link.download='ShoreUI-'+(lab.series?sensors[lab.quantity].id:'coast')+'-'+$('labTime').textContent.replace(':','')+'-3screens.png';
+ link.download='ShoreUI-'+(lab.lamp?'light-'+lab.state.kelvin+'K':lab.series?sensors[lab.quantity].id:'coast')+'-'+$('labTime').textContent.replace(/[:%]/g,'')+'-3screens.png';
  link.textContent='下载 PNG · '+sheet.width+' × '+sheet.height;
  $('snapshot').showModal();
 }
@@ -258,13 +278,15 @@ function labOpen(){
  if(active!==null){active=null;e.cancel();render()}
  if(lab)labDispose();
  const series=meterMode?{...currentSeries(),data:currentSeries().data.slice()}:null;
- lab={series,quantity:kind,state:labMain(),finger:null,screens:[],observer:new ResizeObserver(labFit)};
+ lab={series,lamp:lightMode,quantity:kind,state:labMain(),finger:null,screens:[],observer:new ResizeObserver(labFit)};
  $('labError').hidden=true;
  $('lab').classList.remove('unavailable');
  $('labExport').disabled=false;
- $('labPlay').hidden=!!series;
- $('labSeek').max=series?series.data.length-1:1439;
- $('labTip').textContent=series?'拖动任一曲线同步选点，长按切换精读。关闭后保留主屏读数。':
+ $('labPlay').hidden=!!series||lab.lamp;
+ $('labSeek').min=lab.lamp?1:0;
+ $('labSeek').max=lab.lamp?100:series?series.data.length-1:1439;
+ $('labSeek').setAttribute('aria-label',lab.lamp?'三屏亮度':'三屏同步定位');
+ $('labTip').textContent=lab.lamp?'拖动任一屏的亮度环或色温条，点电源键同步开关。关闭后保留主屏设置。':series?'拖动任一曲线同步选点，长按切换精读。关闭后保留主屏读数。':
    '轻触海面播放或暂停，左右滑动切换高低潮，长按切换视图。关闭后保留主屏设置。';
  $('lab').showModal();
  $('lab').scrollTop=0;
@@ -302,11 +324,11 @@ function initMultiscreen(){
  $('labView').onclick=()=>{
    if(!lab)return;
    labCancel();
-   const key=lab.series?'detail':'panorama';
+   const key=lab.lamp?'on':lab.series?'detail':'panorama';
    lab.state[key]^=1;labDraw();
  };
  $('labPlay').onclick=()=>{
-   if(!lab||lab.series)return;
+   if(!lab||lab.series||lab.lamp)return;
    labCancel();lab.state.playing^=1;labDraw();
  };
  $('labBack').onclick=()=>{if(lab)labStep(-1)};

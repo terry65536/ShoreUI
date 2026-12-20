@@ -46,6 +46,21 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.11.0 灯光调节器验证
+
+构建时会嵌入 `sim/light.js` 和 `sim/light.css`。调光器使用单独的 `shore_l` 字形子集，源文件随包附带。补充字形时可按上节准备字体，在临时目录里运行 `tools/light_fonts.py`。
+
+```sh
+node tests/light.cjs
+python tests/light.py
+```
+
+第一条直接使用随包发布的 HTML。33 种预设外加 6 种边界尺寸，组合 3 套主题，检查角度扫描、两端限位、39 个色温值、取消点击、空闲刷新和不同缓冲的像素一致性。另测 7,800 种参数组合与错误输入。
+
+第二条需要 Python、Playwright 和对应的 Chromium。脚本在离线无窗口浏览器中检查校准后的触摸、128 像素圆屏、三屏同步、页面切换、代码与 PNG 导出。使用 `python tests/light.py build/ShoreUI.html build/light` 可将导出结果保存到指定目录。建议使用空目录以避开同名文件。
+
+在重建后运行 `node tests/widgets.cjs build`，额外验证 16 种输出满量程、两块控件的独立事件、非零位置、按下时调整大小和释放。详见[灯光接入说明](LIGHT.md)。
+
 ## 0.10.0 多屏验证
 
 构建脚本会把 `sim/multiscreen.js` 和 `sim/multiscreen.css` 内联进 HTML。更新这两个文件后也要重建。使用模拟器本身无需安装 Python 或 Playwright。

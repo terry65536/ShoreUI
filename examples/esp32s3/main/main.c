@@ -25,6 +25,21 @@ static const char *TAG = "ShoreUI";
 #if SHORE_LCD_TEST
 #include "shore_testcard.h"
 typedef shore_testcard_t app_view_t;
+#elif defined(CONFIG_SHORE_LIGHT_DEMO)
+#include "shore_light.h"
+typedef shore_light_t app_view_t;
+static void show_output(shore_light_t *lamp)
+{
+    shore_light_state_t v;
+    shore_light_mix_t mix;
+    if (shore_light_read(lamp, &v) && shore_light_mix(v, 1023, &mix))
+        ESP_LOGI(TAG, "Light demo %s %u%% %u K  warm %u  cool %u", v.on ? "on" : "off",
+                 (unsigned)v.brightness, (unsigned)v.kelvin, (unsigned)mix.warm, (unsigned)mix.cool);
+}
+static void light_changed(lv_event_t *e)
+{
+    show_output(lv_event_get_user_data(e));
+}
 #elif defined(CONFIG_SHORE_METER_DEMO)
 #include "shore_meter.h"
 typedef shore_meter_t app_view_t;
@@ -55,6 +70,8 @@ static void cancel_view(lv_indev_t *dev)
 {
 #if SHORE_LCD_TEST
     shore_testcard_cancel_touch(lv_indev_get_user_data(dev));
+#elif defined(CONFIG_SHORE_LIGHT_DEMO)
+    shore_light_cancel_touch(lv_indev_get_user_data(dev));
 #elif defined(CONFIG_SHORE_METER_DEMO)
     shore_meter_cancel_touch(lv_indev_get_user_data(dev));
 #else
@@ -65,7 +82,7 @@ static i2c_master_dev_handle_t ft;
 #ifdef CONFIG_SHORE_CALIBRATE
 static shore_calibration_t *wizard;
 static shore_touch_map_t map;
-#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO)
+#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO)
 static shore_config_t before;
 #endif
 static void read_calibration(lv_indev_t *dev, bool down, shore_xy_t raw)
@@ -77,7 +94,7 @@ static void read_calibration(lv_indev_t *dev, bool down, shore_xy_t raw)
         return;
     lv_obj_delete(shore_calibration_object(wizard));
     wizard = NULL;
-#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO)
+#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO)
     shore_set(lv_indev_get_user_data(dev), before);
 #else
     (void)dev;
@@ -195,7 +212,7 @@ static void add_touch(lv_display_t *display, app_view_t *ui)
         wizard = shore_calibration_create(lv_display_get_screen_active(display), WIDTH, HEIGHT,
                                           SHORE_LCD_ROUND);
         ESP_ERROR_CHECK(wizard ? ESP_OK : ESP_ERR_NO_MEM);
-#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO)
+#if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO)
         before = shore_get(ui);
         shore_config_t paused = before;
         paused.playing = false;
@@ -263,6 +280,14 @@ void app_main(void)
 #if SHORE_LCD_TEST
     app_view_t *ui = shore_testcard_create(lv_display_get_screen_active(display), FACE);
     ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
+#elif defined(CONFIG_SHORE_LIGHT_DEMO)
+    shore_light_config_t lamp = SHORE_LIGHT_DEFAULT;
+    lamp.shape = FACE;
+    lamp.theme = (shore_theme_t)CONFIG_SHORE_THEME;
+    app_view_t *ui = shore_light_create(lv_display_get_screen_active(display), &lamp);
+    ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
+    lv_obj_add_event_cb(shore_light_object(ui), light_changed, LV_EVENT_VALUE_CHANGED, ui);
+    show_output(ui);
 #elif defined(CONFIG_SHORE_METER_DEMO)
     shore_meter_config_t cfg_meter = SHORE_METER_DEFAULT;
     cfg_meter.shape = FACE;

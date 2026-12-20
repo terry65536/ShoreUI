@@ -63,8 +63,15 @@ endif
 endmenu
 
 menu "ShoreUI startup"
+config SHORE_LIGHT_DEMO
+    bool "Show the touch light controller"
+    default n
+    help
+        Preview brightness and white temperature. Reports relative channel
+        levels to the serial log. No PWM outputs or lamp wiring required.
 config SHORE_METER_DEMO
     bool "Show the sensor history demo instead of the coast"
+    depends on !SHORE_LIGHT_DEMO
     default n
     help
         The example uses a synthetic temperature series. One sample every

@@ -2,6 +2,7 @@
 #include "internal.h"
 #include "shore_calibration.h"
 #include "shore_meter.h"
+#include "shore_light.h"
 #include "shore_testcard.h"
 #include <string.h>
 #define EXPORT(name) __attribute__((export_name(#name)))
@@ -19,6 +20,9 @@ static bool calibrated, rejected;
 static uint16_t frame[MAX_PIXELS], buffer[MAX_SIDE * 24];
 static shore_ui_t *ui;
 static shore_meter_t *meter;
+static shore_light_t *light;
+static unsigned light_events;
+static int light_theme;
 static shore_testcard_t *card;
 static shore_config_t coast;
 static int16_t samples[SHORE_METER_CAPACITY];
@@ -109,6 +113,76 @@ static void leave_meter(void)
     lv_obj_set_hidden(shore_object(ui), false);
     shore_set(ui, coast);
 }
+static void light_changed(lv_event_t *e)
+{
+    (void)e;
+    light_events++;
+}
+static void leave_light(void)
+{
+    if (!light)
+        return;
+    lv_obj_delete(shore_light_object(light));
+    light = NULL;
+    lv_obj_set_hidden(shore_object(ui), false);
+    shore_set(ui, coast);
+}
+EXPORT(light_close) void light_close(void)
+{
+    if (!wizard && !down)
+        leave_light();
+}
+EXPORT(light_set) int light_set(int level, int kelvin, int on, int theme)
+{
+    if (!ui || wizard || meter || card || down || level < 1 || level > 100 || kelvin < 2700 ||
+        kelvin > 6500 || kelvin % 100 || (unsigned)on > 1 || (unsigned)theme > SHORE_OLED)
+        return 0;
+    shore_light_config_t cfg = {shore_get(ui).shape, (shore_theme_t)theme, {level, kelvin, on}};
+    if (light) {
+        if (theme != light_theme) {
+            shore_light_theme(light, cfg.theme);
+            light_theme = theme;
+        }
+        return shore_light_set(light, cfg.state);
+    }
+    light = shore_light_create(lv_screen_active(), &cfg);
+    if (!light)
+        return 0;
+    coast = shore_get(ui);
+    shore_config_t pause = coast;
+    pause.playing = false;
+    shore_set(ui, pause);
+    lv_obj_set_hidden(shore_object(ui), true);
+    lv_obj_add_event_cb(shore_light_object(light), light_changed, LV_EVENT_VALUE_CHANGED, NULL);
+    light_events = 0;
+    light_theme = theme;
+    return 1;
+}
+EXPORT(light_info) int light_info(int i)
+{
+    shore_light_state_t v;
+    shore_light_mix_t mix;
+    if (!shore_light_read(light, &v) || !shore_light_mix(v, 1023, &mix))
+        return -1;
+    switch (i) {
+    case 0:
+        return v.brightness;
+    case 1:
+        return v.kelvin;
+    case 2:
+        return v.on;
+    case 3:
+        return mix.warm;
+    case 4:
+        return mix.cool;
+    case 5:
+        return (int)light_events;
+    case 6:
+        return light_theme;
+    default:
+        return -1;
+    }
+}
 EXPORT(meter_data) int16_t *meter_data(void)
 {
     return samples;
@@ -116,7 +190,7 @@ EXPORT(meter_data) int16_t *meter_data(void)
 // Replace the active view only after the entire new history validates.
 static int open_history(int kind, int theme, int first, int interval, int n, bool gaps)
 {
-    if (!ui || wizard || card || down || (unsigned)kind > SHORE_VOLTAGE ||
+    if (!ui || wizard || card || light || down || (unsigned)kind > SHORE_VOLTAGE ||
         (unsigned)theme > SHORE_OLED || (unsigned)first >= 1440 || interval < 1 || interval > 15 ||
         n < 1 || n > SHORE_METER_CAPACITY)
         return 0;
@@ -244,6 +318,8 @@ EXPORT(boot) uint16_t *boot(int w, int h, int round)
             lv_obj_delete(shore_testcard_object(card));
             card = NULL;
         }
+        shore_light_cancel_touch(light);
+        leave_light();
         shore_meter_cancel_touch(meter);
         leave_meter();
         shore_cancel_touch(ui);
@@ -448,6 +524,7 @@ EXPORT(cancel) void cancel(void)
         shore_calibration_cancel(wizard);
     rejected = false;
     shore_testcard_cancel_touch(card);
+    shore_light_cancel_touch(light);
     shore_meter_cancel_touch(meter);
     shore_cancel_touch(ui);
     down = false;

@@ -3,6 +3,7 @@
 #include "shore_ui.h"
 #include "shore_touch.h"
 #include "shore_meter.h"
+#include "shore_light.h"
 #include "shore_testcard.h"
 #include <stddef.h>
 
@@ -267,6 +268,80 @@ EXPORT(card_check) int card_check(int step)
         CHECK(shore_testcard_read(cards[1]).hits==16);
         shore_testcard_reset(cards[1]);
         CHECK(!shore_testcard_read(cards[1]).hits && notices[1]==1);
+    }
+    return 0;
+}
+static shore_light_t *lights[2];
+static int edits[2];
+EXPORT(light_pair) int light_pair(void)
+{
+    shore_light_config_t cfg = SHORE_LIGHT_DEFAULT;
+    shore_light_mix_t out = {17, 29};
+    CHECK(!shore_light_mix(cfg.state, 0, &out));
+    CHECK(!shore_light_mix(cfg.state, 65536, &out));
+    CHECK(!shore_light_mix((shore_light_state_t){1, 2730, true}, 1023, &out));
+    CHECK(out.warm == 17 && out.cool == 29);
+    CHECK(!shore_light_mix(cfg.state, 1023, NULL));
+    CHECK(!shore_light_create(NULL, NULL));
+    CHECK(!shore_light_object(NULL));
+    shore_light_cancel_touch(NULL);
+    cfg.state.brightness = 0;
+    CHECK(!shore_light_create(lv_screen_active(), &cfg));
+    cfg.state.brightness = 68;
+    for (unsigned scale = 1; scale <= 65535; scale = scale * 2 + 1) {
+        for (int n = 1; n <= 100; n++) {
+            unsigned last = 0;
+            for (int k = 2700; k <= 6500; k += 100) {
+                shore_light_state_t s = {n, k, true};
+                CHECK(shore_light_mix(s, scale, &out));
+                CHECK(out.warm + out.cool == (scale * n + 50) / 100);
+                CHECK(out.cool >= last);
+                if (k == 2700)
+                    CHECK(!out.cool);
+                if (k == 6500)
+                    CHECK(!out.warm);
+                last = out.cool;
+                s.on = false;
+                CHECK(shore_light_mix(s, scale, &out));
+                CHECK(!out.warm && !out.cool);
+            }
+        }
+    }
+    panel = lv_obj_create(lv_screen_active());
+    CHECK(panel);
+    lv_obj_remove_style_all(panel);
+    lv_obj_set_scrollable(panel, false);
+    lv_obj_set_size(panel, 320, 240);
+    for (int i = 0; i < 2; i++) {
+        cfg.shape = SHORE_ROUND;
+        lights[i] = shore_light_create(panel, i ? &cfg : NULL);
+        CHECK(lights[i]);
+        lv_obj_t *o = shore_light_object(lights[i]);
+        lv_obj_set_size(o, 128, 128);
+        lv_obj_set_pos(o, 10 + 160 * i, 30);
+        lv_obj_add_event_cb(o, card_changed, LV_EVENT_VALUE_CHANGED, &edits[i]);
+    }
+    lv_obj_update_layout(panel);
+    return 0;
+}
+EXPORT(light_pair_check) int light_pair_check(int step)
+{
+    shore_light_state_t a, b;
+    CHECK(shore_light_read(lights[0], &a) && shore_light_read(lights[1], &b));
+    CHECK(!a.on && a.brightness == 68 && edits[0] == 1);
+    CHECK(b.on && b.kelvin == 4000);
+    if (step == 0) {
+        CHECK(!edits[1]);
+        CHECK(!shore_light_set(lights[0], (shore_light_state_t){5, 6550, true}));
+        CHECK(shore_light_set(lights[1], (shore_light_state_t){72, 4000, true}));
+        shore_light_theme(lights[1], SHORE_SAND);
+        CHECK(!edits[1]);
+    } else if (step == 1) {
+        CHECK(b.brightness == 72 && !edits[1]);
+        lv_obj_set_size(shore_light_object(lights[1]), 132, 132);
+        lv_obj_update_layout(panel);
+    } else {
+        CHECK(b.brightness >= 49 && b.brightness <= 52 && edits[1] == 1);
     }
     return 0;
 }

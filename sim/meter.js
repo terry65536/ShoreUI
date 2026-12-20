@@ -75,6 +75,7 @@ function loadSeries(i,s){
  if(s.detail)e.meter_detail(1);
 }
 function useMeter(i,s=histories[i]){
+ if(lightMode)closeLight();
  if(active!==null){e.cancel();active=null}
  if(meterMode)currentSeries().selected=e.meter_info(1);
  else meterTheme=e.get(5);
