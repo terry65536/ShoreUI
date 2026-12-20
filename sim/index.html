@@ -494,7 +494,7 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4m12-8 4 4-4 4"/></svg>左右滑动海面跳到相邻潮次</p>
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 </div>
-<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.15.0 · 许可</button></div>
+<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.16.0 · 许可</button></div>
 </aside>
 </main>
 <dialog id="repairDialog" aria-labelledby="repairTitle"><form id="repairForm">
@@ -582,12 +582,19 @@ aside{padding-top:22px}
   <div id="deskModes" role="group" aria-label="选择预览和导出的记录">
    <button id="deskOne" aria-pressed="true">当前一项</button>
    <button id="deskAll" aria-pressed="false" title="包含温度、湿度和电压的全部记录">三项总览</button>
+   <button id="deskCompare" aria-pressed="false" title="包含三项记录，按采样时间对齐">同刻对照</button>
   </div>
   <div class="line">
   <button id="deskHTML">导出 HTML</button><button id="deskHeader">下载 C 头文件</button>
   <button id="deskClose" aria-label="关闭桌面"><svg><use href="#i-close"/></svg></button>
  </div></div>
  <iframe id="deskFrame" title="LVGL 桌面演示" sandbox="allow-scripts"></iframe>
+ <div id="deskDays" role="group" aria-label="指定哪些记录从次日开始" hidden>
+  <span>首条记录在次日</span>
+  <label><input type="checkbox" id="nextTemp">温度</label>
+  <label><input type="checkbox" id="nextHumidity">湿度</label>
+  <label><input type="checkbox" id="nextVoltage">电压</label>
+ </div>
  <div id="deskStatus" role="status"></div>
 </dialog>
 <dialog id="lab" aria-labelledby="labTitle">

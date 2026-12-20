@@ -53,7 +53,8 @@ for(const [i,presets] of profiles.entries())for(const [w,h] of presets){
         assert(e.desk_add(s.kind,s.theme,s.first,s.step,s.data.length,s.selected,+s.detail));
     }
     if(extra.length){
-        assert(e.desk_show(4));
+        if(scene.state.days)scene.state.days.forEach((day,k)=>assert(e.compare_day(k,day)));
+        assert(e.desk_show(scene.state.compare?5:4));
         assert(native.pixels().equals(demo.pixels()),'overview at startup '+[w,h,round]);
         checks++;
     }

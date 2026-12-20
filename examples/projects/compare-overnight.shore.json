@@ -1,0 +1,122 @@
+{
+  "format": "shoreui.project",
+  "version": 1,
+  "name": "松岬港 · 午夜记录",
+  "view": "coast",
+  "screen": {
+    "w": 360,
+    "h": 360,
+    "round": true
+  },
+  "custom": [],
+  "comparison": null,
+  "coast": {
+    "minute": 60,
+    "speed": 60,
+    "bay": 1,
+    "playing": false,
+    "theme": 2,
+    "panorama": false,
+    "still": false,
+    "phase": 0,
+    "fraction": 0,
+    "idle": 0,
+    "hidden": false
+  },
+  "light": {
+    "level": 68,
+    "kelvin": 4000,
+    "on": true,
+    "theme": 0
+  },
+  "meter": {
+    "theme": 2,
+    "kind": "voltage",
+    "histories": {
+      "temperature": {
+        "first": 1380,
+        "step": 5,
+        "data": [
+          196,
+          194,
+          192,
+          197,
+          206,
+          211,
+          216,
+          221,
+          217,
+          215,
+          212,
+          214,
+          218,
+          230,
+          238,
+          240,
+          234,
+          229,
+          225,
+          231,
+          236,
+          243,
+          249,
+          251,
+          247
+        ],
+        "selected": 24,
+        "detail": false
+      },
+      "humidity": {
+        "first": 1380,
+        "step": 6,
+        "data": [
+          650,
+          627,
+          615,
+          621,
+          625,
+          null,
+          null,
+          639,
+          620,
+          615,
+          596,
+          584,
+          578,
+          585,
+          590,
+          601,
+          588,
+          571,
+          568,
+          575,
+          582
+        ],
+        "selected": 20,
+        "detail": false
+      },
+      "voltage": {
+        "first": 0,
+        "step": 5,
+        "data": [
+          334,
+          332,
+          325,
+          318,
+          317,
+          320,
+          325,
+          331,
+          333,
+          335,
+          334,
+          332,
+          331
+        ],
+        "selected": 12,
+        "detail": false
+      }
+    }
+  },
+  "panel": null
+}

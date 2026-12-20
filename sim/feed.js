@@ -71,7 +71,7 @@ function restartFeed(){
 }
 function advanceFeed(count){
  cancel();
- if(![2,4].includes(api.desk_info(0)))api.desk_show(4);
+ if(![2,4,5].includes(api.desk_info(0)))api.desk_show(4);
  const end=Math.min(records.length,cursor+count);
  const report=[];
  while(cursor<end){
@@ -119,5 +119,5 @@ function initFeed(){
        by('feedError').hidden=false;
     }
  };
- if(window.parent===window)toggleFeed(true);
+ if(window.parent===window&&!scene.state.compare)toggleFeed(true);
 }

@@ -35,6 +35,10 @@ typedef struct {
  * The initial buffer is empty. NULL config uses SHORE_METER_DEFAULT. */
 shore_meter_t *shore_meter_create(lv_obj_t *parent, const shore_meter_config_t *config);
 lv_obj_t *shore_meter_object(shore_meter_t *meter);
+/* Day number of the oldest retained slot (day zero after create/load).
+ * Align independent histories to one origin before comparing. Appending
+ * advances the day automatically, including across skipped slots. */
+void shore_meter_set_day(shore_meter_t *meter, uint32_t day);
 void shore_meter_theme(shore_meter_t *meter, shore_theme_t theme);
 /* Atomic replacement. Invalid input leaves the last good history intact. */
 bool shore_meter_load(shore_meter_t *meter, unsigned first_minute, const int16_t *values,

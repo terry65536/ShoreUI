@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Include other histories only after an explicit choice in the preview.
 // Keep the title and all other user text out of C source.
-function deskScene(p,all=false){
+function deskScene(p,all=false,compare=false){
  const meter=sceneFor({...p,view:'meter'}).state;
  const state={coast:p.coast,meter,light:p.light};
+ if(all&&compare)state.compare=true;
  if(all)state.extra=projectKinds.filter(kind=>kind!==p.meter.kind).map(kind=>
     sceneFor({...p,view:'meter',meter:{...p.meter,kind}}).state);
  return {view:'desk',name:p.name,screen:p.screen,state};
@@ -37,10 +38,13 @@ function deskCode(scene){
      '    shore_meter_set_detail(meter, '+s.detail+');'
    );
  }
- if(extra.length)extra.push('    shore_desk_show(desk, SHORE_DESK_SENSORS);');
+ if(scene.state.days)scene.state.days.forEach((day,k)=>{
+    if(day)extra.push('    shore_meter_set_day(shore_desk_sensor(desk, '+kinds[k]+'), 1);');
+ });
+ if(extra.length)extra.push('    shore_desk_show(desk, '+(scene.state.compare?'SHORE_DESK_COMPARE':'SHORE_DESK_SENSORS')+');');
  return [
  '// SPDX-License-Identifier: MIT',
- '// ShoreUI 0.15.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
+ '// ShoreUI 0.16.0. This header embeds '+(extra.length?'all three sensor histories.':'one selected sensor history.'),
  '#pragma once',
  '#include "shore_desk.h"',
  '',
@@ -82,24 +86,35 @@ function deskCode(scene){
 function openDesk(p){
  const dialog=$('deskPreview'),frame=$('deskFrame');
  const title=p.name.replace(/[\\/:*?"<>|]/g,'_');
- function preview(all){
-    const scene=deskScene(p,all),m=scene.state.meter,html=playerHtml(p,scene);
+ const days=[$('nextTemp'),$('nextHumidity'),$('nextVoltage')];
+ for(const input of days){
+    input.checked=false;
+    input.onchange=()=>preview(true,true);
+ }
+ function preview(all,compare=false){
+    const scene=deskScene(p,all,compare),m=scene.state.meter;
+    $('deskDays').hidden=!compare;
+    if(compare&&days.some(d=>d.checked))scene.state.days=days.map(d=>Number(d.checked));
+    const html=playerHtml(p,scene);
     const total=m.data.length+(scene.state.extra||[]).reduce((n,s)=>n+s.data.length,0);
     $('deskOne').textContent='仅'+sensors[m.kind].name;
     $('deskOne').setAttribute('aria-pressed',!all);
-    $('deskAll').setAttribute('aria-pressed',all);
+    $('deskAll').setAttribute('aria-pressed',all&&!compare);
+    $('deskCompare').setAttribute('aria-pressed',compare);
     $('deskStatus').textContent=(all?'导出包含温度、湿度和电压共 '+total+' 条记录。':
        '导出仅含 '+total+' 条'+sensors[m.kind].name+'记录。')+'试用操作不会写回方案。';
-    $('deskHTML').onclick=()=>downloadProject('ShoreUI-'+title+(all?'-sensors':'-desk')+'.html',html,'text/html;charset=utf-8');
+    $('deskHTML').onclick=()=>downloadProject('ShoreUI-'+title+(compare?'-compare':all?'-sensors':'-desk')+'.html',html,'text/html;charset=utf-8');
     $('deskHeader').onclick=()=>downloadProject('shore_desk_local.h',deskCode(scene),'text/plain;charset=utf-8');
     frame.srcdoc=html;
  }
  $('deskOne').onclick=()=>preview(false);
  $('deskAll').onclick=()=>preview(true);
+ $('deskCompare').onclick=()=>preview(true,true);
  $('deskClose').onclick=()=>dialog.close();
  dialog.onclose=()=>{
     frame.removeAttribute('srcdoc');
-    $('deskHTML').onclick=$('deskHeader').onclick=$('deskOne').onclick=$('deskAll').onclick=null;
+    for(const input of days)input.onchange=null;
+    $('deskHTML').onclick=$('deskHeader').onclick=$('deskOne').onclick=$('deskAll').onclick=$('deskCompare').onclick=null;
  };
  dialog.showModal();
  preview(false);

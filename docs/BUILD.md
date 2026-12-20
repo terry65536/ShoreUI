@@ -46,6 +46,20 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.16.0 同刻对照验证
+
+```sh
+node tests/compare.cjs
+python tests/compare.py
+node tests/widgets.cjs build
+node tests/desk_export.cjs build examples/profiles/compare.h examples/demos/compare.html
+node tests/desk_export.cjs build examples/profiles/compare-overnight.h examples/demos/compare-overnight.html
+```
+
+- Node.js 使用独立的时间表核对双向逐点查看、错开的间隔、午夜、补录、不同日号和窗口淘汰。33 个预设与 6 个边界尺寸各测 3 种主题，并对照不同绘制缓冲区的 RGB565 画面。
+- Python 使用离线 Playwright 和 Chromium，检查触摸、长按、方向键、回放、次日开关和导出范围。可追加模拟器 HTML 路径和一个空目录，保存本次导出的演示、头文件、方案和截图。
+- 最后三条使用前面重建的 Zig 构建目录，检查空数据与多实例，并将导出的两套 C 配置与 HTML 启动画面逐像素比较。
+
 ## 0.15.0 采样队列与回放验证
 
 ```sh

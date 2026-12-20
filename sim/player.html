@@ -88,6 +88,10 @@ body.embedded main{padding-bottom:16px}
 }
 @media(prefers-reduced-motion:reduce){button:active{transform:none}}
 @@FEED_CSS@@
+@media(max-width:480px){body.multi #tabs button{padding-inline:clamp(5px,2.6vw,11px)}}
+@media(max-height:620px) and (min-width:621px){body.multi:not(.replaying) #tabs button:last-child{grid-column:1/-1}}
+body.replaying.multi #tabs button{padding-inline:clamp(6px,2vw,16px)}
+body.replaying.multi #hint.compareHint{display:block;max-width:520px}
 </style>
 </head>
 <body>
@@ -106,7 +110,7 @@ body.embedded main{padding-bottom:16px}
 <button id="act"></button>
 <button id="next" aria-label="下一步"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
 <button id="alt"></button></nav>
-<nav id="tabs" aria-label="桌面页面"><button>桌面</button><button>海岸</button><button>仪表</button><button>灯光</button></nav>
+<nav id="tabs" aria-label="桌面页面"><button>桌面</button><button>海岸</button><button>仪表</button><button>灯光</button><button id="compareTab" hidden>对照</button></nav>
 </main>
 <aside id="replay" aria-labelledby="feedTitle" hidden>
 <div class="feedTop"><div><small id="feedSource">内置样本</small><h2 id="feedTitle">采样回放</h2></div><span id="feedCount"></span></div>
@@ -141,7 +145,7 @@ const scene=JSON.parse(new TextDecoder().decode(decode('__PLAYER_SEED__')));
 const cv=by('screen'),ctx=cv.getContext('2d',{alpha:false}),frame=by('case');
 const {w,h,round}=scene.screen,light=scene.view==='light',meter=scene.view==='meter',desk=scene.view==='desk';
 const multi=desk&&!!scene.state.extra;
-function showPage(n){cancel();api.desk_show(multi&&n===2?4:n);paint()}
+function showPage(n){cancel();api.desk_show(multi&&n===2?4:multi&&n===4?5:n);paint()}
 let mod,device,api,image,seq=-1,finger=null,last=0;
 @@FEED_JS@@
 function fit(){
@@ -164,10 +168,19 @@ function paint(ms=0){
    if(by('tabs').dataset.page!==String(page)||by('tabs').dataset.kind!==String(kind)){
       by('tabs').dataset.page=page;
       by('tabs').dataset.kind=kind;
-      by('view').textContent=['触屏桌面','海岸时钟',['温度','湿度','电压'][kind]+'记录','灯光调节','传感器总览'][page];
-      by('hint').textContent=['轻点海景、读数或亮度，打开对应页面。','拖动潮线或长按海面。','拖动曲线，长按切换精读。','拖动外环调亮度，点电源开关灯。','点选卡片查看曲线。'][page]+(page?' 轻点底部短横条返回'+(multi&&page===2?'总览':'桌面')+'。':'');
-      [...by('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===(page===4?2:page)));
+      by('view').textContent=['触屏桌面','海岸时钟',['温度','湿度','电压'][kind]+'记录','灯光调节','传感器总览','同刻对照'][page];
+      by('hint').classList.toggle('compareHint',page===5);
+      by('hint').textContent=page===5?'拖动曲线对齐时间，点箭头逐点查看，点时间回到最新。横线表示该时刻没有采样点。':
+        ['轻点海景、读数或亮度，打开对应页面。','拖动潮线或长按海面。','拖动曲线，长按切换精读。','拖动外环调亮度，点电源开关灯。','轻点卡片查看曲线，长按进入同刻对照。'][page]+(page?' 轻点底部短横条返回'+(multi&&page===2?'总览':'桌面')+'。':'');
+      [...by('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===(page===4?2:page===5?4:page)));
    }
+   if(page===5){
+      const t=api.compare_info(1),mask=api.compare_info(4);
+      cv.setAttribute('aria-label',t<0?'同刻对照，暂无数据':'同刻对照 '+String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0')+'，'+labels.map((title,k)=>{
+         const raw=api.compare_info(6+k);
+         return title+(!(mask&(1<<k))?'无采样点':raw===-32768?'缺测':raw/(k===2?100:10)+units[k]);
+      }).join('，'));
+   }else cv.setAttribute('aria-label',by('view').textContent+'触摸屏');
    return;
  }
  by('value').textContent=sceneValue(scene,api);
@@ -227,7 +240,11 @@ function init(){
     document.body.classList.add('desk');
     if(window.parent!==window)document.body.classList.add('embedded');
     by('note').textContent='潮汐为虚构数据 · 灯光未连接设备';
-    if(multi)by('tabs').children[2].textContent='总览';
+    if(multi){
+       by('tabs').children[2].textContent='总览';
+       by('compareTab').hidden=false;
+       document.body.classList.add('multi');
+    }
     [...by('tabs').children].forEach((b,i)=>b.onclick=()=>showPage(i));
  }
  cv.width=w;cv.height=h;image=ctx.createImageData(w,h);
@@ -254,6 +271,10 @@ function init(){
        const n=({Home:0,'0':0,'1':1,'2':2,'3':3})[ev.key];
        if(n!==undefined){ev.preventDefault();showPage(n)}
        else if(multi&&['4','5','6'].includes(ev.key)){ev.preventDefault();cancel();api.desk_sensor(Number(ev.key)-4);paint()}
+       else if(multi&&ev.key==='7'){ev.preventDefault();showPage(4)}
+       else if(multi&&api.desk_info(0)===5&&['ArrowLeft','ArrowRight','End'].includes(ev.key)){
+          ev.preventDefault();cancel();api.compare_step(ev.key==='End'?0:ev.key==='ArrowLeft'?-1:1);paint();
+       }
        return;
     }
     if(ev.target.closest('button'))return;

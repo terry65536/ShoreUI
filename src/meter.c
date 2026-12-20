@@ -9,6 +9,7 @@
 struct shore_meter {
     lv_obj_t *obj;
     shore_meter_config_t cfg;
+    int64_t day;
     int16_t history[SHORE_METER_CAPACITY];
     uint8_t head, count, index;
     int start_x, start_y;
@@ -34,6 +35,25 @@ static unsigned minute(const shore_meter_t *m, unsigned i)
 {
     return (m->cfg.first_minute + i * m->cfg.interval) % 1440;
 }
+void shore_meter_set_day(shore_meter_t *m, uint32_t day)
+{
+    if (m)
+        m->day = day;
+}
+unsigned shore_meter_times(const shore_meter_t *m, int64_t *first, unsigned *step)
+{
+    if (!m)
+        return 0;
+    *first = m->day * 1440 + m->cfg.first_minute;
+    *step = m->cfg.interval;
+    return m->count;
+}
+static void advance_start(shore_meter_t *m, uint32_t slots)
+{
+    int64_t t = m->cfg.first_minute + (int64_t)slots * m->cfg.interval;
+    m->day += t / 1440;
+    m->cfg.first_minute = (uint16_t)(t % 1440);
+}
 static bool load_values(shore_meter_t *m, unsigned first, const int16_t *values, unsigned count,
                         bool gaps)
 {
@@ -45,6 +65,7 @@ static bool load_values(shore_meter_t *m, unsigned first, const int16_t *values,
     memcpy(m->history, values, count * sizeof(*values));
     m->head = 0;
     m->cfg.first_minute = first;
+    m->day = 0;
     m->count = count;
     m->index = count - 1;
     shore_meter_cancel_touch(m);
@@ -64,7 +85,7 @@ static void append_slot(shore_meter_t *m, int16_t value)
 {
     bool follow = !m->count || (m->index == m->count - 1 && !(m->detail && m->dragging));
     if (m->count == SHORE_METER_CAPACITY) {
-        m->cfg.first_minute = minute(m, 1);
+        advance_start(m, 1);
         m->head = (m->head + 1) % SHORE_METER_CAPACITY;
         if (m->dragging && m->frozen.first)
             --m->frozen.first;
@@ -101,8 +122,7 @@ int shore_meter_ingest(shore_meter_t *m, uint32_t last, uint32_t slot, int32_t v
         // even for a discontinuity of billions of slots.
         bool follow = !m->count || (m->index + 1 == m->count && !(m->detail && m->dragging));
         shore_meter_cancel_touch(m);
-        unsigned skip = (steps - SHORE_METER_CAPACITY) % 1440 + m->count;
-        m->cfg.first_minute = minute(m, skip);
+        advance_start(m, steps - SHORE_METER_CAPACITY + m->count);
         m->count = SHORE_METER_CAPACITY;
         m->head = 0;
         m->index = follow ? m->count - 1 : 0;

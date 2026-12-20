@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include "internal.h"
-#include "shore_desk.h"
+#include "desk_private.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -20,18 +19,6 @@ typedef struct {
     int w, h;
     rect_t tile[4], handle;
 } layout_t;
-struct shore_desk {
-    lv_obj_t *root, *glass;
-    shore_ui_t *coast;
-    shore_meter_t *meter;
-    shore_meter_t *sensors[3];
-    unsigned count;
-    shore_light_t *light;
-    shore_page_t page;
-    shore_quantity_t kind;
-    bool round;
-    int press, x, y;
-};
 static layout_t layout(shore_desk_t *d)
 {
     int w = lv_obj_get_width(d->root), h = lv_obj_get_height(d->root), side = smin(w, h);
@@ -60,7 +47,7 @@ static void arrange(shore_desk_t *d)
     if (l.w <= 0 || l.h <= 0)
         return;
     bool home = d->page == SHORE_DESK_HOME;
-    bool full = home || d->page == SHORE_DESK_SENSORS;
+    bool full = home || d->page == SHORE_DESK_SENSORS || d->page == SHORE_DESK_COMPARE;
     rect_t a = l.tile[1], b = l.handle;
     lv_obj_set_size(shore_object(d->coast), home ? a.w : l.w, home ? a.h : l.h);
     lv_obj_set_pos(d->glass, full ? 0 : b.x, full ? 0 : b.y);
@@ -125,8 +112,8 @@ static void glyph(paint_t p, int cx, int cy, int r, int kind, uint32_t ink)
         }
     }
 }
-static void digits(paint_t p, int x, int y, int width, int size, int value, int kind, uint32_t ink,
-                   uint32_t accent)
+void shore_reading_digits(paint_t p, int x, int y, int width, int size, int value, int kind,
+                          uint32_t ink, uint32_t accent)
 {
     bool lamp = kind == 3;
     if (value == SHORE_METER_MISSING) {
@@ -247,7 +234,7 @@ static void card(shore_desk_t *d, paint_t p, rect_t a, int page, shore_theme_t t
     if (show)
         glyph(p, cx - tw / 2 - icon / 2, title, icon, kind, tint);
     shore_font_label(p, cx + (show ? icon * 3 / 2 : 0), title, font, 0, tint, title_text);
-    digits(p, cx, y, avail, size, value, kind, text, tint);
+    shore_reading_digits(p, cx, y, avail, size, value, kind, text, tint);
     if (deco) {
         rect_t area = {a.x + w - deco - w / 13, a.y + (h - deco) / 2, deco, deco};
         if (lamp)
@@ -287,6 +274,11 @@ void shore_desk_refresh_sensor(shore_desk_t *d, shore_quantity_t k)
 {
     if (!shore_desk_sensor(d, k))
         return;
+    if (d->page == SHORE_DESK_COMPARE) {
+        // All lanes share one time scale. One write can move all three.
+        lv_obj_invalidate(d->glass);
+        return;
+    }
     layout_t l = layout(d);
     rect_t a;
     if (d->page == SHORE_DESK_SENSORS)
@@ -430,7 +422,7 @@ static void overview_card(shore_desk_t *d, paint_t p, layout_t l, int k, shore_t
         size = smin(h * 45 / 100, width * 35 / 100);
     }
     if (filled)
-        digits(p, dx, dy, width, size, v.value, k, missing ? warn : c->text, accent);
+        shore_reading_digits(p, dx, dy, width, size, v.value, k, missing ? warn : c->text, accent);
     else
         empty_reading(p, dx, dy, size, c->secondary);
 }
@@ -444,6 +436,13 @@ static void handle(shore_desk_t *d, paint_t p, rect_t a)
 
 static void draw(shore_desk_t *d, paint_t p)
 {
+    if (d->page == SHORE_DESK_COMPARE) {
+        if (p.w >= 128 && p.h >= 128) {
+            shore_compare_draw(d, p);
+            handle(d, p, layout(d).handle);
+        }
+        return;
+    }
     if (d->page == SHORE_DESK_SENSORS) {
         if (p.w < 128 || p.h < 128)
             return;
@@ -479,6 +478,11 @@ static int hit(shore_desk_t *d, int x, int y)
         int dx = 2 * x - l.w, dy = 2 * y - l.h;
         if (dx * dx + dy * dy > l.w * l.w)
             return -1;
+    }
+    if (d->page == SHORE_DESK_COMPARE) {
+        if (y >= l.handle.y)
+            return x >= l.handle.x && x < l.handle.x + l.handle.w ? 0 : -1;
+        return shore_compare_hit(d, x, y);
     }
     if (d->page == SHORE_DESK_SENSORS) {
         for (int k = 0; k < 3; k++) {
@@ -523,13 +527,13 @@ static void select_page(shore_desk_t *d, shore_page_t page)
     lv_obj_set_hidden(shore_light_object(d->light), page != SHORE_DESK_LIGHT);
     shore_coast_embed(d->coast, page == SHORE_DESK_HOME, away);
     arrange(d);
-    if (page == SHORE_DESK_HOME)
+    if (page == SHORE_DESK_HOME || page == SHORE_DESK_COMPARE)
         shore_desk_refresh(d);
     lv_obj_invalidate(d->root);
 }
 bool shore_desk_show(shore_desk_t *d, shore_page_t page)
 {
-    if (!d || (unsigned)page > SHORE_DESK_SENSORS || (page == SHORE_DESK_SENSORS && d->count < 2))
+    if (!d || (unsigned)page > SHORE_DESK_COMPARE || (page >= SHORE_DESK_SENSORS && d->count < 2))
         return false;
     if (d->page != page)
         select_page(d, page);
@@ -537,7 +541,8 @@ bool shore_desk_show(shore_desk_t *d, shore_page_t page)
 }
 void shore_desk_refresh(shore_desk_t *d)
 {
-    if (d && (d->page == SHORE_DESK_HOME || d->page == SHORE_DESK_SENSORS)) {
+    if (d && (d->page == SHORE_DESK_HOME || d->page == SHORE_DESK_SENSORS ||
+              d->page == SHORE_DESK_COMPARE)) {
         shore_config_t c = shore_get(d->coast);
         lv_obj_set_style_bg_color(d->root, lv_color_hex(shore_colors(c.theme)->panel), 0);
         lv_obj_invalidate(d->glass);
@@ -558,12 +563,22 @@ static void input(shore_desk_t *d, lv_event_t *ev)
         d->press = hit(d, x, y);
         d->x = x;
         d->y = y;
+        if (d->press == CMP_DRAG)
+            shore_compare_drag(d, x);
         if (d->press >= 0)
             lv_obj_invalidate(d->glass);
         return;
     }
     if (d->press < 0)
         return;
+    if (d->press == CMP_DRAG) {
+        shore_compare_drag(d, x);
+        if (code == LV_EVENT_RELEASED) {
+            d->press = -1;
+            lv_obj_invalidate(d->glass);
+        }
+        return;
+    }
     int slop = bound(smin(lv_obj_get_width(d->root), lv_obj_get_height(d->root)) / 15, 8, 30);
     bool up = d->press == 0 && d->y - y >= slop && abs(d->x - x) <= slop * 2;
     if (!up && (abs(d->x - x) > slop || abs(d->y - y) > slop ||
@@ -571,12 +586,27 @@ static void input(shore_desk_t *d, lv_event_t *ev)
         shore_desk_cancel_touch(d);
         return;
     }
+    if (code == LV_EVENT_LONG_PRESSED && d->page == SHORE_DESK_SENSORS && d->press >= PICK_SENSOR) {
+        select_page(d, SHORE_DESK_COMPARE);
+        lv_obj_send_event(d->root, LV_EVENT_VALUE_CHANGED, NULL);
+        return;
+    }
     if (code == LV_EVENT_RELEASED) {
         int target = d->press;
+        if (target >= CMP_PREV) {
+            if (target == CMP_LATEST)
+                shore_desk_compare_latest(d);
+            else
+                shore_desk_compare_step(d, target == CMP_PREV ? -1 : 1);
+            d->press = -1;
+            lv_obj_invalidate(d->glass);
+            return;
+        }
         if (target >= PICK_SENSOR)
             shore_desk_open_sensor(d, (shore_quantity_t)(target - PICK_SENSOR));
         else if (d->count > 1 && (target == SHORE_DESK_METER ||
-                                  (target == SHORE_DESK_HOME && d->page == SHORE_DESK_METER)))
+                                  (target == SHORE_DESK_HOME &&
+                                   (d->page == SHORE_DESK_METER || d->page == SHORE_DESK_COMPARE))))
             select_page(d, SHORE_DESK_SENSORS);
         else
             select_page(d, (shore_page_t)target);
@@ -595,6 +625,7 @@ static void overlay(lv_event_t *ev)
         break;
     case LV_EVENT_PRESSED:
     case LV_EVENT_PRESSING:
+    case LV_EVENT_LONG_PRESSED:
     case LV_EVENT_RELEASED:
         input(d, ev);
         break;

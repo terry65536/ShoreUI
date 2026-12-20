@@ -12,6 +12,14 @@
 
 **数据说明**　白屿湾、松岬港、月牙岛和潮汐数据均为虚构。一天内有两次高低潮，按 24 小时循环。适用于交互演示，不能用于出海、赶海或通行判断。
 
+## 一条游标，对齐三种读数
+
+打开[横屏同刻对照](examples/demos/compare.html)，拖到 07:50，看看湿度缺测时的温度和电压。再试试[圆屏跨日记录](examples/demos/compare-overnight.html)，点顶部箭头逐个查看错开的采样时刻，点时间回到最新。也可在三项总览长按卡片进入。
+
+![白屿湾晨间记录，三条曲线共用时间轴](docs/compare.png)
+
+[操作、次日设置与 C 接口](docs/COMPARE.md) · [横屏配置](examples/profiles/compare.h) · [圆屏配置](examples/profiles/compare-overnight.h)
+
 ## 手动回放一次漏采和补录
 
 打开[采样回放](examples/demos/sensors.html)，点两次「下一组」。温度会从 09:35 跳到 09:45，湿度显示缺测。再点一次，09:40 的温湿度会补齐，重复的电压记录会被忽略。也可导入自己的 CSV，接入板端时沿用同一套采样序号规则。

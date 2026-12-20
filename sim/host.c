@@ -650,6 +650,52 @@ EXPORT(desk_show) int desk_show(int page)
 {
     return !down && shore_desk_show(desk, (shore_page_t)page);
 }
+EXPORT(compare_info) double compare_info(int field)
+{
+    shore_comparison_t r;
+    if (!shore_desk_compare_read(desk, &r))
+        return -1;
+    switch (field) {
+    case 0:
+        return (double)r.first;
+    case 1:
+        return (double)r.time;
+    case 2:
+        return (double)r.last;
+    case 3:
+        return r.installed;
+    case 4:
+        return r.scheduled;
+    case 5:
+        return r.following;
+    default:
+        return field >= 6 && field <= 8 ? r.value[field - 6] : -1;
+    }
+}
+EXPORT(compare_day) int compare_day(int k, uint32_t day)
+{
+    shore_meter_t *m = shore_desk_sensor(desk, (shore_quantity_t)k);
+    if (!m || down)
+        return 0;
+    shore_meter_set_day(m, day);
+    shore_desk_refresh_sensor(desk, (shore_quantity_t)k);
+    return 1;
+}
+EXPORT(compare_seek) int compare_seek(double t)
+{
+    return !down && t >= -9007199254740991.0 && t <= 9007199254740991.0 &&
+           shore_desk_compare_seek(desk, (int64_t)t);
+}
+EXPORT(compare_step) int compare_step(int dir)
+{
+    if (down || !desk || shore_desk_page(desk) != SHORE_DESK_COMPARE)
+        return 0;
+    if (!dir) {
+        shore_desk_compare_latest(desk);
+        return 1;
+    }
+    return shore_desk_compare_step(desk, dir);
+}
 EXPORT(desk_info) int desk_info(int i)
 {
     if (!desk)

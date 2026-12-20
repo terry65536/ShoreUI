@@ -26,7 +26,8 @@ function bootDevice(module,scene,coast=null){
          if(!api.desk_add(q.kind,q.theme,q.first,q.step,q.data.length,q.selected,+q.detail))
             throw Error('无法加入其他传感器记录。');
       }
-      if(!api.desk_show(4))throw Error('无法打开传感器总览。');
+      if(s.days)s.days.forEach((day,k)=>api.compare_day(k,day));
+      if(!api.desk_show(s.compare?5:4))throw Error('无法打开传感器页面。');
    }
  }else if(view==='light'){
    if(!api.light_set(s.level,s.kelvin,+s.on,s.theme))throw Error('灯光设置无法载入。');

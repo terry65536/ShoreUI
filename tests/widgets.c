@@ -18,6 +18,19 @@
 
 EXPORT(check_feed_queue) int check_feed_queue(void)
 {
+    shore_desk_t *empty = shore_desk_create(lv_screen_active(), NULL);
+    shore_meter_config_t cfg = SHORE_METER_DEFAULT;
+    cfg.quantity = SHORE_VOLTAGE;
+    CHECK(empty && shore_desk_add_sensor(empty, &cfg));
+    CHECK(shore_desk_show(empty, SHORE_DESK_COMPARE));
+    shore_comparison_t comparison;
+    CHECK(!shore_desk_compare_read(empty, &comparison));
+    CHECK(!shore_desk_compare_seek(empty, 0) && !shore_desk_compare_step(empty, 1));
+    CHECK(shore_meter_push_gap(shore_desk_meter(empty)));
+    CHECK(shore_desk_compare_read(empty, &comparison));
+    CHECK(comparison.installed == 5 && comparison.scheduled == 1 && comparison.time == 0);
+    CHECK(comparison.value[0] == SHORE_METER_MISSING);
+    lv_obj_delete(shore_desk_object(empty));
     shore_desk_t *d = shore_desk_create(lv_screen_active(), NULL);
     CHECK(d);
     shore_meter_t *m = shore_desk_meter(d);
@@ -391,6 +404,8 @@ EXPORT(pair_sensors) int pair_sensors(int stage)
         CHECK(!shore_desk_open_sensor(NULL, SHORE_HUMIDITY));
         CHECK(!shore_desk_add_sensor(a, NULL));
         CHECK(!shore_desk_show(a, SHORE_DESK_SENSORS));
+        CHECK(!shore_desk_show(a, SHORE_DESK_COMPARE));
+        CHECK(!shore_desk_compare_step(a, 1) && !shore_desk_compare_seek(a, 1));
         cfg.interval = 0;
         CHECK(!shore_desk_add_sensor(a, &cfg));
         cfg.interval = 5;
@@ -399,6 +414,17 @@ EXPORT(pair_sensors) int pair_sensors(int stage)
         cfg.quantity = SHORE_VOLTAGE;
         CHECK(shore_desk_add_sensor(b, &cfg));
         CHECK(!shore_desk_open_sensor(a, SHORE_VOLTAGE));
+        shore_comparison_t v;
+        CHECK(!shore_desk_compare_read(NULL, &v) && !shore_desk_compare_read(a, NULL));
+        CHECK(shore_desk_show(a, SHORE_DESK_COMPARE));
+        CHECK(shore_desk_compare_read(a, &v) && v.installed == 3 && v.scheduled == 1);
+        CHECK(!shore_desk_compare_step(a, -1));
+        CHECK(shore_meter_push(shore_desk_meter(a), 15));
+        CHECK(shore_desk_compare_step(a, -1));
+        CHECK(shore_desk_compare_read(a, &v) && !v.following && v.time < v.last);
+        CHECK(shore_desk_compare_read(b, &v) && v.installed == 7 && v.following);
+        shore_desk_compare_latest(a);
+        CHECK(shore_desk_compare_read(a, &v) && v.time == v.last);
         CHECK(shore_desk_show(a, SHORE_DESK_SENSORS));
         CHECK(shore_desk_show(b, SHORE_DESK_SENSORS));
         CHECK(shore_desk_sensor(a, SHORE_HUMIDITY) != shore_desk_sensor(b, SHORE_HUMIDITY));

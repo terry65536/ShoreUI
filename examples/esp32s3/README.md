@@ -60,6 +60,10 @@ idf.py build
 
 启用 `SHORE_DESK_DEMO` 后，打开 `SHORE_DESK_SENSORS` 即可使用内置温度、湿度和电压示例。示例使用固定样本，不要求传感器接线。若启用 `SHORE_DESK_LOCAL`，启动画面与传感器类型由导出的头文件决定，内置总览选项会隐藏。参阅[导出说明、示例文件和采样更新方式](../../docs/SENSORS.md)。
 
+### 同刻对照
+
+在总览长按任意卡片，拖动曲线或点顶部箭头对照不同通道的同一时刻。点时间恢复跟随，点底部短横条返回总览。也可以用 [compare.h](../profiles/compare.h) 或 [compare-overnight.h](../profiles/compare-overnight.h) 作为本地配置，直接启动对照页。详见[时间对齐与跨日设置](../../docs/COMPARE.md)。
+
 ### 手动处理四组样本
 
 启用内置三项总览后，可再打开 `SHORE_FEED_DEMO`。开机时 `app_main` 将 12 条模拟读数放入 FreeRTOS 队列。点开一张卡片，再轻点屏幕底部短横条返回总览，每次处理 3 条。第二组会漏掉一笔温度并标记湿度缺测，第三组会补齐这两笔，第四组结束后释放队列。使用触摸操作此演示。无需额外传感器。

@@ -15,7 +15,8 @@ typedef enum {
     SHORE_DESK_COAST,
     SHORE_DESK_METER,
     SHORE_DESK_LIGHT,
-    SHORE_DESK_SENSORS
+    SHORE_DESK_SENSORS,
+    SHORE_DESK_COMPARE
 } shore_page_t;
 typedef struct {
     shore_config_t coast;
@@ -53,6 +54,26 @@ shore_quantity_t shore_desk_quantity(const shore_desk_t *desk);
 bool shore_desk_open_sensor(shore_desk_t *desk, shore_quantity_t quantity);
 /* Invalidate just the corresponding visible card after writing samples. */
 void shore_desk_refresh_sensor(shore_desk_t *desk, shore_quantity_t quantity);
+
+/* Shared time axis, restricted to the latest 24 h of available slots.
+ * Times are absolute minutes relative to day zero. Bit (1u << quantity)
+ * is set in installed for a registered meter, in scheduled for an actual
+ * slot at this minute. A scheduled SHORE_METER_MISSING is an explicit gap.
+ * Unscheduled channels have no value. Single-meter selections are untouched. */
+typedef struct {
+    int64_t first, time, last;
+    int16_t value[3];
+    uint8_t installed, scheduled;
+    bool following;
+} shore_comparison_t;
+/* False for less than two meters or no data. Seek snaps to the nearest
+ * scheduled minute, preferring the earlier one on ties. Step accepts -1
+ * or +1. Reaching the last slot resumes following. Programmatic calls
+ * do not emit navigation events. */
+bool shore_desk_compare_read(const shore_desk_t *desk, shore_comparison_t *out);
+bool shore_desk_compare_seek(shore_desk_t *desk, int64_t minute);
+bool shore_desk_compare_step(shore_desk_t *desk, int direction);
+void shore_desk_compare_latest(shore_desk_t *desk);
 
 #ifdef __cplusplus
 }

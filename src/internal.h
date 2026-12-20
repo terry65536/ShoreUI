@@ -52,6 +52,9 @@ void shore_scene_round(shore_scene_t *s, bool round);
 void shore_coast_embed(shore_ui_t *s, bool tile, bool asleep);
 struct shore_meter;
 int shore_meter_sample(const struct shore_meter *m, unsigned i);
+unsigned shore_meter_times(const struct shore_meter *m, int64_t *first, unsigned *step);
+void shore_reading_digits(paint_t p, int x, int y, int width, int size, int value, int kind,
+                          uint32_t ink, uint32_t accent);
 int shore_meter_ingest(struct shore_meter *m, uint32_t last, uint32_t slot, int32_t value);
 void shore_meter_icon(paint_t p, int x, int y, int r, uint32_t ink, int kind);
 
