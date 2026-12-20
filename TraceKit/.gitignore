@@ -1,0 +1,14 @@
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+__pycache__/
+node_modules/
+.cache/
+*.wasm
+!sim/shore.wasm
+.DS_Store
+examples/esp32s3/main/shore_display_local.h
+examples/esp32s3/main/shore_desk_local.h
+examples/esp32s3/main/shore_countdown_local.h
+examples/esp32s3/main/shore_filter_local.h

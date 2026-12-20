@@ -1,0 +1,232 @@
+menu "ShoreUI board wiring"
+config SHORE_MOSI
+    int "LCD SPI MOSI"
+    default 11
+config SHORE_SCLK
+    int "LCD SPI SCLK"
+    default 12
+config SHORE_CS
+    int "LCD CS"
+    default 10
+config SHORE_DC
+    int "LCD DC"
+    default 9
+config SHORE_RST
+    int "LCD reset (-1 if not connected)"
+    default 8
+config SHORE_BL
+    int "Backlight enable (-1 if not connected)"
+    default -1
+config SHORE_DISPLAY_PROFILE
+    bool "Load main/shore_display_local.h from the ShoreUI ST7789 tool"
+    default n
+    help
+        First save the exported header next to main.c. It overrides panel
+        orientation, color settings and buffer rows but never wiring.
+        Calibration takes precedence over the native touch transform.
+config SHORE_PORTRAIT
+    bool "ST7789 portrait 240x320 (otherwise 320x240)"
+    depends on !SHORE_DISPLAY_PROFILE
+    default n
+config SHORE_INVERT
+    bool "Invert LCD colors"
+    depends on !SHORE_DISPLAY_PROFILE
+    default y
+config SHORE_TOUCH
+    bool "FT6x36 touch at I2C address 0x38"
+    default y
+if SHORE_TOUCH
+config SHORE_TRACE_ONCE
+    bool "Print one complete single-touch trace after release (debug only)"
+    default n
+    help
+        Capture the first complete valid contact after startup and calibration.
+        Uses about 4 KiB of RAM. Prints mapped coordinates, relative times
+        and filter settings on the console. Only enable on a test device.
+config SHORE_TOUCH_FILTER
+    bool "Stabilize single-touch samples after coordinate mapping"
+    default n
+    help
+        Hold jitter within 2 px and verify jumps over 24 px with a second
+        sample. An unconfirmed last jump cancels the gesture on release.
+        Calibration samples bypass the filter.
+config SHORE_FILTER_LOCAL
+    bool "Use main/shore_filter_local.h from the touch lab"
+    depends on SHORE_TOUCH_FILTER
+    default n
+config SHORE_SDA
+    int "Touch SDA"
+    default 5
+config SHORE_SCL
+    int "Touch SCL"
+    default 6
+config SHORE_CALIBRATE
+    bool "Calibrate touch at startup with five taps"
+    default n
+    help
+        Use unmodified panel samples to solve an affine mapping in RAM.
+        Disables manual axis switches. Repeats at boot, no flash writes.
+if !SHORE_CALIBRATE
+config SHORE_SWAP
+    bool "Swap touch X/Y"
+    default y if !SHORE_PORTRAIT
+config SHORE_FLIP_X
+    bool "Mirror touch X after swap"
+    default y if !SHORE_PORTRAIT
+config SHORE_FLIP_Y
+    bool "Mirror touch Y after swap"
+    default n
+endif
+endif
+endmenu
+
+menu "ShoreUI startup"
+config SHORE_PALETTE_LOCAL
+    bool "Apply main/shore_palette_local.h from the theme editor"
+    default n
+    help
+        Optional local palette for the application. Panel test and touch
+        calibration keep their reference colors.
+config SHORE_DESK_DEMO
+    bool "Start on the touch desktop (coast, sensor and light)"
+    default n
+    help
+        All three pages stay available. Tap a tile to enter a page and
+        the small bottom handle to return. No real sensor or PWM driver.
+config SHORE_DESK_LOCAL
+    bool "Use main/shore_desk_local.h from the simulator"
+    depends on SHORE_DESK_DEMO
+    default n
+    help
+        Use the selected history and settings exported from the desktop.
+        The physical display, touch and calibration still use board settings.
+config SHORE_DESK_COUNTDOWN
+    bool "Include a one-shot countdown on the desktop"
+    depends on SHORE_DESK_DEMO && !SHORE_DESK_LOCAL
+    default n
+config SHORE_DESK_SECONDS
+    int "Initial countdown duration in seconds"
+    depends on SHORE_DESK_COUNTDOWN
+    range 1 3600
+    default 1500
+config SHORE_DESK_SENSORS
+    bool "Start with the temperature, humidity and voltage overview"
+    depends on SHORE_DESK_DEMO && !SHORE_DESK_LOCAL
+    default n
+    help
+        Three independent synthetic histories. With a local desktop header
+        the exported selection determines which sensors are available.
+config SHORE_FEED_DEMO
+    bool "Demonstrate queued samples on each return to the overview"
+    depends on SHORE_DESK_SENSORS
+    default n
+    help
+        Send a finite set of packets through a FreeRTOS queue. Return from
+        a sensor detail page to apply the next three packets on the LVGL
+        thread. The example uses no external sensors or additional tasks.
+config SHORE_PICKER_DEMO
+    bool "Show the HSV touch color picker"
+    depends on !SHORE_DESK_DEMO
+    default n
+    help
+        Select a color on the disk and set its value with the brightness bar.
+        Logs the RGB888 and RGB565 values. Does not drive any LED hardware.
+config SHORE_PICKER_LOCAL
+    bool "Use main/shore_picker_local.h from the color editor"
+    depends on SHORE_PICKER_DEMO
+    default n
+config SHORE_RULER_DEMO
+    bool "Show the touch ruler"
+    depends on !SHORE_DESK_DEMO && !SHORE_PICKER_DEMO
+    default n
+    help
+        A signed fixed-point scale. User changes go to the log only.
+config SHORE_RULER_LOCAL
+    bool "Use main/shore_ruler_local.h from the ruler editor"
+    depends on SHORE_RULER_DEMO
+    default n
+config SHORE_KEYPAD_START
+    bool "Open the precision keypad on startup"
+    depends on SHORE_RULER_DEMO
+    default n
+    help
+        Start with the current value selected. Tap the readout to edit again.
+config SHORE_LIGHT_DEMO
+    bool "Show the touch light controller"
+    depends on !SHORE_DESK_DEMO && !SHORE_RULER_DEMO && !SHORE_PICKER_DEMO
+    default n
+    help
+        Preview brightness and white temperature. Reports relative channel
+        levels to the serial log. No PWM outputs or lamp wiring required.
+config SHORE_METER_DEMO
+    bool "Show the sensor history demo instead of the coast"
+    depends on !SHORE_LIGHT_DEMO && !SHORE_DESK_DEMO && !SHORE_RULER_DEMO && !SHORE_PICKER_DEMO
+    default n
+    help
+        The example uses a synthetic temperature series. One sample every
+        3 seconds stands for 5 minutes. No sensor wiring is required.
+        Calibration, touch orientation and the selected theme still apply.
+config SHORE_METER_GAPS
+    bool "Demonstrate missing readings on the sensor dashboard"
+    depends on SHORE_METER_DEMO
+    default n
+    help
+        Start with two missing intervals, then simulate occasional missed
+        samples. The clock advances and missing values are excluded from stats.
+config SHORE_METER_DETAIL
+    bool "Open the sensor dashboard in detail view"
+    depends on SHORE_METER_DEMO
+    default n
+    help
+        Start with the most recent readings enlarged. Long press the chart
+        to switch views. The arrow buttons step by one sample at a time.
+config SHORE_COUNTDOWN_DEMO
+    bool "Show the one-shot focus countdown"
+    depends on !SHORE_METER_DEMO && !SHORE_LIGHT_DEMO && !SHORE_DESK_DEMO && !SHORE_RULER_DEMO && !SHORE_PICKER_DEMO
+    default n
+    help
+        Set minutes on the dial and tap play to start. Logs completion once.
+config SHORE_COUNTDOWN_LOCAL
+    bool "Load shore_countdown_local.h from the simulator"
+    depends on SHORE_COUNTDOWN_DEMO
+    default n
+config SHORE_BAY
+    int "Bay (0 lighthouse, 1 windmill, 2 pavilion)"
+    range 0 2
+    default 0
+config SHORE_THEME
+    int "Panel (0 deep, 1 sand, 2 black)"
+    range 0 2
+    default 0
+config SHORE_SPEED
+    int "Simulated seconds per second"
+    range 1 1800
+    default 60
+config SHORE_PANORAMA
+    bool "Start in panoramic clock view"
+    default n
+config SHORE_STILL
+    bool "Reduce motion and only update on minute changes or interaction"
+    default n
+config SHORE_LIGHT_LARGE_TOUCH
+    bool "Use larger light control touch targets"
+    depends on SHORE_LIGHT_DEMO || SHORE_DESK_DEMO
+    default n
+    help
+        Enlarge the lamp power key, brightness ring and colour temperature
+        strip. This does not change the coast layout or the initial output.
+
+config SHORE_LARGE_TOUCH
+    bool "Use larger coast touch targets"
+    default n
+    help
+        Reflow compact coast controls, including the coast inside the desktop.
+        The target size is in logical pixels. Other pages are unchanged.
+config SHORE_WHOLE_SCENE
+    bool "Refresh the whole scene on every animation step"
+    default n
+    help
+        Default off uses local redraws for the moving parts of the scene.
+        Enable to compare the same animation on a driver that prefers
+        large contiguous updates. This does not change the LVGL buffer mode.
+endmenu

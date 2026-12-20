@@ -1,0 +1,25 @@
+"""Build a self-contained WASM simulator with Zig 0.14.1 and LVGL 9.6."""
+import sys, subprocess, base64, html as markup
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+sim = root/'sim'
+lv = Path(sys.argv[1]).resolve()
+build = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else root/'build'
+build.mkdir(exist_ok=True, parents=True)
+src = lv/'src'
+groups = ['core/**','display','draw','draw/convert','draw/sw','draw/sw/blend','draw/snapshot',
+          'misc/**','tick','logging','debugging/**','fs/**','stdlib','stdlib/clib','image/**',
+          'font/fmt_txt','indev','layouts','libs/bin_decoder','libs/rle','osal','themes','widgets/image']
+files = [src/'lv_init.c',src/'font/lv_font.c',src/'font/lv_font_montserrat_14.c']
+for group in groups:
+    files.extend(sorted(src.glob(group+'/*.c')))
+files += sorted((root/'src').rglob('*.c')) + [sim/'host.c']
+args = ['-target','wasm32-wasi','-mexec-model=reactor','-O2','-DNDEBUG','-s',
+        '-DLV_CONF_INCLUDE_SIMPLE','-DLV_LVGL_H_INCLUDE_SIMPLE','-DSHORE_SIM_SNAPSHOT','-std=gnu11',
+        '-I'+str(lv),'-I'+str(lv/'include'),'-I'+str(sim),'-I'+str(root/'include'),
+        '-I'+str(root/'src'),'-Wl,--export-dynamic','-Wl,--export-memory',
+        '-Wl,-z,stack-size=262144','-o','shore.wasm'] + [str(f) for f in files]
+rsp = build/'cc.rsp'
+rsp.write_text('\n'.join('"'+a.replace('\\','/')+'"' for a in args),encoding='utf8')
+subprocess.run(['zig','cc','@cc.rsp'], cwd=build,check=True)

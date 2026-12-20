@@ -1,0 +1,8 @@
+version: "0.31.0"
+description: "ShoreUI responsive LVGL components with per-instance palettes, sensors and touch controls"
+license: "MIT"
+dependencies:
+  idf: ">=5.5"
+  lvgl/lvgl:
+    version: "9.6.0~1"
+    public: true

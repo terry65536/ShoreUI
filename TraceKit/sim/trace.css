@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: MIT */
+#capture{display:grid;grid-template-columns:clamp(196px,20%,275px) minmax(0,1fr) clamp(289px,27%,375px);gap:clamp(18px,2.4vw,38px);align-items:center;padding:18px 23px;margin-top:20px;border-radius:20px;border:1px solid #96defa33;background:linear-gradient(110deg,#193d4d,#0e293a 60%,#132e40);box-shadow:0 17px 40px -25px #0009}
+#sourcePanel,#timing,#numbers{display:grid;min-width:0;gap:8px}
+#capture button{font-size:12px;min-height:27px;line-height:1.5;padding:3px 8px}
+#capture #longest,#capture #examples{border:0;padding:0 2px;background:none;color:var(--a)}
+#capture #longest:hover,#capture #examples:hover{text-decoration:underline}
+#timing{gap:2px}
+#timing h2{font-size:14px}
+#when,#outcome,#intervalInfo,.readings span,#logStatus{color:#b4ceda;font-size:12px;font-variant-numeric:tabular-nums}
+#outcome{overflow-wrap:anywhere}
+#timing .row{flex-wrap:wrap;gap:1px 6px}
+#shots{width:100%;font-size:14px;padding:9px 6px}
+.eyebrow{color:var(--a);font-weight:600;font-size:12px;letter-spacing:.06em}
+#intervals{width:100%;height:53px;display:block;cursor:crosshair;touch-action:pan-y}
+#numbers{padding-left:clamp(14px,2vw,30px);border-left:1px solid var(--hair)}
+.readings{display:flex;gap:8px;justify-content:space-between}
+.readings b{font-size:clamp(18px,1.7vw,26px);display:block;line-height:1.35;font-variant-numeric:tabular-nums}
+#peak{color:var(--raw)}
+.readings b small{font-size:12px;font-weight:500;margin-left:3px}
+#numbers button{flex:1;min-height:31px}
+#untimed{grid-column:span 2;display:flex;gap:10px;align-items:center;justify-content:space-between;color:var(--soft);font-size:13px}
+#logStatus,#pasteError{color:var(--raw);margin-top:10px}
+#pasteDialog p{margin:10px 0}
+#clipboard{display:block;resize:vertical;width:100%;height:32vh;border:1px solid var(--hair);border-radius:12px;background:#061925;color:#e1f3f9;padding:12px;font:13px/1.6 Consolas,monospace}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+main{padding-top:24px}
+@media(max-width:930px){
+ #capture{max-width:800px;grid-template-columns:minmax(202px,1fr) 1.4fr;padding:14px 17px;gap:12px 25px}
+ #numbers{grid-column:2;grid-row:1}
+ #timing,#untimed{grid-row:2;grid-column:1/-1}
+ #intervals{height:45px}
+}
+@media(max-width:620px){
+ #capture{display:block;margin-top:12px;padding:10px 13px;border-radius:15px}
+ #numbers{padding:10px 0 0;border:0;border-top:1px solid var(--hair)}
+ #timing,#untimed{margin:10px 0}
+ #sourcePanel{gap:3px}
+ #shots{padding:6px 8px}
+ #numbers button{padding:5px 0}
+ #untimed{display:block;margin-bottom:0}
+ #restoreShot{margin-top:6px}
+ #intervalInfo,#when,#capture #longest{font-size:11px}
+ #timing .row{gap:0 3px}
+ #logOpen{flex:1.15}
+ main{padding-top:12px}
+}
