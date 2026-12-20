@@ -1,0 +1,104 @@
+{
+  "format": "shoreui.project",
+  "version": 1,
+  "name": "午夜温度 · 缺测回看",
+  "view": "meter",
+  "screen": {
+    "w": 480,
+    "h": 320,
+    "round": false
+  },
+  "custom": [
+    {
+      "w": 365,
+      "h": 365,
+      "round": true
+    }
+  ],
+  "comparison": [
+    {
+      "w": 365,
+      "h": 365,
+      "round": true
+    },
+    {
+      "w": 536,
+      "h": 240,
+      "round": false
+    },
+    {
+      "w": 170,
+      "h": 320,
+      "round": false
+    }
+  ],
+  "coast": {
+    "minute": 1062,
+    "speed": 60,
+    "bay": 0,
+    "playing": false,
+    "theme": 0,
+    "panorama": false,
+    "still": false,
+    "phase": 0,
+    "fraction": 0,
+    "idle": 0,
+    "hidden": false
+  },
+  "light": {
+    "level": 96,
+    "kelvin": 6000,
+    "on": true,
+    "theme": 2
+  },
+  "meter": {
+    "theme": 0,
+    "kind": "temperature",
+    "histories": {
+      "temperature": {
+        "first": 1415,
+        "step": 5,
+        "data": [
+          198,
+          200,
+          205,
+          202,
+          208,
+          null,
+          214,
+          215,
+          212,
+          210,
+          211,
+          212,
+          209
+        ],
+        "selected": 5,
+        "detail": true
+      },
+      "humidity": {
+        "first": 1435,
+        "step": 5,
+        "data": [
+          612,
+          0,
+          1000
+        ],
+        "selected": 2,
+        "detail": false
+      },
+      "voltage": {
+        "first": 750,
+        "step": 1,
+        "data": [
+          412,
+          405,
+          398
+        ],
+        "selected": 2,
+        "detail": false
+      }
+    }
+  },
+  "panel": null
+}

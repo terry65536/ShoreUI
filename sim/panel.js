@@ -68,6 +68,17 @@ function initPanel(){
     x:x.valueAsNumber,y:y.valueAsNumber,rows:rows.valueAsNumber,round:round.checked,
     bgr:$('panelBgr').value==='1',invert:$('panelInvert').checked,
     native:$('panelNative').checked,test:$('panelTest').checked});
+ function loadPanel(v){
+    size.value=v.w+'x'+v.h;if(!size.value)size.value='custom';
+    $('panelCustom').hidden=size.value!=='custom';
+    width.value=v.w;height.value=v.h;
+    turn.value=String(v.rot);x.value=v.x;y.value=v.y;rows.value=v.rows;
+    round.disabled=v.w!==v.h;round.checked=v.round;
+    $('panelBgr').value=v.bgr?'1':'0';
+    $('panelInvert').checked=v.invert;
+    $('panelNative').checked=v.native;
+    $('panelTest').checked=v.test;
+ }
  function renderCard(){
     if(!frame||!valid||!mod)return;
     mod.redraw();mod.take_regions();
@@ -146,7 +157,8 @@ function initPanel(){
        lastSource=source;
        update(true);
     }else update();
-    $('panelIntro').textContent=v.fits?
+    $('panelIntro').textContent=!v.fits&&valid?
+      '主预览为 '+w+' × '+h+'，超出本工具范围。下方为独立的 ST7789 面板配置。':v.fits?
       '主预览为 '+w+' × '+h+'。更改尺寸或方向后会重新估算居中偏移，请依模组资料校正。':
       '当前 '+w+' × '+h+' 超出本工具范围。默认用 320 × 240 演示，可改选尺寸或载入配置。';
     dialog.showModal();
@@ -162,15 +174,7 @@ function initPanel(){
        if(f.size>4096)throw Error('配置文件超过 4 KiB。');
        const v=parsePanelHeader(await f.text());
        if(current!==ticket||!dialog.open)return;
-       size.value=v.w+'x'+v.h;if(!size.value)size.value='custom';
-       $('panelCustom').hidden=size.value!=='custom';
-       width.value=v.w;height.value=v.h;
-       turn.value=String(v.rot);x.value=v.x;y.value=v.y;rows.value=v.rows;
-       round.disabled=v.w!==v.h;round.checked=v.round;
-       $('panelBgr').value=v.bgr?'1':'0';
-       $('panelInvert').checked=v.invert;
-       $('panelNative').checked=v.native;
-       $('panelTest').checked=v.test;
+       loadPanel(v);
        key='';update();
        notice.classList.remove('failed');
        notice.textContent='已载入配置，原有偏移已保留。';
@@ -220,4 +224,20 @@ function initPanel(){
  c.onpointercancel=c.onlostpointercapture=ev=>{if(finger===ev.pointerId)stopFinger()};
  c.oncontextmenu=ev=>ev.preventDefault();
  window.addEventListener('blur',stopFinger);
+ return {
+   read(){
+     if(lastSource!==[w,h,shape].join(','))return null;
+     try{const v=values();panelGeometry(v);return v}catch{return null}
+   },
+   write(v){
+     ticket++;
+     key='';lastSource=v?[w,h,shape].join(','):'';
+     if(v)loadPanel(v);
+     else{
+       rows.value=rows.defaultValue;
+       $('panelBgr').selectedIndex=0;
+       for(const id of ['panelInvert','panelNative','panelTest'])$(id).checked=$(id).defaultChecked;
+     }
+   }
+ };
 }

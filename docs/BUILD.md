@@ -46,6 +46,19 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.12.0 本地方案与演示验证
+
+上面的构建命令会把 `sim/device.js`、`sim/project.js`、`sim/project.css` 和 `sim/player.html` 嵌入模拟器。只有模拟器构建启用 `SHORE_SIM_SNAPSHOT`，用于读取和恢复海岸动画进度。
+
+安装了 Python Playwright 和配套的 Chromium 后，在仓库根目录运行以下测试。默认使用随库提供的 HTML，输出写入临时目录。也可指定重建的 HTML 和一个新的空目录，保留生成的演示、方案和截图。
+
+```sh
+python tests/projects.py
+python tests/projects.py build/ShoreUI.html build/project-samples
+```
+
+测试在无头 Chromium 中离线运行，核对三种演示的首帧像素、触摸与键盘、动画与全景、缺测、数据范围、三屏尺寸和面板恢复。它还会载入异常文件，检查取消、延迟返回和撤销逻辑。详见[方案说明](PROJECTS.md)。
+
 ## 0.11.0 灯光调节器验证
 
 构建时会嵌入 `sim/light.js` 和 `sim/light.css`。调光器使用单独的 `shore_l` 字形子集，源文件随包附带。补充字形时可按上节准备字体，在临时目录里运行 `tools/light_fonts.py`。

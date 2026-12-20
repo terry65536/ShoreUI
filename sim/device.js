@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: MIT
+// Shared between the editor's isolated import preview and standalone demos.
+// A scene contains only one view. No references to editor globals here.
+function bootDevice(module,scene,coast=null){
+ const api=new WebAssembly.Instance(module,{}).exports;
+ api._initialize();
+ const {screen:{w,h,round},view,state:s}=scene;
+ const address=api.boot(w,h,round);
+ if(!address)throw Error('无法创建指定尺寸的屏幕。');
+ const c=view==='coast'?s:coast;
+ if(c){
+   api.style(c.theme,+c.panorama,+c.still);
+   api.set(c.minute,c.speed,c.bay,+c.playing);
+   if(!api.scene_restore(c.phase,c.fraction,c.idle,+c.hidden))throw Error('海岸动画进度无效。');
+ }
+ if(view==='light'){
+   if(!api.light_set(s.level,s.kelvin,+s.on,s.theme))throw Error('灯光设置无法载入。');
+ }else if(view==='meter'){
+   const data=new Int16Array(api.memory.buffer,api.meter_data(),s.data.length);
+   data.set(s.data.map(v=>v===null?-32768:v));
+   if(!api.meter_slots(s.kind,s.theme,s.first,s.step,s.data.length)||
+      !api.meter_pick(s.selected)||!api.meter_detail(+s.detail))
+       throw Error('传感器记录无法载入。');
+ }
+ api.redraw();api.take_regions();
+ return {api,address};
+}
+function rgb565Pixels(data,view){
+ const out=data.data;
+ for(let i=0,j=0;i<view.length;i++){
+   const v=view[i],r=v>>11,g=v>>5&63,b=v&31;
+   out[j++]=(r<<3)|(r>>2);out[j++]=(g<<2)|(g>>4);out[j++]=(b<<3)|(b>>2);out[j++]=255;
+ }
+}
+function blitDevice(target,device){
+ const {width:w,height:h}=target;
+ const ctx=target.getContext('2d',{alpha:false});
+ const img=ctx.createImageData(w,h);
+ rgb565Pixels(img,new Uint16Array(device.api.memory.buffer,device.address,w*h));
+ ctx.putImageData(img,0,0);
+}
+function sceneName(scene){
+ if(scene.view==='light')return '灯光调节';
+ if(scene.view==='meter')return ['温度','湿度','电压'][scene.state.kind]+(scene.state.detail?'精读':'记录');
+ return scene.state.panorama?'全景时钟':'潮汐仪表';
+}
+function screenCaption(screen){
+ const {w,h,round}=screen;
+ return (round?'圆屏':w===h?'方屏':w>h?'横屏':'竖屏')+' · '+w+' × '+h;
+}
+function sceneValue(scene,api){
+ const stamp=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+ if(scene.view==='light'){
+   return (api.light_info(2)?'':'关灯 · ')+api.light_info(0)+'% · '+api.light_info(1)+' K';
+ }
+ if(scene.view==='meter'){
+    const n=api.meter_info(3),kind=scene.state.kind,dp=kind===2?2:1;
+    return stamp(api.meter_info(2))+' · '+(n===-32768?'缺测':(n/10**dp).toFixed(dp)+[' °C','%',' V'][kind]);
+ }
+ return ['白屿湾','松岬港','月牙岛'][api.get(2)]+' · '+stamp(api.get(0));
+}

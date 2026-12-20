@@ -16,7 +16,7 @@ for group in groups:
     files.extend(sorted(src.glob(group+'/*.c')))
 files += sorted((root/'src').rglob('*.c')) + [sim/'host.c']
 args = ['-target','wasm32-wasi','-mexec-model=reactor','-O2','-DNDEBUG','-s',
-        '-DLV_CONF_INCLUDE_SIMPLE','-DLV_LVGL_H_INCLUDE_SIMPLE','-std=gnu11',
+        '-DLV_CONF_INCLUDE_SIMPLE','-DLV_LVGL_H_INCLUDE_SIMPLE','-DSHORE_SIM_SNAPSHOT','-std=gnu11',
         '-I'+str(lv),'-I'+str(lv/'include'),'-I'+str(sim),'-I'+str(root/'include'),
         '-I'+str(root/'src'),'-Wl,--export-dynamic','-Wl,--export-memory',
         '-Wl,-z,stack-size=262144','-o','shore.wasm'] + [str(f) for f in files]
@@ -24,7 +24,14 @@ rsp = build/'cc.rsp'
 rsp.write_text('\n'.join('"'+a.replace('\\','/')+'"' for a in args),encoding='utf8')
 subprocess.run(['zig','cc','@cc.rsp'], cwd=build,check=True)
 wasm = (build/'shore.wasm').read_bytes()
+import json
+device = (sim/'device.js').read_text(encoding='utf8')
+player = (sim/'player.html').read_text(encoding='utf8').replace('@@DEVICE@@',device)
 page = (sim/'index.html').read_text(encoding='utf8')
+page = page.replace('@@DEVICE@@',device)
+page = page.replace('@@PROJECT@@',(sim/'project.js').read_text(encoding='utf8'))
+page = page.replace('@@PROJECT_CSS@@',(sim/'project.css').read_text(encoding='utf8'))
+page = page.replace('@@PLAYER@@',json.dumps(player,ensure_ascii=False).replace('<','\\u003c'))
 page = page.replace('@@METER@@',(sim/'meter.js').read_text(encoding='utf8'))
 page = page.replace('@@LIGHT@@',(sim/'light.js').read_text(encoding='utf8'))
 page = page.replace('@@LIGHT_CSS@@',(sim/'light.css').read_text(encoding='utf8'))

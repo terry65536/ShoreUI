@@ -535,3 +535,31 @@ void shore_action(shore_ui_t *s, shore_action_t a)
     }
     shore_set(s, c);
 }
+
+#ifdef SHORE_SIM_SNAPSHOT
+uint32_t shore_sim_clock(const shore_ui_t *s, int field)
+{
+    if (field == 0)
+        return s->phase;
+    if (field == 1)
+        return s->fraction;
+    if (field == 2 && s->cfg.playing && s->cfg.panorama) {
+        uint32_t elapsed = lv_tick_get() - s->idle_since;
+        return elapsed < 3000 ? elapsed : 3000;
+    }
+    return 0;
+}
+bool shore_sim_restore(shore_ui_t *s, uint32_t phase, uint32_t fraction, unsigned idle, unsigned hidden)
+{
+    if (!s || fraction >= 60000 || idle > 3000 || hidden > 1 ||
+        ((idle || hidden) && !(s->cfg.panorama && s->cfg.playing)))
+        return false;
+    s->phase = phase;
+    s->fraction = fraction;
+    s->hidden = hidden != 0;
+    s->last_tick = lv_tick_get();
+    s->idle_since = s->last_tick - idle;
+    sync_widgets(s, false);
+    return true;
+}
+#endif

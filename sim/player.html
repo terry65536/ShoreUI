@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>ShoreUI · 互动演示</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#86e5cf;--soft:#a7bdca;--hair:#9ac8d127}
+body{margin:0;background:radial-gradient(ellipse at 50% 42%,#193d4d 0%,transparent 69%),linear-gradient(125deg,#0e2837,#071520);color:#f6fbff;font:14px/1.5 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
+h1{font-size:16px;font-weight:500;letter-spacing:.4px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+header,footer,.line,nav,.badge,button,.brand{display:flex;align-items:center;gap:12px}
+header,footer{padding:15px clamp(18px,4vw,74px);justify-content:space-between}
+header{border-bottom:1px solid var(--hair)}
+.brand{font-size:21px;letter-spacing:-.6px;gap:8px;white-space:nowrap}
+.brand:after{content:"";width:1px;background:var(--hair);height:20px;margin:0 8px 0 14px}
+.brand svg{width:32px;height:32px;stroke:none}
+.line{min-width:0}
+button{font:inherit;gap:7px;background:transparent;padding:9px 13px;border-radius:10px;cursor:pointer;border:1px solid var(--hair);justify-content:center;color:#ebf5f9;white-space:nowrap}
+button:hover{background:#ffffff12}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #ffad6f;outline-offset:4px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:clamp(16px,2.6vh,36px);padding:clamp(15px,3vh,36px) 0 5px;flex:1}
+.badge{color:#a6c2d0;font-size:13px;letter-spacing:.45px}
+#view{color:var(--a);font-weight:600}
+#view:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--a);margin:0 9px 2px 0;box-shadow:0 0 0 4px #86e5cf15}
+#spec{border-left:1px solid var(--hair);padding-left:12px}
+#stage{width:100%;position:relative;display:grid;place-items:center;min-height:240px;flex:1}
+#stage:before{content:"";position:absolute;inset:-10px 0;background:radial-gradient(circle,#9bdfe72b .9px,transparent 1px) center/19px 19px;mask-image:radial-gradient(ellipse,#000 23%,transparent 75%)}
+#case{position:absolute;padding:clamp(10px,1.4vw,21px);border:1px solid #6a7e87;border-radius:31px;background:linear-gradient(135deg,#34434c,#141b23 20%,#0b1119 75%,#34434b);box-shadow:inset 0 1px 1px #afcad647,0 3px 0 #50616d,0 7px 0 #090f15,0 30px 48px -12px #0009}
+#screen{display:block;border-radius:13px;touch-action:none;cursor:pointer;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-shadow:0 0 0 3px #070e16,0 0 0 4px #3a454b}
+#case.round,#case.round #screen{border-radius:50%}
+#case.round:after{content:"";position:absolute;width:5px;right:-6px;top:43%;height:12%;background:#687c87;border-radius:0 4px 4px 0}
+#hint{color:#bbd0da;margin:0;text-align:center;padding:0 16px;line-height:1.7;font-size:13px}
+nav{background:#0b1c28db;box-shadow:inset 0 0 0 1px #9ac8d131,0 6px 22px #0001;padding:10px;border-radius:16px;max-width:94vw}
+nav .line{gap:5px}
+nav button{width:42px;height:42px;border:none;padding:0}
+#act{background:var(--a);color:#102b38;width:auto;min-width:72px;padding:0 14px;font-weight:650}
+#act:hover{background:#b2f5e6}
+#alt{width:auto;padding:0 14px;background:#ffffff0a}
+#value{font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.3px;min-width:166px;padding:0 15px 0 10px;border-right:1px solid var(--hair);text-align:center;color:var(--a)}
+footer{color:var(--soft);font-size:12px}
+#about{font-size:12px;border:none;color:inherit;padding:6px}
+dialog{max-width:min(94vw,640px);border:1px solid #42606f;color:inherit;background:#112635;border-radius:16px;box-shadow:0 18px 80px #0006}
+dialog::backdrop{background:#0008}
+dialog .line{justify-content:space-between}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:49vh;overflow:auto;font-size:12px;color:#c5d5de}
+#failure{display:none}
+body.failed #failure{display:block;padding:20px}
+body.failed main{display:none}
+@media(max-width:620px){
+ header{gap:8px;padding:12px 15px}
+ header .line{gap:5px}
+ header button{padding:9px}
+ header button span,.brand span{display:none}
+ .brand:after{margin:0 4px}
+ h1{font-size:14px}
+ nav{display:grid;grid-template-columns:auto auto;gap:5px 12px;padding:10px 18px}
+ #value{grid-column:1/-1;padding:2px 0 6px;border:none}
+ footer{padding:10px 14px}
+ #hint{font-size:12px}
+}
+@media(max-height:620px) and (min-width:621px){
+ header{padding-block:8px}
+ main{display:grid;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:1fr auto 1fr;gap:14px;padding:10px 24px 10px 10px}
+ #stage{grid-row:1/4;height:100%;min-height:210px}
+ .badge{justify-content:center;align-self:end}
+ #hint{grid-column:2;grid-row:3;align-self:start}
+ nav{grid-column:2;grid-row:2;flex-wrap:wrap;justify-content:center;gap:8px}
+ #value{width:100%;border:none}
+ footer{padding-block:4px}
+}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
+</head>
+<body>
+<header>
+<div class="line"><strong class="brand"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#203d4f"/><circle cx="24" cy="14" r="7" fill="#ffae6c"/><path d="M5 22Q12 15 20 21T35 20M5 29Q12 22 20 28T35 27" stroke="#70ebd3" stroke-width="3"/></svg><span>ShoreUI</span></strong><h1 id="title"></h1></div>
+<div class="line"><button id="reset" aria-label="还原演示"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6"/></svg><span>还原</span></button><button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M4 15v5h5"/></svg><span>全屏</span></button></div>
+</header>
+<main>
+<div class="badge"><span id="view"></span><span id="spec"></span></div>
+<div id="stage"><div id="case"><canvas id="screen" tabindex="0" aria-describedby="hint"></canvas></div></div>
+<p id="hint"></p>
+<nav aria-label="演示操作">
+<output id="value" aria-live="off"></output>
+<div class="line"><button id="prev" aria-label="上一步"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+<button id="act"></button>
+<button id="next" aria-label="下一步"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+<button id="alt"></button></nav>
+</main>
+<p id="failure" role="alert"></p>
+<footer><span id="note">LVGL 9.6 · 离线演示</span><button id="about">关于与许可</button></footer>
+<dialog id="info"><div class="line"><strong>ShoreUI · 离线演示</strong><button id="close">关闭</button></div><p>本页使用 LVGL 独立渲染，所有操作只在本页生效。点击「还原」恢复初始设置。</p><pre id="legal"></pre></dialog>
+<script>
+'use strict';
+@@DEVICE@@
+const by=id=>document.getElementById(id);
+const decode=data=>Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+const scene=JSON.parse(new TextDecoder().decode(decode('__PLAYER_SEED__')));
+const cv=by('screen'),ctx=cv.getContext('2d',{alpha:false}),frame=by('case');
+const {w,h,round}=scene.screen,light=scene.view==='light',meter=scene.view==='meter';
+let mod,device,api,image,seq=-1,finger=null,last=0;
+function fit(){
+ const pad=2*parseFloat(getComputedStyle(frame).paddingLeft);
+ const scale=Math.min((by('stage').clientWidth-pad-40)/w,(by('stage').clientHeight-pad-34)/h,4);
+ cv.style.width=Math.max(1,Math.floor(w*scale))+'px';
+ cv.style.height=Math.max(1,Math.floor(h*scale))+'px';
+ cv.style.imageRendering=scale>1.95?'pixelated':'auto';
+}
+function paint(ms=0){
+ if(ms)api.tick(ms);
+ const next=api.redraw();
+ api.take_regions();
+ if(next===seq)return;
+ seq=next;
+ rgb565Pixels(image,new Uint16Array(api.memory.buffer,device.address,w*h));
+ ctx.putImageData(image,0,0);
+ by('value').textContent=sceneValue(scene,api);
+ by('view').textContent=light?'灯光调节':meter?['温度','湿度','电压'][scene.state.kind]+(api.meter_info(9)?'精读':'记录'):api.get(6)?'全景时钟':'潮汐仪表';
+ by('act').textContent=light?(api.light_info(2)?'关灯':'开灯'):meter?(api.meter_info(9)?'总览':'精读'):(api.get(3)?'暂停':'播放');
+ by('alt').textContent=light?'换场景':meter?'最新':(api.get(6)?'仪表':'全景');
+ by('prev').disabled=light?api.light_info(0)<=1:meter?api.meter_info(1)<=0:false;
+ by('next').disabled=light?api.light_info(0)>=100:meter?api.meter_info(1)===api.meter_info(0)-1:false;
+}
+function reset(){
+ cancel();
+ device=bootDevice(mod,scene);
+ api=device.api;seq=-1;last=0;
+ paint();
+}
+function cancel(){
+ if(finger===null)return;
+ const id=finger;finger=null;
+ if(cv.hasPointerCapture(id))cv.releasePointerCapture(id);
+ api.cancel();paint();
+}
+function control(action){
+ cancel();
+ if(light){
+    let [level,k,on,theme]=[0,1,2,6].map(i=>api.light_info(i));
+    if(action==='act')on^=1;
+    else if(action==='alt'){
+       const options=[[18,2700],[68,4000],[96,6000]];
+       const i=options.findIndex(v=>v[0]===level&&v[1]===k);
+       [level,k]=options[(i+1)%3];on=1;
+    }else if(action==='up'||action==='down')k=Math.max(2700,Math.min(6500,k+(action==='up'?100:-100)));
+    else level=Math.max(1,Math.min(100,level+(action==='prev'?-1:1)));
+    api.light_set(level,k,on,theme);
+ }else if(meter){
+    if(action==='act')api.meter_detail(!api.meter_info(9));
+    else api.meter_pick(action==='alt'?api.meter_info(0)-1:api.meter_info(1)+(action==='prev'?-1:1));
+ }else api.action({act:0,prev:5,next:6,alt:7}[action]);
+ paint();
+}
+function pointer(ev,down){
+ const r=cv.getBoundingClientRect(),at=(v,n)=>Math.max(0,Math.min(n-1,Math.floor(v*n)));
+ api.touch(at((ev.clientX-r.left)/r.width,w),at((ev.clientY-r.top)/r.height,h),down);
+ paint();
+}
+function init(){
+ mod=new WebAssembly.Module(decode('__PLAYER_WASM__'));
+ document.title=scene.name+' · ShoreUI';
+ by('title').textContent=scene.name;
+ by('spec').textContent=screenCaption(scene.screen);
+ by('hint').textContent=light?'拖动外环调亮度，拖动渐变条调色温，点电源键开关。':
+    meter?'拖动曲线回看，长按切换精读。点读数区回到最新。':
+    '轻点海面播放或暂停，左右滑动切换高低潮，长按切换视图。';
+ by('note').textContent=light?'灯光模拟 · 未连接设备':meter?'本地读数 · 离线演示':'虚构潮汐 · 仅供演示';
+ by('legal').textContent=new TextDecoder().decode(decode('__PLAYER_LEGAL__'));
+ cv.width=w;cv.height=h;image=ctx.createImageData(w,h);
+ cv.setAttribute('aria-label',sceneName(scene)+'触摸屏');
+ frame.classList.toggle('round',round);
+ reset();fit();
+ new ResizeObserver(fit).observe(by('stage'));
+ cv.onpointerdown=ev=>{
+   if(finger!==null||ev.button!==0)return;
+   ev.preventDefault();cv.focus({preventScroll:true});finger=ev.pointerId;
+   cv.setPointerCapture(finger);pointer(ev,1);
+ };
+ cv.onpointermove=ev=>{if(finger===ev.pointerId)pointer(ev,1)};
+ cv.onpointerup=ev=>{if(finger===ev.pointerId){finger=null;pointer(ev,0)}};
+ cv.onpointercancel=cv.onlostpointercapture=ev=>{if(finger===ev.pointerId)cancel()};
+ cv.oncontextmenu=ev=>ev.preventDefault();
+ window.addEventListener('blur',cancel);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();last=0});
+ for(const id of ['prev','act','next','alt'])by(id).onclick=()=>control(id);
+ document.addEventListener('keydown',ev=>{
+    if(by('info').open||ev.target.closest('button'))return;
+    const key=({ArrowLeft:'prev',ArrowRight:'next',' ':'act',Enter:'alt',
+      ...(light?{ArrowUp:'up',ArrowDown:'down'}:{})})[ev.key];
+    if(key){ev.preventDefault();control(key)}
+ });
+ by('reset').onclick=reset;
+ if(!document.fullscreenEnabled)by('full').style.display='none';
+ by('full').onclick=async()=>{
+    try{
+       if(document.fullscreenElement)await document.exitFullscreen();
+       else await document.documentElement.requestFullscreen();
+    }catch{by('full').style.display='none'}
+ };
+ document.addEventListener('fullscreenchange',()=>{
+    const text=document.fullscreenElement?'退出全屏':'全屏';
+    by('full').querySelector('span').textContent=text;
+    by('full').setAttribute('aria-label',text);fit();
+ });
+ by('about').onclick=()=>{cancel();by('info').showModal()};
+ by('close').onclick=()=>by('info').close();
+ by('info').onclose=()=>{last=0};
+ function frameAt(now){
+    if(!last)last=now;
+    const elapsed=Math.floor(now-last);
+    if(elapsed>=25){
+       last+=elapsed;
+       if(!document.hidden&&!by('info').open&&(finger!==null||(!light&&!meter&&api.get(3))))
+          paint(Math.min(250,elapsed));
+    }
+    requestAnimationFrame(frameAt);
+ }
+ requestAnimationFrame(frameAt);
+}
+try{init()}catch(err){
+ document.body.classList.add('failed');
+ by('failure').textContent='演示启动失败，请使用支持 WebAssembly 的浏览器。'+err.message;
+}
+</script>
+</body></html>

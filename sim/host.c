@@ -553,6 +553,15 @@ EXPORT(set) void set(int minute, int speed, int bay, int playing)
     c.playing = playing;
     shore_set(ui, c);
 }
+EXPORT(scene_clock) uint32_t scene_clock(int field)
+{
+    return shore_sim_clock(ui, field);
+}
+EXPORT(scene_restore) int scene_restore(uint32_t phase, uint32_t fraction, unsigned idle, unsigned hidden)
+{
+    return ui && !meter && !light && !wizard && !card && !down &&
+           shore_sim_restore(ui, phase, fraction, idle, hidden);
+}
 EXPORT(get) int get(int i)
 {
     shore_config_t c = shore_get(ui);

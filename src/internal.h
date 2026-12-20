@@ -48,3 +48,9 @@ typedef struct {
 void shore_art(uint16_t *buf, int w, int h, int minute, int level, int bay, unsigned phase,
                bool round, shore_motion_t *motion);
 void shore_scene_round(shore_scene_t *s, bool round);
+
+#ifdef SHORE_SIM_SNAPSHOT
+/* Browser-only session state. No additional fields on the device. */
+uint32_t shore_sim_clock(const shore_ui_t *s, int field);
+bool shore_sim_restore(shore_ui_t *s, uint32_t phase, uint32_t fraction, unsigned idle, unsigned hidden);
+#endif

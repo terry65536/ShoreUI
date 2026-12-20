@@ -134,6 +134,10 @@ with sync_playwright() as app:
     download('light-128.png')
     page.set_viewport_size({'width':320,'height':650})
     run('window.scrollTo(0,0)')
+    # ResizeObserver updates the canvas after the CSS layout changes.
+    run('()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))')
+    assert run("""$('device').offsetWidth <= $('fit').clientWidth &&
+                  $('device').offsetHeight <= $('fit').clientHeight""")
     snap('light-narrow')
     click('meterTab')
     assert txt('readTime')=='11:55'

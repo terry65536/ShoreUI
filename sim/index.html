@@ -396,6 +396,7 @@ aside{padding-top:22px}
 }
 @@MULTISCREEN_CSS@@
 @@LIGHT_CSS@@
+@@PROJECT_CSS@@
 </style>
 </head>
 <body>
@@ -411,6 +412,7 @@ aside{padding-top:22px}
 <header>
 <div class="brand"><svg viewBox="0 0 40 40" stroke="none" style="stroke:none"><rect width="40" height="40" rx="11" fill="#102a39"/><circle cx="24" cy="14" r="7" fill="#ffae6c"/><path d="M5 22Q12 15 20 21T35 20M5 29Q12 22 20 28T35 27" stroke="#70ebd3" stroke-width="3"/></svg>ShoreUI<span>潮间模拟器</span></div>
 <nav>
+<button id="projectOpen" title="保存方案、载入方案或导出演示" aria-label="方案"><svg viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1M3 18l2-7h17l-2 8a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2Z"/></svg><span>方案</span></button>
 <button id="labOpen" aria-label="多屏预览" title="同时操作三块不同尺寸的屏幕"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="12" rx="2"/><rect x="18.5" y="8" width="4" height="12" rx="1.4"/><path d="M9 16v4m-4 0h8"/></svg><span>多屏预览</span></button>
 <button id="save" aria-label="保存截图" title="导出原始分辨率 PNG"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3Z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>保存截图</span></button>
 <button class="solid" id="code"><svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>接入代码</button>
@@ -492,7 +494,7 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4m12-8 4 4-4 4"/></svg>左右滑动海面跳到相邻潮次</p>
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 </div>
-<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.11.0 · 许可</button></div>
+<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.12.0 · 许可</button></div>
 </aside>
 </main>
 <dialog id="repairDialog" aria-labelledby="repairTitle"><form id="repairForm">
@@ -547,6 +549,33 @@ aside{padding-top:22px}
 <div class="line"><h1 id="seekTitle">定位时刻</h1><button type="button" id="closeSeek" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
 <label for="targetTime">输入时分，定位后暂停播放</label><input type="time" id="targetTime" step="60" required>
 <button type="submit" class="solid">定位到此刻</button></form></dialog>
+<dialog id="projects" aria-labelledby="projectTitle">
+<div class="line pjHead"><h1 id="projectTitle">本地方案</h1>
+ <div class="line"><button id="projectLoad"><svg viewBox="0 0 24 24"><path d="M3 16v4h18v-4M12 16V3m-5 5 5-5 5 5"/></svg>载入 JSON</button>
+ <button id="projectClose" aria-label="关闭方案"><svg><use href="#i-close"/></svg></button></div>
+</div>
+<input id="projectFile" type="file" accept=".json,application/json" hidden>
+<div class="pjColumns">
+ <div class="pjPane">
+  <div class="line pjCaption"><span id="projectBadge"></span><span id="projectSize"></span></div>
+  <div class="pjDevice"><canvas id="projectFrame" aria-label="当前方案的 LVGL 画面"></canvas></div>
+  <div class="line pjCaption"><strong id="projectView"></strong><span id="projectValue"></span></div>
+ </div>
+ <div class="pjActions">
+  <label for="projectName">方案名称</label><input id="projectName" maxlength="40" autocomplete="off" placeholder="输入方案名称">
+  <p id="projectSummary"></p>
+  <div id="projectExports">
+   <button id="projectSave"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></svg><span>保存可编辑方案<small>JSON · 包含三类传感器的全部记录</small></span></button>
+   <button id="projectDemo"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg><span>导出互动演示<small id="projectScope"></small></span></button>
+  </div>
+  <div id="projectConfirm" hidden>
+   <p id="projectWarning"></p>
+   <div class="line"><button id="projectCancel">取消</button><button class="solid" id="projectApply">应用方案</button></div>
+  </div>
+ </div>
+</div>
+<div class="line pjFoot"><span id="projectNotice" role="status"></span><button id="projectUndo" hidden>撤销上次载入</button></div>
+</dialog>
 <dialog id="lab" aria-labelledby="labTitle">
 <div class="line labHead">
  <h1 id="labTitle">多屏预览</h1>
@@ -571,7 +600,7 @@ aside{padding-top:22px}
  <input id="labSeek" type="range" min="0" step="1" aria-label="三屏同步定位">
  <span id="labValue"></span>
 </div>
-<div class="line labFoot"><span id="labTip"></span><button id="labRestore">还原主屏内容</button></div>
+<div class="line labFoot"><span id="labTip"></span><div class="line"><button id="labPin" aria-pressed="false">记住尺寸</button><button id="labRestore">还原主屏内容</button></div></div>
 <p id="labError" role="alert" hidden></p>
 </dialog>
 <dialog id="snapshot" aria-labelledby="shotTitle">
@@ -654,10 +683,14 @@ const profiles=[[[480,320],[160,128],[240,135],[280,140],[320,170],[320,240],[48
 const presets=[['晨曦',365],['晴昼',740],['暮色',1062],['星夜',1320]];
 let engine,e,ptr,w,h,img,shape=0,seq=-1,active=null,previous='',last=0;
 let lastBay=-1;
+let coastPlaying=true,projectBytes,panelAccess;
 @@METER@@
 @@LIGHT@@
 @@PANEL@@
 @@MULTISCREEN@@
+@@DEVICE@@
+const playerSource=@@PLAYER@@;
+@@PROJECT@@
 function thumbnails(bay){
     [...$('times').children].forEach((button,i)=>{
        const k=button.firstChild.getContext('2d'),d=k.createImageData(128,76);
@@ -667,11 +700,7 @@ function thumbnails(bay){
 }
 const two=n=>String(n).padStart(2,'0');
 function image565(data,addr){
- const view=typeof addr==='number'?new Uint16Array(e.memory.buffer,addr,data.width*data.height):addr,out=data.data;
- for(let i=0,j=0;i<view.length;i++){
-   const v=view[i],r=v>>11,g=v>>5&63,b=v&31;
-   out[j++]=(r<<3)|(r>>2);out[j++]=(g<<2)|(g>>4);out[j++]=(b<<3)|(b>>2);out[j++]=255;
- }
+ rgb565Pixels(data,typeof addr==='number'?new Uint16Array(e.memory.buffer,addr,data.width*data.height):addr);
 }
 function calibrationPanel(){
  const stage=e.cal_info(0),step=e.cal_info(1),busy=stage>0&&stage<4; 
@@ -684,6 +713,7 @@ function calibrationPanel(){
  document.querySelector('aside').inert=busy;
  $('code').disabled=busy;
  $('labOpen').disabled=busy;
+ $('projectOpen').disabled=busy;
  if(busy){
    const errors=['','参数不匹配','触点重复或接近一条直线','四个角的偏差太大','第五点未通过独立验证'];
    $('calTitle').textContent=stage===1?(step<4?'请点亮圈  ·  '+(step+1)+' / 5':'点第五个亮圈，验证位置'):
@@ -702,6 +732,7 @@ function render(dt=0){
  seq=n;image565(img,ptr);ctx.putImageData(img,0,0);
  if(meterMode){meterPanel();return}
  if(lightMode){lightPanel();return}
+ if(e.cal_info(0)===0||e.cal_info(0)===4)coastPlaying=!!e.get(3);
  const state=[0,1,2,3,5,6,7,8,10].map(i=>e.get(i)).concat(e.cal_info(0),e.cal_info(1)), [minute,speed,bay,playing,theme,panorama,still,bytes,visible]=state;
  if(String(state)===previous)return;
  previous=String(state);
@@ -878,7 +909,8 @@ function showComparison(speed){
  }
 }
 function init(){
- initPanel();
+ panelAccess=initPanel();
+ initProjects();
  initMeter();
  initLight();
  initMultiscreen();
@@ -1020,6 +1052,7 @@ function init(){
 try{
  const bytes=Uint8Array.from(atob('@@WASM@@'),c=>c.charCodeAt(0));
  engine=new WebAssembly.Module(bytes);
+ projectBytes=bytes;
  e=new WebAssembly.Instance(engine,{}).exports;e._initialize();init();
 }catch(err){$('error').hidden=false;$('error').textContent='启动失败，请使用支持 WebAssembly 的浏览器。'+err.message;console.error(err)}
 </script>

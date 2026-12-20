@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Each display owns an LVGL instance. Only the pressed display receives
 // coordinates. Its logical selection is then applied to the other layouts.
-let lab=null;
+let lab=null, pinnedScreens=null;
+function pinLabel(){
+ const same=!!pinnedScreens&&pinnedScreens.every((spec,i)=>labKey(spec)===labKey(lab.screens[i].spec));
+ $('labPin').setAttribute('aria-pressed',same);
+ $('labPin').textContent=same?'取消记忆':'记住尺寸';
+ $('labPin').title=same?'下次按主屏自动搭配':'下次预览沿用这三个尺寸，并随本地方案保存';
+}
 const labShapes=['横屏','竖屏','方屏','圆屏'];
 const labGroups=[
  [[0,0],[1,3],[3,0]],
@@ -62,7 +68,7 @@ function labMount(specs){
  }
  [...$('labSets').children].forEach((b,i)=>b.setAttribute('aria-pressed',labGroups[i].every((g,j)=>labKey(g)===labKey(specs[j]))));
  $('labDeck').style.setProperty('--cols',specs.map(([s])=>'minmax(0,'+[1.26,.82,1,1][s]+'fr)').join(' '));
- labFit();labDraw();
+ pinLabel();labFit();labDraw();
 }
 function labStatus(s){
  if(lab.lamp)return (s.on?'已开':'已关')+'  ·  '+s.kelvin+' K';
@@ -294,7 +300,7 @@ function labOpen(){
    lab.screens=[0,1,2].map(labSlot);
    // Keep the selected panel first, including user-defined sizes.
    const main=[shape,$('resolution').selectedIndex];
-   labMount([main,...labGroups[0].filter(([s])=>s!==shape)].slice(0,3));
+   labMount(pinnedScreens||[main,...labGroups[0].filter(([s])=>s!==shape)].slice(0,3));
  }catch(err){
    labDispose();
    $('labError').textContent='多屏预览无法启动。'+err.message;
@@ -304,6 +310,11 @@ function labOpen(){
  }
 }
 function initMultiscreen(){
+ $('labPin').onclick=()=>{
+   if(!lab)return;
+   pinnedScreens=$('labPin').getAttribute('aria-pressed')==='true'?null:lab.screens.map(p=>p.spec.slice());
+   pinLabel();
+ };
  $('labOpen').onclick=labOpen;
  $('labClose').onclick=()=>$('lab').close();
  $('lab').onclose=()=>{if(!$('lab').open)labDispose()};

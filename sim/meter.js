@@ -15,7 +15,7 @@ function demoSeries(i){
  return {first:480,step:5,data,selected:data.length-1,source:'示例数据'};
 }
 const histories=sensors.map((_,i)=>demoSeries(i));
-let meterMode=false,meterTheme=0,kind=0,csvTicket=0;
+let meterMode=false,meterTheme=0,kind=0,csvTicket=0,meterVisited=false;
 const currentSeries=()=>histories[kind];
 const meterTime=m=>two(Math.floor(m/60)%24)+':'+two(m%60);
 const MISSING=-32768; // SHORE_METER_MISSING at the C boundary, null in JS
@@ -78,7 +78,8 @@ function useMeter(i,s=histories[i]){
  if(lightMode)closeLight();
  if(active!==null){e.cancel();active=null}
  if(meterMode)currentSeries().selected=e.meter_info(1);
- else meterTheme=e.get(5);
+ else if(!meterVisited)meterTheme=e.get(5);
+ meterVisited=true;
  loadSeries(i,s);
  histories[i]=s;kind=i;meterMode=true;
  $('meterTab').setAttribute('aria-pressed',true);
