@@ -4,22 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>ShoreUI · 长按对照与触摸采样台</title>
+<title>ShoreUI · 批量标定与触摸采样台</title>
 <style>@@STYLE@@</style>
 <script type="application/json" id="initial">__FILTER_INIT__</script>
 </head>
 <body>
 <header><div class="wrap row">
  <div class="brand"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#244654"/><circle cx="24" cy="15" r="7" fill="#ffb377"/><path d="M5 22Q12 15 20 21T35 20M5 29Q12 22 20 28T35 27" fill="none" stroke="#70ebd3" stroke-width="3"/></svg><strong>ShoreUI</strong><h1>触摸采样台</h1></div>
- <nav id="pages" aria-label="调试工具"><button id="pressTab" aria-pressed="true">长按对照</button><button id="filterTab" aria-pressed="false">采样与滤波</button></nav>
+ <nav id="pages" aria-label="调试工具"><button id="tuneTab" aria-pressed="true">批量标定</button><button id="pressTab" aria-pressed="false">长按对照</button><button id="filterTab" aria-pressed="false">采样与滤波</button></nav>
  <div class="actions">
-  <button id="logOpen">导入串口日志</button><input type="file" id="logFile" accept=".txt,.log,text/plain" hidden>
+  <button id="logOpen">导入串口日志</button><input type="file" id="logFile" accept=".txt,.log,text/plain" multiple hidden>
   <button id="logPaste">粘贴日志</button>
+  <button class="primary" id="suggestSave" disabled>导出建议 .h</button>
   <button class="primary" id="saveConfig" hidden><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></svg>导出参数 .h</button>
   <button class="primary" id="pressSave"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></svg>导出 B 参数 .h</button>
  </div>
 </div></header>
 <p class="wrap" role="status" id="logStatus" hidden></p>
+@@TUNE_VIEW@@
 @@PRESS_VIEW@@
 <section id="capture" class="wrap" aria-label="采样节奏">
  <div id="sourcePanel">

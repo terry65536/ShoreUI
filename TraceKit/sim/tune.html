@@ -1,0 +1,59 @@
+<section id="tunePage" class="wrap" aria-label="批量标定" hidden>
+ <div class="row batchTitle">
+  <div><h2>长按阈值标定</h2><span id="batchLabel"></span></div>
+  <div class="batchTools">
+   <select id="batch" aria-label="选择标定数据"><option>合成样例</option></select>
+   <button id="loadMarks">打开标注</button><input type="file" id="marksFile" accept="application/json,.json" hidden>
+   <button id="saveMarks">保存标注</button>
+  </div>
+ </div>
+ <div id="scanPanel" hidden>
+  <div class="row"><strong id="scanText" role="status"></strong><button id="scanAction">停止</button></div>
+  <progress id="scanProgress" value="0" max="1"></progress>
+  <p>使用本地 LVGL 逐条回放，覆盖 150 至 1500 ms，每次增加 25 ms。</p>
+ </div>
+ <div id="tuneReady" hidden>
+  <div class="facts">
+   <div><span>本批建议</span><strong id="recommended"></strong><p id="plateau"></p></div>
+   <div><span>标定组命中</span><strong id="trainScore"></strong><p id="trainNote"></p></div>
+   <div><span>验证组命中</span><strong id="checkScore"></strong><p id="checkNote"></p></div>
+  </div>
+  <p id="tuneHint" role="status"></p>
+  <div class="tuneLayout">
+   <div id="matrixBox" class="chart">
+    <div class="row mapTitle">
+     <h2>逐条回放结果</h2>
+     <div class="mapKey"><span>命中</span><span>误触长按</span><span>漏掉长按</span><span>无对应动作</span></div>
+    </div>
+    <div id="matrixArea">
+     <div class="mapHead"><span>记录</span><span>意图</span><span>分组</span><canvas id="ticks" aria-label="横轴为长按阈值，单位毫秒"></canvas></div>
+     <div id="matrixRows"></div>
+    </div>
+    <div class="row sliderBar">
+     <label for="candidate">查看 <output id="viewMs"></output></label>
+     <input id="candidate" type="range" min="0" max="54" step="1">
+     <button id="baseCol">400 ms</button><button id="bestCol">建议值</button>
+    </div>
+    <p>点色块查看一次回放。修改意图或分组后重新计分，验证组不参与选值。</p>
+   </div>
+   <aside id="inspector">
+    <div class="row"><h2 id="recordIndex"></h2><span id="judgement"></span></div>
+    <div class="stage" id="screenPreview"><div class="bezel"><canvas id="inspectScreen" aria-label="当前记录抬手后的 LVGL 屏幕"></canvas></div></div>
+    <div class="row outcomeLine"><strong id="outAction"></strong><span id="outEvent"></span></div>
+    <dl>
+     <div><dt>屏幕与起点</dt><dd id="inputLocation"></dd></div>
+     <div><dt>末次按下采样</dt><dd id="inputDown"></dd></div>
+     <div><dt>抬手</dt><dd id="inputUp"></dd></div>
+    </dl>
+    <p id="observation"></p>
+    <button id="review" class="primary">双屏复核</button>
+    <button id="exportMatrix">导出全部结果 CSV</button>
+   </aside>
+  </div>
+  <details id="tuneHelp"><summary>标定方法与限制</summary>
+   <p>可同时导入多份完整 ST1 日志，合计不超过 32 段和 512 KiB。按真实意图标短按或长按，留出部分记录用于验证。「跳过」可排除该条。标注文件保存轨迹和分组，不含其他串口消息。导入新一批或刷新前请保存标注。</p>
+   <p>在标准海岸布局上重放每段记录，沿用记录的滤波参数。海面上的短按开始播放，长按进入全景。倍速键的短按切换速度，长按打开调时滚轮。其他触区不参与标定。</p>
+   <p>按命中条数比较 55 个阈值，取最长连续最高分区间的中间候选值，平分时优先接近 400 ms。没有可区分的结果时不导出建议。样例仅说明方法，实物需另行验证。</p>
+  </details>
+ </div>
+</section>

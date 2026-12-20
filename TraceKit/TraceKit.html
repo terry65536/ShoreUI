@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>ShoreUI · 长按对照与触摸采样台</title>
+<title>ShoreUI · 批量标定与触摸采样台</title>
 <style>/* SPDX-License-Identifier: MIT */
 *{box-sizing:border-box}
 :root{color-scheme:dark;--ink:#f2f8fb;--soft:#a2becd;--hair:#9bc8db33;--a:#86ead3;--raw:#ffb472;font:14px/1.5 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
@@ -289,21 +289,202 @@ main{padding-top:24px}
  header .brand{gap:6px}
  #history h2{font-size:13px}
 }
+
+/* SPDX-License-Identifier: MIT */
+#pages button{padding-inline:14px}
+#tunePage{font-variant-numeric:tabular-nums}
+.batchTitle{padding:22px 0 17px}
+.batchTitle>div,.batchTools,.facts strong,.mapKey,.mapKey span,.sliderBar label{display:flex;align-items:center;gap:10px}
+.batchTitle h2{font-size:21px;letter-spacing:.4px}
+#batchLabel,#outEvent{font-size:12px;color:#adcbd9}
+#tunePage button,#batch{font-size:13px;padding:8px 13px}
+#batch{color:var(--a)}
+#scanPanel{max-width:640px;border-radius:20px;margin:8vh auto 0;padding:28px;background:#113044;border:1px solid var(--hair)}
+#scanProgress{width:100%;accent-color:var(--a);height:12px;margin:16px auto}
+.facts{display:grid;grid-template-columns:1fr 1fr 1fr;padding:19px 0;border-radius:20px;border:1px solid #89c7d443;background:radial-gradient(ellipse at 0% 0%,#174d55,transparent 70%),linear-gradient(130deg,#153849,#102b3c)}
+.facts>div{padding:0 clamp(17px,2vw,36px)}
+.facts>div+div{border-left:1px solid var(--hair)}
+.facts span{color:#c4e0ea;font-size:13px}
+.facts strong{margin:3px 0;gap:12px;font-size:clamp(24px,2.3vw,34px);line-height:1.32;color:var(--a)}
+.facts strong small{font-size:15px;font-weight:500}
+.facts strong em{font-style:normal;font-size:21px;font-weight:500;color:#c0d6e2}
+.facts strong b{color:#78a3b8;font-weight:400;font-size:20px}
+.facts p,#matrixBox>p{color:#adc8d6;font-size:12px}
+#tuneHint{padding:11px 2px 12px;font-size:13px;color:#d0e4eb}
+#tuneHint.caution,#scanText.warn{color:#ffbd88}
+.tuneLayout{display:grid;grid-template-columns:minmax(0,1fr) clamp(306px,26vw,388px);gap:20px;align-items:start}
+#matrixBox{min-width:0;padding:18px 21px 16px;--num:48px;--intent:74px;--role:51px}
+.mapTitle{gap:7px;flex-wrap:wrap}
+.mapKey{flex-wrap:wrap;gap:8px 15px}
+.mapKey span{font-size:12px;gap:6px;color:#c1d9e4}
+.mapKey span:before{content:'';width:9px;height:9px;background:var(--sw);border-radius:3px}
+.mapKey span:nth-child(1){--sw:#62d5bc}
+.mapKey span:nth-child(2){--sw:#ffad65}
+.mapKey span:nth-child(3){--sw:#b29af9}
+.mapKey span:nth-child(4){--sw:#63849b}
+.mapHead,.mapRow{display:grid;grid-template-columns:var(--num) var(--intent) var(--role) minmax(0,1fr);align-items:center;gap:8px;text-align:center}
+.mapHead{color:#9ec2d5;font-size:11px;margin-top:7px}
+.mapHead canvas,.mapRow canvas{width:100%;height:36px;display:block;min-width:0}
+.mapRow{border-radius:7px}
+.mapRow canvas{cursor:crosshair;touch-action:pan-y}
+#matrixRows{max-height:468px;overflow:auto;scrollbar-width:thin;scrollbar-color:#4c7784 #112b39}
+#tunePage .mapRow button,#tunePage .mapRow select{font-size:12px;border-radius:7px;padding:4px 2px;min-height:28px}
+#tunePage .mapRow button{border:1px solid transparent;background:transparent;color:#acc6d5}
+#tunePage .mapRow [aria-pressed=true]{background:#234253;color:#8bddff}
+#tunePage .mapRow [aria-current=true]{background:#467678;color:#fff}
+#tunePage .mapRow select{padding-left:7px}
+.mapRow.selected{background:#24495a90}
+.mapRow:hover{background-color:#224150}
+.mapRow[data-invalid] select,.mapRow[data-invalid] button{opacity:.55}
+.sliderBar{gap:8px;border-top:1px solid var(--hair);margin:12px 0 6px;padding-top:12px}
+.sliderBar label{min-width:117px;justify-content:flex-start;font-size:13px}
+#viewMs{color:var(--a);font-weight:600}
+#tunePage .sliderBar button{padding:6px 10px;flex:none}
+#inspector{gap:10px;padding:18px 20px}
+#inspector h2{font-size:16px}
+#judgement{font-size:12px;font-weight:600;border-radius:8px;padding:4px 9px;background:#092334}
+#screenPreview{min-height:192px;flex:none}
+#screenPreview .bezel{--rim:9px}
+#screenPreview #inspectScreen{position:static;cursor:default;touch-action:pan-y;box-shadow:0 0 0 3px #071723}
+.outcomeLine strong{font-size:16px}
+#inspector dl{margin:3px 0 0;padding:9px 0;border-bottom:1px solid var(--hair);border-top:1px solid var(--hair)}
+#inspector dl>div{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:3px 0}
+#inspector dt{color:#b4cdda}
+#inspector dd{margin:0}
+#observation{min-height:36px;line-height:1.55;color:#c2dbe4}
+#tuneHelp{margin-top:16px;padding-inline:4px}
+@media(max-width:1160px){header .brand h1{display:none}#matrixBox{--num:36px;--role:42px;--intent:62px;padding-inline:13px}}
+@media(max-width:990px){
+ .tuneLayout{display:flex;flex-direction:column;align-items:stretch;gap:14px}
+ #inspector{display:grid;grid-template-columns:1fr 1fr;width:100%;margin-top:0;gap:12px 20px}
+ #inspector>*{grid-column:2}#inspector #screenPreview{grid-column:1;grid-row:1/7;height:100%;min-height:214px}
+ .facts>div{padding:0 15px}
+}
+@media(max-width:900px){
+ header .row{flex-wrap:wrap}
+ header .brand h1{display:block}
+ header .actions{width:100%}
+ header .actions button{flex:1}
+ .batchTitle>div:first-child{display:block}
+ .batchTitle h2{font-size:17px}
+}
+@media(max-width:680px){
+ #pages button{padding-inline:9px}
+ .batchTitle{flex-wrap:wrap;padding:14px 0 10px}
+ .batchTitle>div:first-child{display:flex;justify-content:space-between;width:100%}
+ .batchTools{width:100%;gap:6px}
+ .batchTools select{flex:1}
+ #tunePage .batchTools button,#batch{font-size:12px;padding:7px}
+ .facts{padding:11px 0;border-radius:15px}
+ .facts>div{padding:0 8px}
+ .facts span{font-size:11px}
+ .facts strong{font-size:20px;gap:4px}
+ .facts strong em,.facts strong b,.facts strong small{font-size:12px}
+ .facts p{font-size:10px;line-height:1.45}
+ #tuneHint{font-size:12px;padding:9px 2px;line-height:1.55}
+ #matrixBox{--num:28px;--intent:54px;--role:34px;padding:13px 9px;border-radius:15px}
+ .mapHead,.mapRow{gap:4px}
+ .mapHead{font-size:10px;margin-top:2px}
+ .mapKey{gap:5px 9px}
+ .mapKey span{font-size:10px;gap:3px}
+ .mapTitle h2{font-size:15px}
+ #tunePage .mapRow button,#tunePage .mapRow select{font-size:11px;padding:4px 1px;min-height:29px}
+ .sliderBar label{min-width:83px;font-size:11px;gap:4px}
+ #tunePage .sliderBar button{font-size:11px;padding:7px 5px}
+ .sliderBar{gap:5px}
+ #inspector{display:flex}
+ #inspector #screenPreview{min-height:200px}
+}
+@media(max-width:540px){
+ header .brand h1{display:none}
+ #pages{flex:1;justify-content:space-between}
+ #pages button{flex:1;font-size:12px;padding:8px 4px}
+ .facts p{min-height:30px;max-width:15ch;text-wrap:balance}
+ #trainNote,#checkNote{word-break:keep-all}
+}
+@media(max-width:365px){
+ .facts>div{padding:0 5px}
+ .facts strong{font-size:17px;gap:3px}
+ #batchLabel{font-size:10px}
+ .facts strong em{font-size:11px}
+ #pages button{padding-inline:2px}
+}
 </style>
 <script type="application/json" id="initial">{"screen": [240, 240, 1], "theme": 0}</script>
 </head>
 <body>
 <header><div class="wrap row">
  <div class="brand"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#244654"/><circle cx="24" cy="15" r="7" fill="#ffb377"/><path d="M5 22Q12 15 20 21T35 20M5 29Q12 22 20 28T35 27" fill="none" stroke="#70ebd3" stroke-width="3"/></svg><strong>ShoreUI</strong><h1>触摸采样台</h1></div>
- <nav id="pages" aria-label="调试工具"><button id="pressTab" aria-pressed="true">长按对照</button><button id="filterTab" aria-pressed="false">采样与滤波</button></nav>
+ <nav id="pages" aria-label="调试工具"><button id="tuneTab" aria-pressed="true">批量标定</button><button id="pressTab" aria-pressed="false">长按对照</button><button id="filterTab" aria-pressed="false">采样与滤波</button></nav>
  <div class="actions">
-  <button id="logOpen">导入串口日志</button><input type="file" id="logFile" accept=".txt,.log,text/plain" hidden>
+  <button id="logOpen">导入串口日志</button><input type="file" id="logFile" accept=".txt,.log,text/plain" multiple hidden>
   <button id="logPaste">粘贴日志</button>
+  <button class="primary" id="suggestSave" disabled>导出建议 .h</button>
   <button class="primary" id="saveConfig" hidden><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></svg>导出参数 .h</button>
   <button class="primary" id="pressSave"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></svg>导出 B 参数 .h</button>
  </div>
 </div></header>
 <p class="wrap" role="status" id="logStatus" hidden></p>
+<section id="tunePage" class="wrap" aria-label="批量标定" hidden>
+ <div class="row batchTitle">
+  <div><h2>长按阈值标定</h2><span id="batchLabel"></span></div>
+  <div class="batchTools">
+   <select id="batch" aria-label="选择标定数据"><option>合成样例</option></select>
+   <button id="loadMarks">打开标注</button><input type="file" id="marksFile" accept="application/json,.json" hidden>
+   <button id="saveMarks">保存标注</button>
+  </div>
+ </div>
+ <div id="scanPanel" hidden>
+  <div class="row"><strong id="scanText" role="status"></strong><button id="scanAction">停止</button></div>
+  <progress id="scanProgress" value="0" max="1"></progress>
+  <p>使用本地 LVGL 逐条回放，覆盖 150 至 1500 ms，每次增加 25 ms。</p>
+ </div>
+ <div id="tuneReady" hidden>
+  <div class="facts">
+   <div><span>本批建议</span><strong id="recommended"></strong><p id="plateau"></p></div>
+   <div><span>标定组命中</span><strong id="trainScore"></strong><p id="trainNote"></p></div>
+   <div><span>验证组命中</span><strong id="checkScore"></strong><p id="checkNote"></p></div>
+  </div>
+  <p id="tuneHint" role="status"></p>
+  <div class="tuneLayout">
+   <div id="matrixBox" class="chart">
+    <div class="row mapTitle">
+     <h2>逐条回放结果</h2>
+     <div class="mapKey"><span>命中</span><span>误触长按</span><span>漏掉长按</span><span>无对应动作</span></div>
+    </div>
+    <div id="matrixArea">
+     <div class="mapHead"><span>记录</span><span>意图</span><span>分组</span><canvas id="ticks" aria-label="横轴为长按阈值，单位毫秒"></canvas></div>
+     <div id="matrixRows"></div>
+    </div>
+    <div class="row sliderBar">
+     <label for="candidate">查看 <output id="viewMs"></output></label>
+     <input id="candidate" type="range" min="0" max="54" step="1">
+     <button id="baseCol">400 ms</button><button id="bestCol">建议值</button>
+    </div>
+    <p>点色块查看一次回放。修改意图或分组后重新计分，验证组不参与选值。</p>
+   </div>
+   <aside id="inspector">
+    <div class="row"><h2 id="recordIndex"></h2><span id="judgement"></span></div>
+    <div class="stage" id="screenPreview"><div class="bezel"><canvas id="inspectScreen" aria-label="当前记录抬手后的 LVGL 屏幕"></canvas></div></div>
+    <div class="row outcomeLine"><strong id="outAction"></strong><span id="outEvent"></span></div>
+    <dl>
+     <div><dt>屏幕与起点</dt><dd id="inputLocation"></dd></div>
+     <div><dt>末次按下采样</dt><dd id="inputDown"></dd></div>
+     <div><dt>抬手</dt><dd id="inputUp"></dd></div>
+    </dl>
+    <p id="observation"></p>
+    <button id="review" class="primary">双屏复核</button>
+    <button id="exportMatrix">导出全部结果 CSV</button>
+   </aside>
+  </div>
+  <details id="tuneHelp"><summary>标定方法与限制</summary>
+   <p>可同时导入多份完整 ST1 日志，合计不超过 32 段和 512 KiB。按真实意图标短按或长按，留出部分记录用于验证。「跳过」可排除该条。标注文件保存轨迹和分组，不含其他串口消息。导入新一批或刷新前请保存标注。</p>
+   <p>在标准海岸布局上重放每段记录，沿用记录的滤波参数。海面上的短按开始播放，长按进入全景。倍速键的短按切换速度，长按打开调时滚轮。其他触区不参与标定。</p>
+   <p>按命中条数比较 55 个阈值，取最长连续最高分区间的中间候选值，平分时优先接近 400 ms。没有可区分的结果时不导出建议。样例仅说明方法，实物需另行验证。</p>
+  </details>
+ </div>
+</section>
+
 <main id="pressPage" class="wrap" aria-label="长按对照">
  <section class="work">
   <div class="row trialBar">
@@ -833,11 +1014,81 @@ function init(){
 }
 
 // SPDX-License-Identifier: MIT
+'use strict';
+const maxLog=512*1024;
+function parseST1(text,verifier){
+    if(text.length>maxLog||new TextEncoder().encode(text).length>maxLog)
+        throw Error('日志不能超过 512 KiB。');
+    const list=[];
+    let item=null,crc=0;
+    function sum(line){
+        for(const ch of line+'\n'){
+            crc^=ch.charCodeAt(0);
+            for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+        }
+    }
+    let lineNumber=0;
+    const bad=msg=>{throw Error('第 '+lineNumber+' 行，'+msg+'。')};
+    for(const raw of text.split(/\r\n?|\n/)){
+        lineNumber++;
+        const str=raw.replace(/\x1b\[[0-9;]*m/g,'').trimEnd();
+        const offset=str.indexOf('ST1,');
+        if(offset===-1)continue;
+        const line=str.slice(offset);
+        if(line.length>80)bad('记录过长');
+        const [,tag,...values]=line.split(',');
+        const fields=n=>{
+            if(values.length!==n||!values.every(s=>/^(0|[1-9][0-9]{0,5})$/.test(s)))
+                bad('字段数量或数字格式不符');
+            return values.map(Number);
+        };
+        if(tag==='B'){
+            if(item)bad('上一段缺少结束标记');
+            if(list.length>=32)bad('单次最多读取 32 段');
+            const [w,h,r,d,j,n,end,cancelled]=fields(8);
+            if(w<128||h<128||w>1024||h>1024||w*h>655360||w*10>h*28||h*10>w*28||r>1||(r&&w!==h))
+                bad('不支持该屏幕尺寸或形状');
+            if(d>12||j>4095||(j&&j<=d)||n<1||n>512||end>600000||cancelled>1)
+                bad('采样数、时长、滤波参数或抬手标记越界');
+            item={w,h,r,d,j,n,end,cancelled,xy:[],times:[],gaps:[],block:line+'\n'};
+            crc=-1;sum(line);
+        }else if(tag==='P'){
+            if(!item)bad('采样点缺少起始标记');
+            const [k,t,x,y]=fields(4),{w,h,r,n,end,times}=item;
+            if(k!==times.length||k>=n)bad('序号丢失或重复');
+            if((k===0?t!==0:t<times.at(-1))||t>end)bad('时间顺序错误');
+            if(x>=w||y>=h||(r&&(2*x+1-w)**2+(2*y+1-h)**2>w*w))bad('坐标在有效屏幕外');
+            if(k)item.gaps.push(t-times.at(-1));
+            times.push(t);item.xy.push([x,y]);item.block+=line+'\n';sum(line);
+        }else if(tag==='E'){
+            if(!item||item.times.length!==item.n)bad('数据段不完整');
+            if(values.length!==1||!/^[A-F0-9]{8}$/.test(values[0])||parseInt(values[0],16)!==((~crc)>>>0))
+                bad('CRC32 校验失败');
+            item.peak=item.gaps.length?Math.max(...item.gaps):null;
+            item.longest=item.gaps.indexOf(item.peak)+2;
+            item.block+=line+'\n';list.push(item);item=null;
+        }else bad('无法识别 ST1 记录类型');
+    }
+    if(item)throw Error('缺少 ST1,E 结束行。');
+    if(!list.length)throw Error('未找到完整的 ST1 记录。');
+    // Check the original release decision independently of the UI's editable parameters.
+    // This uses only the WASM filter. No LVGL event is sent before the entire import passes.
+    for(const record of list){
+        verifier.filter_init(record.d,record.j);
+        for(const p of record.xy)verifier.filter_push(...p);
+        if(Number(!verifier.filter_end())!==record.cancelled)
+            throw Error('末点取消标记与板端滤波参数不一致。');
+    }
+    return list;
+}
+if(typeof module!=='undefined')module.exports={parseST1};
+
+// SPDX-License-Identifier: MIT
 // The same C callbacks drive the offline page and the headless test suite.
 'use strict';
 function pressHeader(ms){
     if(!Number.isInteger(ms)||ms<150||ms>1500)throw Error('长按阈值超出范围');
-    return '// SPDX-License-Identifier: MIT\n// ShoreUI TraceKit 1.1 · LVGL pointer only\n#pragma once\n#define SHORE_PRESS_MS '+ms+'\n';
+    return '// SPDX-License-Identifier: MIT\n// ShoreUI TraceKit 1.2 · LVGL pointer only\n#pragma once\n#define SHORE_PRESS_MS '+ms+'\n';
 }
 function pressTrial(module){
     const api=new WebAssembly.Instance(module,{}).exports;
@@ -901,6 +1152,12 @@ function pressTrial(module){
         for(let i=0;i<=track.n;i++){step(i);rows.push(read())}
         return rows;
     }
+    function finish(input){
+        track=input;
+        if(pos>=0)reset();
+        for(let i=0;i<=track.n;i++)step(i);
+        return read();
+    }
     function seek(i){
         if(i<0||i>track.n||!Number.isInteger(i))throw Error('无效的回放位置');
         if(i<pos)reset();
@@ -908,7 +1165,7 @@ function pressTrial(module){
         api.redraw();api.take_regions();
         return new Uint16Array(api.memory.buffer,base,args[0]*args[1]);
     }
-    return {init,simulate,evaluate,seek,read};
+    return {init,simulate,evaluate,finish,seek,read};
 }
 function firstDifference(logs){
     const keys=['long','wheel','panorama','playing','minute','speed','bay','cancel'];
@@ -917,14 +1174,113 @@ function firstDifference(logs){
 if(typeof module!=='undefined')module.exports={pressTrial,firstDifference,pressHeader};
 
 // SPDX-License-Identifier: MIT
+'use strict';
+const pressGrid=Array.from({length:55},(_,i)=>150+25*i);
+const referenceIndex=pressGrid.indexOf(400);
+// A cancelled release does not undo a long-press action which already fired.
+function classifyPress(row){
+    if(row.target===4){
+        if(row.panorama)return 'long';
+        if(row.playing)return 'short';
+    }else if(row.target===3){
+        if(row.wheel)return 'long';
+        if(row.speed!==60)return 'short';
+    }
+    return 'none';
+}
+function replayCandidate(model,input,threshold){
+    model.init([input.w,input.h,input.r],threshold,false,input.d,input.j);
+    const row=model.finish(input);
+    return {actual:classifyPress(row),long:row.long,cancel:row.cancel,target:row.target};
+}
+function matrixCell(row,mark){
+    if(!mark.intent)return 'skip';
+    if(row.actual==='none')return 'none';
+    if(row.actual===mark.intent)return 'hit';
+    return row.actual==='long'?'early':'miss';
+}
+function recommendPress(matrix,marks){
+    const fit=[],check=[];
+    let short=0,long=0,canShort=false,canLong=false;
+    for(const [i,m] of marks.entries()){
+        if(m.check||!m.intent)continue;
+        const possible=matrix[i].some(c=>c.actual===m.intent);
+        if(m.intent==='short'){short++;if(possible)canShort=true}
+        if(m.intent==='long'){long++;if(possible)canLong=true}
+    }
+    const empty=()=>({hit:0,early:0,miss:0,none:0,count:0});
+    for(let j=0;j<pressGrid.length;j++){
+        fit.push(empty());check.push(empty());
+        for(const [i,m] of marks.entries()){
+            if(!m.intent)continue;
+            const bucket=m.check?check[j]:fit[j];
+            bucket[matrixCell(matrix[i][j],m)]++;bucket.count++;
+        }
+    }
+    let reason='';
+    if(!short||!long)reason='标定组需要至少一条短按和一条长按。';
+    else if(!canShort||!canLong)reason='有一类动作在所有阈值下都没能触发，请检查触区、移动和采样间隔。';
+    const result={fit,check,reason,best:-1,lo:-1,hi:-1};
+    if(reason)return result;
+    const max=Math.max(...fit.map(v=>v.hit));
+    if(fit.every(v=>v.hit===max)){
+        result.reason='所有候选命中数相同，当前样本无法区分阈值。';
+        return result;
+    }
+    // Only consecutive tested values form a plateau. Prefer its midpoint;
+    // ties favour proximity to the 400 ms reference and then the lower value.
+    const runs=[];
+    for(let j=0;j<fit.length;j++){
+        if(fit[j].hit!==max)continue;
+        const lo=j;
+        while(j+1<fit.length&&fit[j+1].hit===max)j++;
+        const mid=(lo+j)/2,best=mid<referenceIndex?Math.ceil(mid):Math.floor(mid);
+        runs.push({lo,hi:j,best});
+    }
+    runs.sort((a,b)=>(b.hi-b.lo)-(a.hi-a.lo)||
+        Math.abs(a.best-referenceIndex)-Math.abs(b.best-referenceIndex)||a.best-b.best);
+    return Object.assign(result,runs[0]);
+}
+function scoreCSV(matrix,marks,records,report){
+    const lines=['threshold_ms,selected,record,group,expected,width,height,round,dead_px,jump_px,points,last_ms,up_ms,target,first_long_ms,cancel,actual,result'];
+    for(const [i,trial] of matrix.entries()){
+        const r=records[i],m=marks[i];
+        trial.forEach((cell,j)=>{
+            lines.push([pressGrid[j],+(report.best===j),i+1,m.check?'check':'fit',
+                m.intent||'skip',r.w,r.h,r.r,r.d,r.j,r.n,r.times.at(-1),r.end,cell.target,
+                cell.long,cell.cancel,cell.actual,matrixCell(cell,m)].join(','));
+        });
+    }
+    return lines.join('\n')+'\n';
+}
+function saveLabels(records,marks){
+    return JSON.stringify({format:'shore-press-marks/1',log:records.map(r=>r.block).join(''),
+        labels:marks.map(m=>({intent:m.intent,check:m.check}))},null,2)+'\n';
+}
+function restoreLabels(text,parseLog){
+    let file;
+    try{file=JSON.parse(text)}catch{throw Error('无法解析标注文件。')}
+    if(file?.format!=='shore-press-marks/1'||typeof file.log!=='string'||!Array.isArray(file.labels))
+        throw Error('标注文件版本或结构不符。');
+    const records=parseLog(file.log);
+    if(records.length!==file.labels.length||!file.labels.every(m=>m&&
+        ['short','long',''].includes(m.intent)&&typeof m.check==='boolean'))
+        throw Error('标注数量或选项与记录不符。');
+    return {records,marks:file.labels.map(m=>({intent:m.intent,check:m.check}))};
+}
+if(typeof module!=='undefined')module.exports={pressGrid,referenceIndex,classifyPress,
+    replayCandidate,matrixCell,recommendPress,scoreCSV,saveLabels,restoreLabels};
+
+// SPDX-License-Identifier: MIT
 const pressView=(()=>{
     const labels=['海面按压','倍速按键','采样中断'];
     const targetNames=['空白区域','海湾','播放键','倍速键','海面','潮汐读数','唤醒','潮汐曲线'];
     const panels=['A','B'];
     const baseScreens=screens.map(s=>s.slice());
-    let models,track,logs,split=-1,index=0,timer=null,running=false;
+    let models,track,logs,split=-1,index=0,timer=null,running=false,reviewRecord=null;
     const dims=([w,h,r])=>(r?'圆屏':w===h?'方屏':w>h?'横屏':'竖屏')+' · '+w+' × '+h;
     const importedCase=()=>by('case').selectedIndex-labels.length;
+    const selectedRecord=()=>importedCase()===shots.length?reviewRecord:shots[importedCase()];
     const visible=()=>!by('pressPage').hidden;
     function stop(){
         clearTimeout(timer);timer=null;running=false;
@@ -933,16 +1289,29 @@ const pressView=(()=>{
     function selectMode(active,useRecord=false){
         if(finger)return;
         stop();epoch++;clearLogError();
-        by('pressPage').hidden=by('pressSave').hidden=!active;
-        by('capture').hidden=by('filterPage').hidden=by('saveConfig').hidden=active;
-        by('pressTab').setAttribute('aria-pressed',active);
-        by('filterTab').setAttribute('aria-pressed',!active);
-        if(active){
+        by('pressPage').hidden=by('pressSave').hidden=active!==true;
+        by('capture').hidden=by('filterPage').hidden=by('saveConfig').hidden=active!==false;
+        by('pressTab').setAttribute('aria-pressed',active===true);
+        by('filterTab').setAttribute('aria-pressed',active===false);
+        tuneView.show(active==='tune');
+        if(active===true){
             if(useRecord)by('case').selectedIndex=labels.length+by('shots').selectedIndex;
             calculate();
-        }else fit();
+        }else if(active===false)fit();
+    }
+    function review(record,i,threshold){
+        const box=by('case'),k=labels.length+shots.length;
+        if(box.options.length>k)box.remove(k);
+        reviewRecord=record;
+        box.add(new Option('标定复核 · '+String(i+1).padStart(2,'0')));
+        box.selectedIndex=k;
+        by('largePress').checked=false;
+        by('recordFilter').checked=true;
+        by('aMs').value=400;by('bMs').value=threshold;
+        selectMode(true);window.scrollTo(0,0);
     }
     function imported(){
+        reviewRecord=null;
         const choices=labels.map(s=>new Option(s));
         shots.forEach((s,i)=>choices.push(new Option((examples?'合成记录 ':'导入记录 ')+(i+1)+' · '+s.n+' 点')));
         by('case').replaceChildren(...choices);
@@ -953,7 +1322,7 @@ const pressView=(()=>{
     }
     function calculate(keep=false){
         stop();
-        const rec=shots[importedCase()],panel=by('device');
+        const rec=selectedRecord(),panel=by('device');
         const oldPos=index;
         const synthetic=!rec;
         if(!panel.disabled)panel.dataset.preferred=panel.selectedIndex;
@@ -983,7 +1352,7 @@ const pressView=(()=>{
         track=rec||models[0].simulate(['sea','speed','gap'][by('case').selectedIndex]);
         logs=models.map(m=>m.evaluate(track));
         split=firstDifference(logs);
-        setText('details',(rec?(examples?'合成记录':'导入日志'):'合成手势')+' · '+track.n+' 个按下点 · '+track.end+' ms');
+        setText('details',(rec?(rec===reviewRecord?'标定复核':examples?'合成记录':'导入日志'):'合成手势')+' · '+track.n+' 个按下点 · '+track.end+' ms');
         setText('rule',rec?(filtering?'按记录中的 '+dead+' / '+jump+' px 参数处理。':'使用原始逻辑坐标。')+
             '屏幕尺寸随日志固定，ST1 未记录长按阈值。':'两屏使用相同的逻辑坐标。导入 ST1 日志后可按实测时间对照。');
         by('goDiff').disabled=split<0;
@@ -1095,7 +1464,7 @@ const pressView=(()=>{
     function extent(){return Math.max(100,+by('aMs').value,+by('bMs').value,track.end)}
     function exportRows(){
         const fields=['long','panorama','wheel','playing','speed','bay','minute','cancel'];
-        const rec=shots[importedCase()],f=rec&&by('recordFilter').checked;
+        const rec=selectedRecord(),f=rec&&by('recordFilter').checked;
         const meta=[by('viewA').width,by('viewA').height,+by('trials').classList.contains('round'),
             +by('largePress').checked,f?rec.d:0,f?rec.j:0];
         const result=[['event','t_ms','raw_x','raw_y','x','y','target','a_ms','b_ms',
@@ -1132,6 +1501,8 @@ const pressView=(()=>{
         const module=new WebAssembly.Module(decode(binary));
         models=panels.map(()=>pressTrial(module));
         for(const screen of baseScreens)by('device').add(new Option(dims(screen)));
+        tuneView.start(module);
+        by('tuneTab').onclick=()=>selectMode('tune');
         by('pressTab').onclick=()=>selectMode(true);
         by('filterTab').onclick=()=>selectMode(false);
         by('tryTiming').onclick=()=>{selectMode(true,true);window.scrollTo(0,0)};
@@ -1164,82 +1535,300 @@ const pressView=(()=>{
         window.addEventListener('keydown',ev=>{if(ev.key==='Escape')stop()});
         new ResizeObserver(resize).observe(by('trials'));
         window.addEventListener('resize',resize);
-        selectMode(true);
+        selectMode('tune');
     }
-    return {start,imported};
+    return {start,imported,review};
+})();
+
+// SPDX-License-Identifier: MIT
+const tuneView=(()=>{
+    const sampleFile="{\n  \"format\": \"shore-press-marks/1\",\n  \"log\": \"ST1,B,480,320,0,2,24,9,190,0\\nST1,P,0,0,239,122\\nST1,P,1,20,239,123\\nST1,P,2,40,240,122\\nST1,P,3,60,238,121\\nST1,P,4,80,239,123\\nST1,P,5,100,240,122\\nST1,P,6,120,238,121\\nST1,P,7,140,239,123\\nST1,P,8,160,240,122\\nST1,E,B55D5FF5\\nST1,B,480,320,0,2,24,14,290,0\\nST1,P,0,0,427,28\\nST1,P,1,20,428,27\\nST1,P,2,40,426,29\\nST1,P,3,60,427,28\\nST1,P,4,80,428,27\\nST1,P,5,100,426,29\\nST1,P,6,120,427,28\\nST1,P,7,140,428,27\\nST1,P,8,160,426,29\\nST1,P,9,180,427,28\\nST1,P,10,200,428,27\\nST1,P,11,220,426,29\\nST1,P,12,240,427,28\\nST1,P,13,260,428,27\\nST1,E,F00F8BBD\\nST1,B,480,320,0,2,24,21,430,0\\nST1,P,0,0,239,122\\nST1,P,1,20,238,122\\nST1,P,2,40,239,121\\nST1,P,3,60,240,123\\nST1,P,4,80,238,122\\nST1,P,5,100,239,121\\nST1,P,6,120,240,123\\nST1,P,7,140,238,122\\nST1,P,8,160,239,121\\nST1,P,9,180,240,123\\nST1,P,10,200,238,122\\nST1,P,11,220,239,121\\nST1,P,12,240,240,123\\nST1,P,13,260,238,122\\nST1,P,14,280,239,121\\nST1,P,15,300,240,123\\nST1,P,16,320,238,122\\nST1,P,17,340,239,121\\nST1,P,18,360,240,123\\nST1,P,19,380,238,122\\nST1,P,20,400,239,121\\nST1,E,77086D4F\\nST1,B,480,320,0,2,24,24,490,0\\nST1,P,0,0,427,28\\nST1,P,1,20,427,29\\nST1,P,2,40,428,28\\nST1,P,3,60,426,27\\nST1,P,4,80,427,29\\nST1,P,5,100,428,28\\nST1,P,6,120,426,27\\nST1,P,7,140,427,29\\nST1,P,8,160,428,28\\nST1,P,9,180,426,27\\nST1,P,10,200,427,29\\nST1,P,11,220,428,28\\nST1,P,12,240,426,27\\nST1,P,13,260,427,29\\nST1,P,14,280,428,28\\nST1,P,15,300,426,27\\nST1,P,16,320,427,29\\nST1,P,17,340,428,28\\nST1,P,18,360,426,27\\nST1,P,19,380,427,29\\nST1,P,20,400,428,28\\nST1,P,21,420,426,27\\nST1,P,22,440,427,29\\nST1,P,23,460,428,28\\nST1,E,81FB0553\\nST1,B,480,320,0,2,24,30,615,0\\nST1,P,0,0,239,122\\nST1,P,1,20,240,121\\nST1,P,2,40,238,123\\nST1,P,3,60,239,122\\nST1,P,4,80,240,121\\nST1,P,5,100,238,123\\nST1,P,6,120,239,122\\nST1,P,7,140,240,121\\nST1,P,8,160,238,123\\nST1,P,9,180,239,122\\nST1,P,10,200,240,121\\nST1,P,11,220,238,123\\nST1,P,12,240,239,122\\nST1,P,13,260,240,121\\nST1,P,14,280,238,123\\nST1,P,15,300,239,122\\nST1,P,16,320,240,121\\nST1,P,17,340,238,123\\nST1,P,18,360,239,122\\nST1,P,19,380,240,121\\nST1,P,20,400,238,123\\nST1,P,21,420,239,122\\nST1,P,22,440,240,121\\nST1,P,23,460,238,123\\nST1,P,24,480,239,122\\nST1,P,25,500,240,121\\nST1,P,26,520,238,123\\nST1,P,27,540,239,122\\nST1,P,28,560,240,121\\nST1,P,29,580,238,123\\nST1,E,F2D300F4\\nST1,B,480,320,0,2,24,34,690,0\\nST1,P,0,0,427,28\\nST1,P,1,20,426,28\\nST1,P,2,40,427,27\\nST1,P,3,60,428,29\\nST1,P,4,80,426,28\\nST1,P,5,100,427,27\\nST1,P,6,120,428,29\\nST1,P,7,140,426,28\\nST1,P,8,160,427,27\\nST1,P,9,180,428,29\\nST1,P,10,200,426,28\\nST1,P,11,220,427,27\\nST1,P,12,240,428,29\\nST1,P,13,260,426,28\\nST1,P,14,280,427,27\\nST1,P,15,300,428,29\\nST1,P,16,320,426,28\\nST1,P,17,340,427,27\\nST1,P,18,360,428,29\\nST1,P,19,380,426,28\\nST1,P,20,400,427,27\\nST1,P,21,420,428,29\\nST1,P,22,440,426,28\\nST1,P,23,460,427,27\\nST1,P,24,480,428,29\\nST1,P,25,500,426,28\\nST1,P,26,520,427,27\\nST1,P,27,540,428,29\\nST1,P,28,560,426,28\\nST1,P,29,580,427,27\\nST1,P,30,600,428,29\\nST1,P,31,620,426,28\\nST1,P,32,640,427,27\\nST1,P,33,660,428,29\\nST1,E,E15E4295\\nST1,B,480,320,0,2,24,40,810,0\\nST1,P,0,0,239,122\\nST1,P,1,20,239,123\\nST1,P,2,40,240,122\\nST1,P,3,60,238,121\\nST1,P,4,80,239,123\\nST1,P,5,100,240,122\\nST1,P,6,120,238,121\\nST1,P,7,140,239,123\\nST1,P,8,160,240,122\\nST1,P,9,180,238,121\\nST1,P,10,200,239,123\\nST1,P,11,220,240,122\\nST1,P,12,240,238,121\\nST1,P,13,260,239,123\\nST1,P,14,280,240,122\\nST1,P,15,300,238,121\\nST1,P,16,320,239,123\\nST1,P,17,340,240,122\\nST1,P,18,360,238,121\\nST1,P,19,380,239,123\\nST1,P,20,400,240,122\\nST1,P,21,420,238,121\\nST1,P,22,440,239,123\\nST1,P,23,460,240,122\\nST1,P,24,480,238,121\\nST1,P,25,500,239,123\\nST1,P,26,520,240,122\\nST1,P,27,540,238,121\\nST1,P,28,560,239,123\\nST1,P,29,580,240,122\\nST1,P,30,600,238,121\\nST1,P,31,620,239,123\\nST1,P,32,640,240,122\\nST1,P,33,660,238,121\\nST1,P,34,680,239,123\\nST1,P,35,700,240,122\\nST1,P,36,720,238,121\\nST1,P,37,740,239,123\\nST1,P,38,760,240,122\\nST1,P,39,780,238,121\\nST1,E,B36083DA\\nST1,B,480,320,0,2,24,47,955,0\\nST1,P,0,0,427,28\\nST1,P,1,20,428,27\\nST1,P,2,40,426,29\\nST1,P,3,60,427,28\\nST1,P,4,80,428,27\\nST1,P,5,100,426,29\\nST1,P,6,120,427,28\\nST1,P,7,140,428,27\\nST1,P,8,160,426,29\\nST1,P,9,180,427,28\\nST1,P,10,200,428,27\\nST1,P,11,220,426,29\\nST1,P,12,240,427,28\\nST1,P,13,260,428,27\\nST1,P,14,280,426,29\\nST1,P,15,300,427,28\\nST1,P,16,320,428,27\\nST1,P,17,340,426,29\\nST1,P,18,360,427,28\\nST1,P,19,380,428,27\\nST1,P,20,400,426,29\\nST1,P,21,420,427,28\\nST1,P,22,440,428,27\\nST1,P,23,460,426,29\\nST1,P,24,480,427,28\\nST1,P,25,500,428,27\\nST1,P,26,520,426,29\\nST1,P,27,540,427,28\\nST1,P,28,560,428,27\\nST1,P,29,580,426,29\\nST1,P,30,600,427,28\\nST1,P,31,620,428,27\\nST1,P,32,640,426,29\\nST1,P,33,660,427,28\\nST1,P,34,680,428,27\\nST1,P,35,700,426,29\\nST1,P,36,720,427,28\\nST1,P,37,740,428,27\\nST1,P,38,760,426,29\\nST1,P,39,780,427,28\\nST1,P,40,800,428,27\\nST1,P,41,820,426,29\\nST1,P,42,840,427,28\\nST1,P,43,860,428,27\\nST1,P,44,880,426,29\\nST1,P,45,900,427,28\\nST1,P,46,920,428,27\\nST1,E,8A857E73\\nST1,B,480,320,0,2,24,16,335,0\\nST1,P,0,0,239,122\\nST1,P,1,20,238,122\\nST1,P,2,40,239,121\\nST1,P,3,60,240,123\\nST1,P,4,80,238,122\\nST1,P,5,100,239,121\\nST1,P,6,120,240,123\\nST1,P,7,140,238,122\\nST1,P,8,160,239,121\\nST1,P,9,180,240,123\\nST1,P,10,200,238,122\\nST1,P,11,220,239,121\\nST1,P,12,240,240,123\\nST1,P,13,260,238,122\\nST1,P,14,280,239,121\\nST1,P,15,300,240,123\\nST1,E,3A903276\\nST1,B,480,320,0,2,24,23,475,0\\nST1,P,0,0,427,28\\nST1,P,1,20,427,29\\nST1,P,2,40,428,28\\nST1,P,3,60,426,27\\nST1,P,4,80,427,29\\nST1,P,5,100,428,28\\nST1,P,6,120,426,27\\nST1,P,7,140,427,29\\nST1,P,8,160,428,28\\nST1,P,9,180,426,27\\nST1,P,10,200,427,29\\nST1,P,11,220,428,28\\nST1,P,12,240,426,27\\nST1,P,13,260,427,29\\nST1,P,14,280,428,28\\nST1,P,15,300,426,27\\nST1,P,16,320,427,29\\nST1,P,17,340,428,28\\nST1,P,18,360,426,27\\nST1,P,19,380,427,29\\nST1,P,20,400,428,28\\nST1,P,21,420,426,27\\nST1,P,22,440,427,29\\nST1,E,18D9A331\\nST1,B,480,320,0,2,24,27,750,0\\nST1,P,0,0,239,122\\nST1,P,1,20,240,121\\nST1,P,2,40,238,123\\nST1,P,3,60,239,122\\nST1,P,4,80,240,121\\nST1,P,5,100,238,123\\nST1,P,6,120,239,122\\nST1,P,7,140,240,121\\nST1,P,8,160,238,123\\nST1,P,9,180,239,122\\nST1,P,10,200,240,121\\nST1,P,11,220,238,123\\nST1,P,12,240,239,122\\nST1,P,13,260,240,121\\nST1,P,14,280,238,123\\nST1,P,15,300,239,122\\nST1,P,16,320,240,121\\nST1,P,17,340,238,123\\nST1,P,18,360,239,122\\nST1,P,19,380,240,121\\nST1,P,20,400,238,123\\nST1,P,21,420,239,122\\nST1,P,22,440,240,121\\nST1,P,23,460,238,123\\nST1,P,24,480,239,122\\nST1,P,25,500,240,121\\nST1,P,26,520,238,123\\nST1,E,D3827C81\\nST1,B,480,320,0,2,24,36,735,0\\nST1,P,0,0,427,28\\nST1,P,1,20,426,28\\nST1,P,2,40,427,27\\nST1,P,3,60,428,29\\nST1,P,4,80,426,28\\nST1,P,5,100,427,27\\nST1,P,6,120,428,29\\nST1,P,7,140,426,28\\nST1,P,8,160,427,27\\nST1,P,9,180,428,29\\nST1,P,10,200,426,28\\nST1,P,11,220,427,27\\nST1,P,12,240,428,29\\nST1,P,13,260,426,28\\nST1,P,14,280,427,27\\nST1,P,15,300,428,29\\nST1,P,16,320,426,28\\nST1,P,17,340,427,27\\nST1,P,18,360,428,29\\nST1,P,19,380,426,28\\nST1,P,20,400,427,27\\nST1,P,21,420,428,29\\nST1,P,22,440,426,28\\nST1,P,23,460,427,27\\nST1,P,24,480,428,29\\nST1,P,25,500,426,28\\nST1,P,26,520,427,27\\nST1,P,27,540,428,29\\nST1,P,28,560,426,28\\nST1,P,29,580,427,27\\nST1,P,30,600,428,29\\nST1,P,31,620,426,28\\nST1,P,32,640,427,27\\nST1,P,33,660,428,29\\nST1,P,34,680,426,28\\nST1,P,35,700,427,27\\nST1,E,3F445FCE\\n\",\n  \"labels\": [\n    {\n      \"intent\": \"short\",\n      \"check\": false\n    },\n    {\n      \"intent\": \"short\",\n      \"check\": false\n    },\n    {\n      \"intent\": \"short\",\n      \"check\": false\n    },\n    {\n      \"intent\": \"short\",\n      \"check\": false\n    },\n    {\n      \"intent\": \"long\",\n      \"check\": false\n    },\n    {\n      \"intent\": \"long\",\n      \"check\": false\n    },\n    {\n      \"intent\": \"long\",\n      \"check\": false\n    },\n    {\n      \"intent\": \"long\",\n      \"check\": false\n    },\n    {\n      \"intent\": \"short\",\n      \"check\": true\n    },\n    {\n      \"intent\": \"short\",\n      \"check\": true\n    },\n    {\n      \"intent\": \"long\",\n      \"check\": true\n    },\n    {\n      \"intent\": \"long\",\n      \"check\": true\n    }\n  ]\n}\n";
+    const swatch={hit:'#62d5bc',early:'#ffad65',miss:'#b29af9',none:'#63849b',skip:'#2d5063'};
+    const verdict={hit:'命中',early:'误触长按',miss:'漏掉长按',none:'无对应动作',skip:'未计分'};
+    const options=[['','跳过'],['short','短按'],['long','长按']];
+    const targets=['空白','海湾','播放键','倍速键','海面','潮汐读数','唤醒','潮汐曲线'];
+    const datasets=[];
+    let model,data,version=0,working=false,report,mounted=null;
+    const active=()=>!by('tunePage').hidden;
+    const scorable=row=>[3,4].includes(row.target);
+    const two=n=>String(n+1).padStart(2,'0');
+    const ms=i=>pressGrid[i]+' ms';
+    function setData(id,name,set){
+        const entry={id,name,...set,rows:[],row:0,col:referenceIndex,ready:false,paused:false};
+        const found=datasets.findIndex(d=>d.id===id);
+        if(found<0){
+            datasets.push(entry);
+            by('batch').add(new Option(name,id));
+        }else datasets[found]=entry;
+        choose(entry);
+    }
+    function choose(entry){
+        version++;working=false;data=entry;
+        by('batch').value=entry.id;
+        clearLogError();
+        if(active())show(true);
+    }
+    function start(module){
+        model=pressTrial(module);
+        by('batch').replaceChildren();
+        setData('demo','合成样例',restoreLabels(sampleFile,readLog));
+        by('batch').onchange=()=>{
+            epoch++;choose(datasets.find(d=>d.id===by('batch').value));
+        };
+        by('scanAction').onclick=()=>{
+            if(working){version++;data.paused=true;working=false;progress()}
+            else{data.paused=false;scan()}
+        };
+        by('candidate').oninput=ev=>pick(data.row,+ev.target.value);
+        by('baseCol').onclick=()=>pick(data.row,referenceIndex);
+        by('bestCol').onclick=()=>{if(report.best>=0)pick(data.row,report.best)};
+        by('review').onclick=()=>pressView.review(data.records[data.row],data.row,pressGrid[data.col]);
+        by('suggestSave').onclick=()=>{
+            if(data.ready&&report.best>=0)download('shore_press_local.h',pressHeader(pressGrid[report.best]),'text/plain');
+        };
+        by('saveMarks').onclick=()=>download('shore-press-marks.json',saveLabels(data.records,data.marks),'application/json');
+        by('exportMatrix').onclick=()=>download('shore-press-matrix.csv',
+            scoreCSV(data.rows,data.marks,data.records,report),'text/csv');
+        by('loadMarks').onclick=()=>by('marksFile').click();
+        by('marksFile').onchange=async ev=>{
+            const file=ev.target.files[0];ev.target.value='';
+            if(!file)return;
+            const stamp=++epoch;
+            try{
+                if(file.size>640*1024)throw Error('标注文件不能超过 640 KiB。');
+                const bytes=await file.arrayBuffer();
+                if(stamp!==epoch)return;
+                const parsed=restoreLabels(new TextDecoder('utf-8',{fatal:true}).decode(bytes),readLog);
+                setData('saved','已存标注',parsed);
+            }catch(e){
+                if(stamp!==epoch)return;
+                by('logStatus').hidden=false;
+                setText('logStatus',(e instanceof TypeError?'请使用 UTF-8 标注文件。':e.message)+' 已保留当前数据。');
+            }
+        };
+        new ResizeObserver(()=>{if(active()&&data.ready){paint();fitPreview()}}).observe(by('matrixBox'));
+    }
+    function imported(records){
+        if(!data)return;
+        setData('log','串口日志',{records,marks:records.map(()=>({intent:'',check:false}))});
+    }
+    function show(on){
+        by('tunePage').hidden=by('suggestSave').hidden=!on;
+        by('tuneTab').setAttribute('aria-pressed',on);
+        version++;working=false;
+        if(!on)return;
+        setText('batchLabel',data.records.length+' 条记录 · 55 个候选阈值');
+        by('suggestSave').disabled=true;
+        by('scanPanel').hidden=data.ready;by('tuneReady').hidden=!data.ready;
+        if(data.ready){render();return}
+        if(data.paused)progress();
+        else scan();
+    }
+    function progress(){
+        const n=data.rows.length,total=data.records.length;
+        by('scanProgress').max=total;by('scanProgress').value=n;
+        setText('scanText',(working?'正在回放':'已停止')+' · '+n+' / '+total+' 条记录');
+        setText('scanAction',working?'停止':'继续');
+    }
+    // Finite, interruptible work. Only completed rows are cached, and only
+    // marks and grouping change when a user edits the expected outcomes.
+    async function scan(){
+        const ticket=++version;
+        working=true;progress();
+        try{
+            for(let i=data.rows.length;i<data.records.length;i++){
+                const row=[],record=data.records[i];
+                for(let j=0;j<pressGrid.length;j++){
+                    if(j%14===0){
+                        await new Promise(resolve=>requestAnimationFrame(resolve));
+                        if(ticket!==version)return;
+                    }
+                    row.push(replayCandidate(model,record,pressGrid[j]));
+                }
+                if(!scorable(row[0]))data.marks[i]={intent:'',check:false};
+                data.rows.push(row);progress();
+            }
+            working=false;data.ready=true;data.paused=false;
+            const summary=recommendPress(data.rows,data.marks);
+            data.col=summary.best<0?referenceIndex:summary.best;
+            // Show a failing hold-out first so the suggested value is easy to challenge.
+            const miss=data.marks.findIndex((m,i)=>m.check&&m.intent&&
+                data.rows[i][data.col].actual!==m.intent);
+            if(miss>=0)data.row=miss;
+            by('scanPanel').hidden=true;by('tuneReady').hidden=false;
+            render();
+        }catch(err){
+            if(ticket!==version)return;
+            working=false;data.paused=true;progress();
+            setText('scanText','无法完成回放。'+err.message);
+        }
+    }
+    function render(){
+        if(mounted!==data){
+            by('matrixRows').replaceChildren();
+            data.rows.forEach((row,i)=>{
+                const node=document.createElement('div');
+                node.className='mapRow';
+                const index=document.createElement('button'),select=document.createElement('select');
+                const group=document.createElement('button'),cv=document.createElement('canvas');
+                index.textContent=two(i);index.setAttribute('aria-label','查看记录 '+two(i));
+                index.onclick=()=>pick(i,data.col);
+                select.setAttribute('aria-label','记录 '+two(i)+' 的意图');
+                options.forEach(([v,label])=>select.add(new Option(label,v)));
+                select.value=data.marks[i].intent;
+                select.onchange=()=>{
+                    epoch++;data.marks[i].intent=select.value;
+                    data.row=i;score(true);
+                };
+                group.setAttribute('aria-label','切换记录 '+two(i)+' 的分组');
+                group.onclick=()=>{
+                    epoch++;data.marks[i].check=!data.marks[i].check;
+                    data.row=i;score(true);
+                };
+                if(!scorable(row[0])){
+                    node.dataset.invalid='1';
+                    node.title='此记录没有按在海面或倍速键上，仅供复核。';
+                }
+                cv.setAttribute('aria-hidden','true');
+                cv.onclick=ev=>{
+                    const box=cv.getBoundingClientRect();
+                    pick(i,Math.max(0,Math.min(54,Math.floor((ev.clientX-box.left)*55/box.width))));
+                };
+                node.append(index,select,group,cv);by('matrixRows').append(node);
+            });
+            mounted=data;
+        }
+        score();
+    }
+    function results(group,scoreId,noteId){
+        const a=group[referenceIndex],b=group[report.best];
+        const target=by(scoreId);
+        target.replaceChildren();
+        if(!a.count){
+            target.textContent='—';setText(noteId,'尚未分配记录');return;
+        }
+        const old=document.createElement('em');
+        old.textContent=a.hit+'/'+a.count;target.append(old);
+        if(!b){setText(noteId,'仅显示 400 ms 参考值');return}
+        const arrow=document.createElement('b');arrow.textContent='→';
+        target.append(arrow,b.hit+'/'+b.count);
+        const notes=['误触 '+b.early,'漏触 '+b.miss];
+        if(b.none)notes.push('无动作 '+b.none);
+        setText(noteId,notes.join(' · '));
+    }
+    function score(edited=false){
+        const follow=edited&&report&&(data.col===report.best||(report.best<0&&data.col===referenceIndex));
+        report=recommendPress(data.rows,data.marks);
+        const {fit,check,best,lo,hi}=report,ok=best>=0;
+        if(follow)data.col=ok?best:referenceIndex;
+        by('suggestSave').disabled=by('bestCol').disabled=!ok;
+        const label=by('recommended');label.textContent=ok?pressGrid[best]:'—';
+        if(ok){
+            const unit=document.createElement('small');unit.textContent='ms';label.append(unit);
+        }
+        setText('plateau',!ok?'暂不推荐':lo===hi?'单个最高分候选':'最高分段 '+pressGrid[lo]+'–'+pressGrid[hi]+' ms');
+        results(fit,'trainScore','trainNote');results(check,'checkScore','checkNote');
+        let hint=report.reason;
+        if(ok){
+            const ref=check[referenceIndex],test=check[best];
+            hint='400 ms 参考值 → '+ms(best)+' 建议值。';
+            if(!test.count)hint+='没有独立验证记录，建议留出部分样本再评估。';
+            else if(test.hit<ref.hit)hint+='验证命中下降，建议先复核失败记录。';
+            else if(test.hit===ref.hit&&test.miss>ref.miss&&test.early<ref.early)
+                hint+='验证命中不变，少了 '+(ref.early-test.early)+' 次误触，多了 '+(test.miss-ref.miss)+' 次漏触。';
+            else if(test.hit===ref.hit)hint+='验证命中数不变。';
+            else hint+='验证多命中 '+(test.hit-ref.hit)+' 条。';
+        }
+        setText('tuneHint',hint);
+        by('tuneHint').classList.toggle('caution',!ok||check[best].hit<=check[referenceIndex].hit);
+        [...by('matrixRows').children].forEach((row,i)=>{
+            const group=row.children[2],check=data.marks[i].check;
+            group.setAttribute('aria-pressed',check);
+            group.textContent=check?'验证':'标定';
+            row.children[1].disabled=group.disabled=!!row.dataset.invalid;
+        });
+        pick(data.row,data.col);
+    }
+    function surface(cv){
+        const width=cv.clientWidth,height=cv.clientHeight,k=Math.min(2,devicePixelRatio||1);
+        cv.width=Math.round(width*k);cv.height=Math.round(height*k);
+        const ctx=cv.getContext('2d');ctx.scale(k,k);
+        return {ctx,width,height};
+    }
+    function paint(){
+        const nodes=[...by('matrixRows').children];
+        if(!nodes.length||!by('ticks').clientWidth)return;
+        const {ctx,width,height}=surface(by('ticks'));
+        const step=nodes[0].lastChild.clientWidth/55;
+        const tickPos=i=>(i+.5)*step;
+        ctx.font='11px "Segoe UI", sans-serif';ctx.textBaseline='middle';
+        for(const i of (width<370?[0,10,26,40,54]:[0,10,20,30,40,54])){
+            ctx.fillStyle='#a9c8d7';ctx.textAlign=i===0?'left':i===54?'right':'center';
+            ctx.fillText(pressGrid[i],tickPos(i),height*.48);
+        }
+        const x=tickPos(data.col);
+        ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(x-4,height-7);ctx.lineTo(x+4,height-7);ctx.lineTo(x,height);ctx.fill();
+        nodes.forEach((node,i)=>{
+            const selected=i===data.row;
+            node.classList.toggle('selected',selected);
+            node.firstChild.setAttribute('aria-current',selected);
+            const {ctx,width,height:h}=surface(node.lastChild);
+            const pad=step>=7?1:.3;
+            data.rows[i].forEach((cell,j)=>{
+                ctx.fillStyle=swatch[matrixCell(cell,data.marks[i])];
+                ctx.globalAlpha=selected||j===data.col?1:.81;
+                ctx.fillRect(j*step+pad,4,Math.max(1,step-pad*2),h-8);
+            });
+            ctx.globalAlpha=1;
+            ctx.lineWidth=selected?2:1;
+            ctx.strokeStyle=selected?'#fff':'#eaf9ff99';
+            ctx.strokeRect(data.col*step+.5,2,Math.max(1,step-1),h-4);
+        });
+    }
+    function fitPreview(){
+        const cv=by('inspectScreen'),stage=by('screenPreview');
+        const scale=Math.min((stage.clientWidth-34)/cv.width,(stage.clientHeight-35)/cv.height,2);
+        cv.style.width=Math.floor(cv.width*scale)+'px';cv.style.height=Math.floor(cv.height*scale)+'px';
+    }
+    function pick(i,j){
+        data.row=i;data.col=j;
+        by('candidate').value=j;setText('viewMs',ms(j));
+        const rec=data.records[i],cell=data.rows[i][j],status=matrixCell(cell,data.marks[i]);
+        setText('recordIndex','记录 '+two(i)+' · '+ms(j));
+        setText('judgement',verdict[status]);
+        by('judgement').style.color=status==='skip'?'#b9d1dc':swatch[status];
+        const cv=by('inspectScreen');
+        cv.width=rec.w;cv.height=rec.h;
+        by('screenPreview').classList.toggle('round',!!rec.r);
+        const row=replayCandidate(model,rec,pressGrid[j]);
+        const ctx=cv.getContext('2d'),pixels=ctx.createImageData(rec.w,rec.h);
+        rgb565Pixels(pixels,model.seek(rec.n));ctx.putImageData(pixels,0,0);
+        const desc=row.actual==='long'?(row.target===4?'进入全景':'打开调时滚轮'):
+            row.actual==='short'?(row.target===4?'开始播放':'切换倍速'):'无对应动作';
+        setText('outAction',desc);
+        setText('outEvent',row.long<0?'未触发长按':'长按 '+row.long+' ms');
+        setText('inputLocation',rec.w+' × '+rec.h+' · '+targets[row.target]);
+        setText('inputDown',rec.times.at(-1)+' ms');
+        setText('inputUp',rec.end+' ms'+(row.cancel?' · 取消':''));
+        setText('review','双屏复核 · 400 / '+pressGrid[j]+' ms');
+        let note='两屏均使用记录中的滤波参数和标准触区。';
+        if(!scorable(row))note='起点不在海面或倍速键上，本条不参与标定。';
+        else if(row.cancel)note='抬手时突跳未获确认，动作若已触发仍会保留。';
+        else if(rec.times.at(-1)<pressGrid[j]&&rec.end>=pressGrid[j])
+            note='末次按下采样早于阈值。之后只收到抬手，无法触发长按。';
+        else if(row.long>=0&&row.actual==='none')note='设备已触发长按，控件没有执行对应动作，请检查移动轨迹。';
+        else if(status==='skip')note='请根据真实意图标注短按或长按，或保持跳过。';
+        setText('observation',note);
+        paint();fitPreview();
+    }
+    return {start,show,imported};
 })();
 
 // SPDX-License-Identifier: MIT
 // ST1 is a line protocol. Only machine fields are retained from the input.
 const exampleLog="I (10) ShoreUI: simulated samples\nST1,B,240,240,1,2,24,81,1396,0\nST1,P,0,0,41,66\nST1,P,1,16,41,65\nST1,P,2,32,43,66\nST1,P,3,49,40,66\nST1,P,4,65,42,67\nST1,P,5,81,40,63\nST1,P,6,98,42,63\nST1,P,7,114,45,63\nST1,P,8,130,43,63\nST1,P,9,147,45,64\nST1,P,10,163,42,59\nST1,P,11,179,45,59\nST1,P,12,196,48,59\nST1,P,13,212,46,58\nST1,P,14,228,49,58\nST1,P,15,245,47,53\nST1,P,16,261,51,53\nST1,P,17,277,54,52\nST1,P,18,294,53,52\nST1,P,19,310,56,51\nST1,P,20,326,55,46\nST1,P,21,343,59,45\nST1,P,22,359,63,45\nST1,P,23,375,62,44\nST1,P,24,392,65,41\nST1,P,25,408,65,38\nST1,P,26,424,69,37\nST1,P,27,441,74,37\nST1,P,28,457,73,37\nST1,P,29,473,191,55\nST1,P,30,490,78,31\nST1,P,31,506,82,31\nST1,P,32,522,85,31\nST1,P,33,539,87,30\nST1,P,34,555,92,30\nST1,P,35,571,92,26\nST1,P,36,588,97,26\nST1,P,37,604,103,26\nST1,P,38,620,103,26\nST1,P,39,637,108,27\nST1,P,40,653,110,24\nST1,P,41,741,114,23\nST1,P,42,758,119,24\nST1,P,43,774,119,25\nST1,P,44,790,124,26\nST1,P,45,807,125,22\nST1,P,46,823,130,23\nST1,P,47,839,135,25\nST1,P,48,856,136,25\nST1,P,49,872,140,28\nST1,P,50,888,140,25\nST1,P,51,905,145,26\nST1,P,52,921,150,28\nST1,P,53,937,150,30\nST1,P,54,954,154,32\nST1,P,55,970,154,29\nST1,P,56,986,158,32\nST1,P,57,1003,50,54\nST1,P,58,1019,162,35\nST1,P,59,1035,166,37\nST1,P,60,1052,165,34\nST1,P,61,1068,169,37\nST1,P,62,1084,173,39\nST1,P,63,1101,172,41\nST1,P,64,1117,174,41\nST1,P,65,1133,174,40\nST1,P,66,1150,177,42\nST1,P,67,1166,181,44\nST1,P,68,1182,179,46\nST1,P,69,1199,182,48\nST1,P,70,1215,180,45\nST1,P,71,1231,183,47\nST1,P,72,1248,184,48\nST1,P,73,1264,183,50\nST1,P,74,1280,186,51\nST1,P,75,1297,184,48\nST1,P,76,1313,186,49\nST1,P,77,1329,188,51\nST1,P,78,1346,186,52\nST1,P,79,1362,188,53\nST1,P,80,1378,187,51\nST1,E,89BAEF31\nST1,B,320,240,0,0,0,1,54,0\nST1,P,0,0,160,120\nST1,E,607B1A89\nST1,B,240,320,0,3,32,4,70,1\nST1,P,0,0,110,160\nST1,P,1,17,109,159\nST1,P,2,33,111,161\nST1,P,3,53,180,230\nST1,E,A4758334\n";
-const maxLog=512*1024;
 let shots=[],shot=null,examples=true;
-function readLog(text){
-    if(text.length>maxLog||new TextEncoder().encode(text).length>maxLog)
-        throw Error('日志不能超过 512 KiB。');
-    const list=[];
-    let item=null,crc=0;
-    function sum(line){
-        for(const ch of line+'\n'){
-            crc^=ch.charCodeAt(0);
-            for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
-        }
-    }
-    let lineNumber=0;
-    const bad=msg=>{throw Error('第 '+lineNumber+' 行，'+msg+'。')};
-    for(const raw of text.split(/\r\n?|\n/)){
-        lineNumber++;
-        const str=raw.replace(/\x1b\[[0-9;]*m/g,'').trimEnd();
-        const offset=str.indexOf('ST1,');
-        if(offset===-1)continue;
-        const line=str.slice(offset);
-        if(line.length>80)bad('记录过长');
-        const [,tag,...values]=line.split(',');
-        const fields=n=>{
-            if(values.length!==n||!values.every(s=>/^(0|[1-9][0-9]{0,5})$/.test(s)))
-                bad('字段数量或数字格式不符');
-            return values.map(Number);
-        };
-        if(tag==='B'){
-            if(item)bad('上一段缺少结束标记');
-            if(list.length>=32)bad('单次最多读取 32 段');
-            const [w,h,r,d,j,n,end,cancelled]=fields(8);
-            if(w<128||h<128||w>1024||h>1024||w*h>655360||w*10>h*28||h*10>w*28||r>1||(r&&w!==h))
-                bad('不支持该屏幕尺寸或形状');
-            if(d>12||j>4095||(j&&j<=d)||n<1||n>limit||end>600000||cancelled>1)
-                bad('采样数、时长、滤波参数或抬手标记越界');
-            item={w,h,r,d,j,n,end,cancelled,xy:[],times:[],gaps:[]};
-            crc=-1;sum(line);
-        }else if(tag==='P'){
-            if(!item)bad('采样点缺少起始标记');
-            const [k,t,x,y]=fields(4),{w,h,r,n,end,times}=item;
-            if(k!==times.length||k>=n)bad('序号丢失或重复');
-            if((k===0?t!==0:t<times.at(-1))||t>end)bad('时间顺序错误');
-            if(x>=w||y>=h||(r&&(2*x+1-w)**2+(2*y+1-h)**2>w*w))bad('坐标在有效屏幕外');
-            if(k)item.gaps.push(t-times.at(-1));
-            times.push(t);item.xy.push([x,y]);sum(line);
-        }else if(tag==='E'){
-            if(!item||item.times.length!==item.n)bad('数据段不完整');
-            if(values.length!==1||!/^[A-F0-9]{8}$/.test(values[0])||parseInt(values[0],16)!==((~crc)>>>0))
-                bad('CRC32 校验失败');
-            item.peak=item.gaps.length?Math.max(...item.gaps):null;
-            item.longest=item.gaps.indexOf(item.peak)+2;
-            list.push(item);item=null;
-        }else bad('无法识别 ST1 记录类型');
-    }
-    if(item)throw Error('缺少 ST1,E 结束行。');
-    if(!list.length)throw Error('未找到完整的 ST1 记录。');
-    // Check the original release decision independently of the UI's editable parameters.
-    // This uses only the WASM filter. No LVGL event is sent before the entire import passes.
-    const verifier=devices[1].api;
-    for(const record of list){
-        verifier.filter_init(record.d,record.j);
-        for(const p of record.xy)verifier.filter_push(...p);
-        if(Number(!verifier.filter_end())!==record.cancelled)
-            throw Error('末点取消标记与板端滤波参数不一致。');
-    }
-    return list;
-}
+function readLog(text){return parseST1(text,devices[1].api)}
 function sameShot(){
     return shot&&points===shot.xy&&String(screenSize)===String([shot.w,shot.h,shot.r]);
 }
@@ -1314,13 +1903,16 @@ function applyShot(i){
     config(d,j);
 }
 function loadShots(text,isSample){
-    const next=readLog(text);
+    applyRecords(readLog(text),isSample);
+}
+function applyRecords(next,isSample){
     shots=next;examples=isSample;
     const labels=['调光滑动','轻触','末点突跳'];
     by('shots').replaceChildren(...shots.map(({w,h,r},i)=>
         new Option(String(i+1).padStart(2,'0')+'  '+(examples?labels[i]:(r?'圆屏':'矩形'))+' · '+w+' × '+h)));
     applyShot(0);
     pressView.imported();
+    if(!isSample)tuneView.imported(next);
 }
 function timelineCSV(){
     const {times,xy,end,cancelled}=shot;
@@ -1341,14 +1933,24 @@ function startTrace(){
     by('examples').onclick=()=>loadShots(exampleLog,true);
     by('logOpen').onclick=()=>by('logFile').click();
     by('logFile').onchange=async ev=>{
-        const file=ev.target.files[0];ev.target.value='';
-        if(!file||finger)return;
+        const files=Array.from(ev.target.files);ev.target.value='';
+        if(!files.length||finger)return;
         const stamp=++epoch;
         try{
-            if(file.size>maxLog)throw Error('日志不能超过 512 KiB。');
-            const buf=await file.arrayBuffer();
-            if(epoch!==stamp)return;
-            loadShots(new TextDecoder('utf-8',{fatal:true}).decode(buf),false);
+            if(files.length>32||files.reduce((n,f)=>n+f.size,0)>maxLog)
+                throw Error('最多 32 个文件，总共不超过 512 KiB。');
+            const batch=[];
+            for(const [i,file] of files.entries()){
+                const buf=await file.arrayBuffer();
+                if(epoch!==stamp)return;
+                try{
+                    batch.push(...readLog(new TextDecoder('utf-8',{fatal:true}).decode(buf)));
+                }catch(err){
+                    throw Error('文件 '+(i+1)+'，'+(err instanceof TypeError?'请使用 UTF-8 文本。':err.message));
+                }
+                if(batch.length>32)throw Error('一次最多导入 32 段记录。');
+            }
+            applyRecords(batch,false);
         }catch(e){
             if(epoch!==stamp)return;
             by('logStatus').hidden=false;

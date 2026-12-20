@@ -1,74 +1,8 @@
 // SPDX-License-Identifier: MIT
 // ST1 is a line protocol. Only machine fields are retained from the input.
 const exampleLog=@@RECORDS@@;
-const maxLog=512*1024;
 let shots=[],shot=null,examples=true;
-function readLog(text){
-    if(text.length>maxLog||new TextEncoder().encode(text).length>maxLog)
-        throw Error('日志不能超过 512 KiB。');
-    const list=[];
-    let item=null,crc=0;
-    function sum(line){
-        for(const ch of line+'\n'){
-            crc^=ch.charCodeAt(0);
-            for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
-        }
-    }
-    let lineNumber=0;
-    const bad=msg=>{throw Error('第 '+lineNumber+' 行，'+msg+'。')};
-    for(const raw of text.split(/\r\n?|\n/)){
-        lineNumber++;
-        const str=raw.replace(/\x1b\[[0-9;]*m/g,'').trimEnd();
-        const offset=str.indexOf('ST1,');
-        if(offset===-1)continue;
-        const line=str.slice(offset);
-        if(line.length>80)bad('记录过长');
-        const [,tag,...values]=line.split(',');
-        const fields=n=>{
-            if(values.length!==n||!values.every(s=>/^(0|[1-9][0-9]{0,5})$/.test(s)))
-                bad('字段数量或数字格式不符');
-            return values.map(Number);
-        };
-        if(tag==='B'){
-            if(item)bad('上一段缺少结束标记');
-            if(list.length>=32)bad('单次最多读取 32 段');
-            const [w,h,r,d,j,n,end,cancelled]=fields(8);
-            if(w<128||h<128||w>1024||h>1024||w*h>655360||w*10>h*28||h*10>w*28||r>1||(r&&w!==h))
-                bad('不支持该屏幕尺寸或形状');
-            if(d>12||j>4095||(j&&j<=d)||n<1||n>limit||end>600000||cancelled>1)
-                bad('采样数、时长、滤波参数或抬手标记越界');
-            item={w,h,r,d,j,n,end,cancelled,xy:[],times:[],gaps:[]};
-            crc=-1;sum(line);
-        }else if(tag==='P'){
-            if(!item)bad('采样点缺少起始标记');
-            const [k,t,x,y]=fields(4),{w,h,r,n,end,times}=item;
-            if(k!==times.length||k>=n)bad('序号丢失或重复');
-            if((k===0?t!==0:t<times.at(-1))||t>end)bad('时间顺序错误');
-            if(x>=w||y>=h||(r&&(2*x+1-w)**2+(2*y+1-h)**2>w*w))bad('坐标在有效屏幕外');
-            if(k)item.gaps.push(t-times.at(-1));
-            times.push(t);item.xy.push([x,y]);sum(line);
-        }else if(tag==='E'){
-            if(!item||item.times.length!==item.n)bad('数据段不完整');
-            if(values.length!==1||!/^[A-F0-9]{8}$/.test(values[0])||parseInt(values[0],16)!==((~crc)>>>0))
-                bad('CRC32 校验失败');
-            item.peak=item.gaps.length?Math.max(...item.gaps):null;
-            item.longest=item.gaps.indexOf(item.peak)+2;
-            list.push(item);item=null;
-        }else bad('无法识别 ST1 记录类型');
-    }
-    if(item)throw Error('缺少 ST1,E 结束行。');
-    if(!list.length)throw Error('未找到完整的 ST1 记录。');
-    // Check the original release decision independently of the UI's editable parameters.
-    // This uses only the WASM filter. No LVGL event is sent before the entire import passes.
-    const verifier=devices[1].api;
-    for(const record of list){
-        verifier.filter_init(record.d,record.j);
-        for(const p of record.xy)verifier.filter_push(...p);
-        if(Number(!verifier.filter_end())!==record.cancelled)
-            throw Error('末点取消标记与板端滤波参数不一致。');
-    }
-    return list;
-}
+function readLog(text){return parseST1(text,devices[1].api)}
 function sameShot(){
     return shot&&points===shot.xy&&String(screenSize)===String([shot.w,shot.h,shot.r]);
 }
@@ -143,13 +77,16 @@ function applyShot(i){
     config(d,j);
 }
 function loadShots(text,isSample){
-    const next=readLog(text);
+    applyRecords(readLog(text),isSample);
+}
+function applyRecords(next,isSample){
     shots=next;examples=isSample;
     const labels=['调光滑动','轻触','末点突跳'];
     by('shots').replaceChildren(...shots.map(({w,h,r},i)=>
         new Option(String(i+1).padStart(2,'0')+'  '+(examples?labels[i]:(r?'圆屏':'矩形'))+' · '+w+' × '+h)));
     applyShot(0);
     pressView.imported();
+    if(!isSample)tuneView.imported(next);
 }
 function timelineCSV(){
     const {times,xy,end,cancelled}=shot;
@@ -170,14 +107,24 @@ function startTrace(){
     by('examples').onclick=()=>loadShots(exampleLog,true);
     by('logOpen').onclick=()=>by('logFile').click();
     by('logFile').onchange=async ev=>{
-        const file=ev.target.files[0];ev.target.value='';
-        if(!file||finger)return;
+        const files=Array.from(ev.target.files);ev.target.value='';
+        if(!files.length||finger)return;
         const stamp=++epoch;
         try{
-            if(file.size>maxLog)throw Error('日志不能超过 512 KiB。');
-            const buf=await file.arrayBuffer();
-            if(epoch!==stamp)return;
-            loadShots(new TextDecoder('utf-8',{fatal:true}).decode(buf),false);
+            if(files.length>32||files.reduce((n,f)=>n+f.size,0)>maxLog)
+                throw Error('最多 32 个文件，总共不超过 512 KiB。');
+            const batch=[];
+            for(const [i,file] of files.entries()){
+                const buf=await file.arrayBuffer();
+                if(epoch!==stamp)return;
+                try{
+                    batch.push(...readLog(new TextDecoder('utf-8',{fatal:true}).decode(buf)));
+                }catch(err){
+                    throw Error('文件 '+(i+1)+'，'+(err instanceof TypeError?'请使用 UTF-8 文本。':err.message));
+                }
+                if(batch.length>32)throw Error('一次最多导入 32 段记录。');
+            }
+            applyRecords(batch,false);
         }catch(e){
             if(epoch!==stamp)return;
             by('logStatus').hidden=false;

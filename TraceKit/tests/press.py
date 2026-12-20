@@ -31,6 +31,7 @@ with sync_playwright() as sp:
     def frames():
         p.evaluate('()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())))')
     expect(el('failure')).to_be_hidden()
+    el('pressTab').click()
     check('difference','400 ms');check('stateA','进入全景');check('stateB','开始播放')
     check('now','550 / 550 ms')
     grab('comparison')

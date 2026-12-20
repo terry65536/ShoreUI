@@ -11,11 +11,13 @@ def inline(value):
 def b64(data):
     return base64.b64encode(data).decode('ascii')
 def assemble(wasm):
-    css='\n'.join(read(sim/s) for s in ('filter.css','trace.css','press.css'))
-    code='\n'.join(read(sim/s) for s in ('filter.js','trial.js','press.js','trace.js'))
+    css='\n'.join(read(sim/s) for s in ('filter.css','trace.css','press.css','tune.css'))
+    code='\n'.join(read(sim/s) for s in ('filter.js','protocol.js','trial.js','score.js','press.js','tune.js','trace.js'))
     licenses='\n\n'.join(read(p) for p in sorted((root/'licenses').glob('*.txt'))+[root/'LICENSE'])
     page=read(sim/'filter.html')
-    fields={'@@PRESS_VIEW@@':read(sim/'press.html'),'@@STYLE@@':css,'@@SCRIPT@@':code,'@@PIXELS@@':read(sim/'pixels.js'),
+    fields={'@@TUNE_VIEW@@':read(sim/'tune.html'),'@@PRESS_VIEW@@':read(sim/'press.html'),
+            '@@STYLE@@':css,'@@SCRIPT@@':code,'@@PIXELS@@':read(sim/'pixels.js'),
+            '@@MARKS@@':inline(read(root/'examples/data/calibration.json')),
             '@@SIZES@@':inline(json.loads(read(sim/'sizes.json'))),
             '__FILTER_INIT__':inline(dict(screen=[240,240,1],theme=0)),
             '__FILTER_BYTES__':b64(wasm.read_bytes()),'__FILTER_LEGAL__':b64(licenses.encode()),

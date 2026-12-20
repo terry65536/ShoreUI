@@ -4,9 +4,10 @@ const pressView=(()=>{
     const targetNames=['空白区域','海湾','播放键','倍速键','海面','潮汐读数','唤醒','潮汐曲线'];
     const panels=['A','B'];
     const baseScreens=screens.map(s=>s.slice());
-    let models,track,logs,split=-1,index=0,timer=null,running=false;
+    let models,track,logs,split=-1,index=0,timer=null,running=false,reviewRecord=null;
     const dims=([w,h,r])=>(r?'圆屏':w===h?'方屏':w>h?'横屏':'竖屏')+' · '+w+' × '+h;
     const importedCase=()=>by('case').selectedIndex-labels.length;
+    const selectedRecord=()=>importedCase()===shots.length?reviewRecord:shots[importedCase()];
     const visible=()=>!by('pressPage').hidden;
     function stop(){
         clearTimeout(timer);timer=null;running=false;
@@ -15,16 +16,29 @@ const pressView=(()=>{
     function selectMode(active,useRecord=false){
         if(finger)return;
         stop();epoch++;clearLogError();
-        by('pressPage').hidden=by('pressSave').hidden=!active;
-        by('capture').hidden=by('filterPage').hidden=by('saveConfig').hidden=active;
-        by('pressTab').setAttribute('aria-pressed',active);
-        by('filterTab').setAttribute('aria-pressed',!active);
-        if(active){
+        by('pressPage').hidden=by('pressSave').hidden=active!==true;
+        by('capture').hidden=by('filterPage').hidden=by('saveConfig').hidden=active!==false;
+        by('pressTab').setAttribute('aria-pressed',active===true);
+        by('filterTab').setAttribute('aria-pressed',active===false);
+        tuneView.show(active==='tune');
+        if(active===true){
             if(useRecord)by('case').selectedIndex=labels.length+by('shots').selectedIndex;
             calculate();
-        }else fit();
+        }else if(active===false)fit();
+    }
+    function review(record,i,threshold){
+        const box=by('case'),k=labels.length+shots.length;
+        if(box.options.length>k)box.remove(k);
+        reviewRecord=record;
+        box.add(new Option('标定复核 · '+String(i+1).padStart(2,'0')));
+        box.selectedIndex=k;
+        by('largePress').checked=false;
+        by('recordFilter').checked=true;
+        by('aMs').value=400;by('bMs').value=threshold;
+        selectMode(true);window.scrollTo(0,0);
     }
     function imported(){
+        reviewRecord=null;
         const choices=labels.map(s=>new Option(s));
         shots.forEach((s,i)=>choices.push(new Option((examples?'合成记录 ':'导入记录 ')+(i+1)+' · '+s.n+' 点')));
         by('case').replaceChildren(...choices);
@@ -35,7 +49,7 @@ const pressView=(()=>{
     }
     function calculate(keep=false){
         stop();
-        const rec=shots[importedCase()],panel=by('device');
+        const rec=selectedRecord(),panel=by('device');
         const oldPos=index;
         const synthetic=!rec;
         if(!panel.disabled)panel.dataset.preferred=panel.selectedIndex;
@@ -65,7 +79,7 @@ const pressView=(()=>{
         track=rec||models[0].simulate(['sea','speed','gap'][by('case').selectedIndex]);
         logs=models.map(m=>m.evaluate(track));
         split=firstDifference(logs);
-        setText('details',(rec?(examples?'合成记录':'导入日志'):'合成手势')+' · '+track.n+' 个按下点 · '+track.end+' ms');
+        setText('details',(rec?(rec===reviewRecord?'标定复核':examples?'合成记录':'导入日志'):'合成手势')+' · '+track.n+' 个按下点 · '+track.end+' ms');
         setText('rule',rec?(filtering?'按记录中的 '+dead+' / '+jump+' px 参数处理。':'使用原始逻辑坐标。')+
             '屏幕尺寸随日志固定，ST1 未记录长按阈值。':'两屏使用相同的逻辑坐标。导入 ST1 日志后可按实测时间对照。');
         by('goDiff').disabled=split<0;
@@ -177,7 +191,7 @@ const pressView=(()=>{
     function extent(){return Math.max(100,+by('aMs').value,+by('bMs').value,track.end)}
     function exportRows(){
         const fields=['long','panorama','wheel','playing','speed','bay','minute','cancel'];
-        const rec=shots[importedCase()],f=rec&&by('recordFilter').checked;
+        const rec=selectedRecord(),f=rec&&by('recordFilter').checked;
         const meta=[by('viewA').width,by('viewA').height,+by('trials').classList.contains('round'),
             +by('largePress').checked,f?rec.d:0,f?rec.j:0];
         const result=[['event','t_ms','raw_x','raw_y','x','y','target','a_ms','b_ms',
@@ -214,6 +228,8 @@ const pressView=(()=>{
         const module=new WebAssembly.Module(decode(binary));
         models=panels.map(()=>pressTrial(module));
         for(const screen of baseScreens)by('device').add(new Option(dims(screen)));
+        tuneView.start(module);
+        by('tuneTab').onclick=()=>selectMode('tune');
         by('pressTab').onclick=()=>selectMode(true);
         by('filterTab').onclick=()=>selectMode(false);
         by('tryTiming').onclick=()=>{selectMode(true,true);window.scrollTo(0,0)};
@@ -246,7 +262,7 @@ const pressView=(()=>{
         window.addEventListener('keydown',ev=>{if(ev.key==='Escape')stop()});
         new ResizeObserver(resize).observe(by('trials'));
         window.addEventListener('resize',resize);
-        selectMode(true);
+        selectMode('tune');
     }
-    return {start,imported};
+    return {start,imported,review};
 })();

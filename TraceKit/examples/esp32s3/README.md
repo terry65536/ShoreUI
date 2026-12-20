@@ -6,6 +6,8 @@
 
 ## 构建
 
+使用[批量标定](../../docs/TUNING.md)时，先在同一设备、方向与布局下收集多次独立的短按和长按。每次启动只能获得一条记录。可在浏览器里同时导入它们，选出阈值后用「导出建议 .h」下载 `shore_press_local.h`。它与下方的 B 参数共用同一设置。随包的[525 ms 头文件](../profiles/tune.h)只来自合成样例，使用前请核对实板验证结果。
+
 若要对照长按操作，保留默认海岸启动页。将「长按对照」中导出的 `shore_press_local.h` 放到本例 `main/` 目录，保留已有同名文件的副本。在 **ShoreUI board wiring** 开启 `SHORE_TOUCH` 和 `SHORE_PRESS_LOCAL`。也可将[650 ms 样例](../profiles/press.h)另存为该文件名。固件对该输入设备调用 `lv_indev_set_long_press_time`，支持 150 至 1500 ms。此设置影响使用该指针设备的所有页面。关闭后沿用工程自己的 LVGL 配置。
 
 仅试用长按阈值时可关闭串口采集。需要记录时再启用 `SHORE_TRACE_ONCE`。ST1 不保存长按阈值，请自行记下测试时的配置。不要把长按头文件与 `shore_filter_local.h` 混用。

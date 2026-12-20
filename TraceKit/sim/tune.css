@@ -1,0 +1,119 @@
+/* SPDX-License-Identifier: MIT */
+#pages button{padding-inline:14px}
+#tunePage{font-variant-numeric:tabular-nums}
+.batchTitle{padding:22px 0 17px}
+.batchTitle>div,.batchTools,.facts strong,.mapKey,.mapKey span,.sliderBar label{display:flex;align-items:center;gap:10px}
+.batchTitle h2{font-size:21px;letter-spacing:.4px}
+#batchLabel,#outEvent{font-size:12px;color:#adcbd9}
+#tunePage button,#batch{font-size:13px;padding:8px 13px}
+#batch{color:var(--a)}
+#scanPanel{max-width:640px;border-radius:20px;margin:8vh auto 0;padding:28px;background:#113044;border:1px solid var(--hair)}
+#scanProgress{width:100%;accent-color:var(--a);height:12px;margin:16px auto}
+.facts{display:grid;grid-template-columns:1fr 1fr 1fr;padding:19px 0;border-radius:20px;border:1px solid #89c7d443;background:radial-gradient(ellipse at 0% 0%,#174d55,transparent 70%),linear-gradient(130deg,#153849,#102b3c)}
+.facts>div{padding:0 clamp(17px,2vw,36px)}
+.facts>div+div{border-left:1px solid var(--hair)}
+.facts span{color:#c4e0ea;font-size:13px}
+.facts strong{margin:3px 0;gap:12px;font-size:clamp(24px,2.3vw,34px);line-height:1.32;color:var(--a)}
+.facts strong small{font-size:15px;font-weight:500}
+.facts strong em{font-style:normal;font-size:21px;font-weight:500;color:#c0d6e2}
+.facts strong b{color:#78a3b8;font-weight:400;font-size:20px}
+.facts p,#matrixBox>p{color:#adc8d6;font-size:12px}
+#tuneHint{padding:11px 2px 12px;font-size:13px;color:#d0e4eb}
+#tuneHint.caution,#scanText.warn{color:#ffbd88}
+.tuneLayout{display:grid;grid-template-columns:minmax(0,1fr) clamp(306px,26vw,388px);gap:20px;align-items:start}
+#matrixBox{min-width:0;padding:18px 21px 16px;--num:48px;--intent:74px;--role:51px}
+.mapTitle{gap:7px;flex-wrap:wrap}
+.mapKey{flex-wrap:wrap;gap:8px 15px}
+.mapKey span{font-size:12px;gap:6px;color:#c1d9e4}
+.mapKey span:before{content:'';width:9px;height:9px;background:var(--sw);border-radius:3px}
+.mapKey span:nth-child(1){--sw:#62d5bc}
+.mapKey span:nth-child(2){--sw:#ffad65}
+.mapKey span:nth-child(3){--sw:#b29af9}
+.mapKey span:nth-child(4){--sw:#63849b}
+.mapHead,.mapRow{display:grid;grid-template-columns:var(--num) var(--intent) var(--role) minmax(0,1fr);align-items:center;gap:8px;text-align:center}
+.mapHead{color:#9ec2d5;font-size:11px;margin-top:7px}
+.mapHead canvas,.mapRow canvas{width:100%;height:36px;display:block;min-width:0}
+.mapRow{border-radius:7px}
+.mapRow canvas{cursor:crosshair;touch-action:pan-y}
+#matrixRows{max-height:468px;overflow:auto;scrollbar-width:thin;scrollbar-color:#4c7784 #112b39}
+#tunePage .mapRow button,#tunePage .mapRow select{font-size:12px;border-radius:7px;padding:4px 2px;min-height:28px}
+#tunePage .mapRow button{border:1px solid transparent;background:transparent;color:#acc6d5}
+#tunePage .mapRow [aria-pressed=true]{background:#234253;color:#8bddff}
+#tunePage .mapRow [aria-current=true]{background:#467678;color:#fff}
+#tunePage .mapRow select{padding-left:7px}
+.mapRow.selected{background:#24495a90}
+.mapRow:hover{background-color:#224150}
+.mapRow[data-invalid] select,.mapRow[data-invalid] button{opacity:.55}
+.sliderBar{gap:8px;border-top:1px solid var(--hair);margin:12px 0 6px;padding-top:12px}
+.sliderBar label{min-width:117px;justify-content:flex-start;font-size:13px}
+#viewMs{color:var(--a);font-weight:600}
+#tunePage .sliderBar button{padding:6px 10px;flex:none}
+#inspector{gap:10px;padding:18px 20px}
+#inspector h2{font-size:16px}
+#judgement{font-size:12px;font-weight:600;border-radius:8px;padding:4px 9px;background:#092334}
+#screenPreview{min-height:192px;flex:none}
+#screenPreview .bezel{--rim:9px}
+#screenPreview #inspectScreen{position:static;cursor:default;touch-action:pan-y;box-shadow:0 0 0 3px #071723}
+.outcomeLine strong{font-size:16px}
+#inspector dl{margin:3px 0 0;padding:9px 0;border-bottom:1px solid var(--hair);border-top:1px solid var(--hair)}
+#inspector dl>div{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:3px 0}
+#inspector dt{color:#b4cdda}
+#inspector dd{margin:0}
+#observation{min-height:36px;line-height:1.55;color:#c2dbe4}
+#tuneHelp{margin-top:16px;padding-inline:4px}
+@media(max-width:1160px){header .brand h1{display:none}#matrixBox{--num:36px;--role:42px;--intent:62px;padding-inline:13px}}
+@media(max-width:990px){
+ .tuneLayout{display:flex;flex-direction:column;align-items:stretch;gap:14px}
+ #inspector{display:grid;grid-template-columns:1fr 1fr;width:100%;margin-top:0;gap:12px 20px}
+ #inspector>*{grid-column:2}#inspector #screenPreview{grid-column:1;grid-row:1/7;height:100%;min-height:214px}
+ .facts>div{padding:0 15px}
+}
+@media(max-width:900px){
+ header .row{flex-wrap:wrap}
+ header .brand h1{display:block}
+ header .actions{width:100%}
+ header .actions button{flex:1}
+ .batchTitle>div:first-child{display:block}
+ .batchTitle h2{font-size:17px}
+}
+@media(max-width:680px){
+ #pages button{padding-inline:9px}
+ .batchTitle{flex-wrap:wrap;padding:14px 0 10px}
+ .batchTitle>div:first-child{display:flex;justify-content:space-between;width:100%}
+ .batchTools{width:100%;gap:6px}
+ .batchTools select{flex:1}
+ #tunePage .batchTools button,#batch{font-size:12px;padding:7px}
+ .facts{padding:11px 0;border-radius:15px}
+ .facts>div{padding:0 8px}
+ .facts span{font-size:11px}
+ .facts strong{font-size:20px;gap:4px}
+ .facts strong em,.facts strong b,.facts strong small{font-size:12px}
+ .facts p{font-size:10px;line-height:1.45}
+ #tuneHint{font-size:12px;padding:9px 2px;line-height:1.55}
+ #matrixBox{--num:28px;--intent:54px;--role:34px;padding:13px 9px;border-radius:15px}
+ .mapHead,.mapRow{gap:4px}
+ .mapHead{font-size:10px;margin-top:2px}
+ .mapKey{gap:5px 9px}
+ .mapKey span{font-size:10px;gap:3px}
+ .mapTitle h2{font-size:15px}
+ #tunePage .mapRow button,#tunePage .mapRow select{font-size:11px;padding:4px 1px;min-height:29px}
+ .sliderBar label{min-width:83px;font-size:11px;gap:4px}
+ #tunePage .sliderBar button{font-size:11px;padding:7px 5px}
+ .sliderBar{gap:5px}
+ #inspector{display:flex}
+ #inspector #screenPreview{min-height:200px}
+}
+@media(max-width:540px){
+ header .brand h1{display:none}
+ #pages{flex:1;justify-content:space-between}
+ #pages button{flex:1;font-size:12px;padding:8px 4px}
+ .facts p{min-height:30px;max-width:15ch;text-wrap:balance}
+ #trainNote,#checkNote{word-break:keep-all}
+}
+@media(max-width:365px){
+ .facts>div{padding:0 5px}
+ .facts strong{font-size:17px;gap:3px}
+ #batchLabel{font-size:10px}
+ .facts strong em{font-size:11px}
+ #pages button{padding-inline:2px}
+}

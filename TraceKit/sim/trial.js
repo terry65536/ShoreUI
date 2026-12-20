@@ -3,7 +3,7 @@
 'use strict';
 function pressHeader(ms){
     if(!Number.isInteger(ms)||ms<150||ms>1500)throw Error('长按阈值超出范围');
-    return '// SPDX-License-Identifier: MIT\n// ShoreUI TraceKit 1.1 · LVGL pointer only\n#pragma once\n#define SHORE_PRESS_MS '+ms+'\n';
+    return '// SPDX-License-Identifier: MIT\n// ShoreUI TraceKit 1.2 · LVGL pointer only\n#pragma once\n#define SHORE_PRESS_MS '+ms+'\n';
 }
 function pressTrial(module){
     const api=new WebAssembly.Instance(module,{}).exports;
@@ -67,6 +67,12 @@ function pressTrial(module){
         for(let i=0;i<=track.n;i++){step(i);rows.push(read())}
         return rows;
     }
+    function finish(input){
+        track=input;
+        if(pos>=0)reset();
+        for(let i=0;i<=track.n;i++)step(i);
+        return read();
+    }
     function seek(i){
         if(i<0||i>track.n||!Number.isInteger(i))throw Error('无效的回放位置');
         if(i<pos)reset();
@@ -74,7 +80,7 @@ function pressTrial(module){
         api.redraw();api.take_regions();
         return new Uint16Array(api.memory.buffer,base,args[0]*args[1]);
     }
-    return {init,simulate,evaluate,seek,read};
+    return {init,simulate,evaluate,finish,seek,read};
 }
 function firstDifference(logs){
     const keys=['long','wheel','panorama','playing','minute','speed','bay','cancel'];
