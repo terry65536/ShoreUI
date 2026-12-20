@@ -62,6 +62,12 @@ page = page.replace('@@LIGHT_CSS@@',(sim/'light.css').read_text(encoding='utf8')
 page = page.replace('@@PANEL@@',(sim/'panel.js').read_text(encoding='utf8'))
 page = page.replace('@@MULTISCREEN@@',(sim/'multiscreen.js').read_text(encoding='utf8'))
 page = page.replace('@@MULTISCREEN_CSS@@',(sim/'multiscreen.css').read_text(encoding='utf8'))
+atlas = (sim/'atlas.html.in').read_text(encoding='utf8')
+atlas = atlas.replace('@@STYLE@@',(sim/'atlas.css').read_text(encoding='utf8'))
+atlas = atlas.replace('@@SCRIPT@@',(sim/'atlas.js').read_text(encoding='utf8'))
+atlas = atlas.replace('@@DEVICE@@',device)
+page = page.replace('@@ATLAS_TEMPLATE@@',json.dumps(atlas,ensure_ascii=False).replace('<','\\u003c'))
+page = page.replace('@@ATLAS_LINK@@',(sim/'atlas-link.js').read_text(encoding='utf8'))
 licenses = '\n\n'.join(f.read_text(encoding='utf8') for f in sorted((root/'licenses').glob('*.txt'))+[root/'LICENSE'])
 html = page.replace('@@WASM@@',base64.b64encode(wasm).decode()).replace('@@LICENSES@@',markup.escape(licenses))
 (build/'ShoreUI.html').write_text(html, encoding='utf8')
@@ -79,4 +85,19 @@ scheme = dict(colors=[0x171932,0xf4f3ff,0xa49dff,0xffb882],screens=[[0,480,272,0
 studio = studio.replace('__PALETTE_INIT__',json.dumps(scheme)).replace('__PALETTE_BYTES__',base64.b64encode(wasm).decode())
 studio = studio.replace('__PALETTE_LEGAL__',base64.b64encode(licenses.encode()).decode())
 (build/'palette.html').write_text(studio,encoding='utf8')
+samples=json.loads((root/'examples/projects/themed.shore.json').read_text(encoding='utf8'))
+coast=dict(samples['coast'],minute=1062,playing=False)
+meter=dict(samples['meter']['histories']['temperature'],kind=0,theme=0)
+scene_list=[dict(view='coast',state=coast),
+            dict(view='meter',state=meter,palette=samples['palette']),
+            dict(view='light',state=dict(samples['light'],theme=0)),
+            dict(view='coast',state=dict(coast,minute=1320,bay=1,panorama=True)),
+            dict(view='coast',state=coast,editTime=True,palette=samples['palette'])]
+for i,scene in enumerate(scene_list):
+    scene['title']=['潮汐仪表','温度曲线','灯光调节','全景时钟','滚轮调时'][i]
+catalog=dict(scenes=scene_list,sizes=presets,defaults=list(map(len,presets)))
+atlas=atlas.replace('__ATLAS_SEED__',base64.b64encode(json.dumps(catalog).encode()).decode())
+atlas=atlas.replace('__ATLAS_WASM__',base64.b64encode(wasm).decode())
+atlas=atlas.replace('__ATLAS_LEGAL__',base64.b64encode(licenses.encode()).decode())
+(build/'atlas.html').write_text(atlas,encoding='utf8')
 print(f'{len(wasm):,} bytes of WebAssembly -> {build/"ShoreUI.html"}')

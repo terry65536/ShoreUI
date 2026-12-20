@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>ShoreUI · 屏型总览</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+<symbol viewBox="0 0 24 24" id="cross"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol viewBox="0 0 24 24" id="back"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol viewBox="0 0 24 24" id="forward"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol viewBox="0 0 24 24" id="download"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+<symbol viewBox="0 0 24 24" id="squares"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+</defs></svg>
+<header><div class="container row">
+ <div class="row brand"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#112f40"/><circle cx="25" cy="12" r="6" fill="#ffbb71"/><path d="M6 22q6-7 14-1t14-2M6 29q6-7 14-1t14-2" stroke="#5ce2c7" stroke-width="3"/></svg><b>ShoreUI</b><h1>屏型总览</h1></div>
+ <div class="row exports">
+  <button id="sheet" disabled><svg><use href="#squares"/></svg>导出总图</button>
+  <button id="zip" class="primary" disabled><svg><use href="#download"/></svg>打包 PNG</button>
+  <button id="close" class="icon" aria-label="关闭屏型总览" hidden><svg><use href="#cross"/></svg></button>
+ </div>
+</div></header>
+<main class="container">
+ <div class="row lead">
+  <div><div class="eyebrow"><i></i>LVGL 9.6 <span> / </span> RGB565</div>
+   <div class="row"><h2 id="title">屏幕预览</h2><span id="context"></span></div>
+  </div>
+  <div class="row" id="selects"><select aria-label="预览视图" id="view"></select><select id="theme" aria-label="预览配色"></select></div>
+ </div>
+ <div class="toolbar row">
+  <div id="filters" class="row" role="group" aria-label="筛选屏型"></div>
+  <button id="cancel" hidden>停止打包</button>
+  <output id="status" role="status"></output>
+ </div>
+ <div class="rail"><div id="progress"></div></div>
+ <p id="problem" role="alert" hidden></p>
+ <section id="grid" aria-label="屏幕预览列表"></section>
+ <nav id="pages" class="row" hidden><button id="previous">上一页</button><span id="page"></span><button id="next">下一页</button></nav>
+</main>
+<footer class="container row"><span>点屏幕查看原图 · 仅导出本页画面，图中可见读数会保留</span><button id="legal">关于与许可</button></footer>
+<dialog id="detail" aria-labelledby="sizeTitle">
+ <div class="row top"><h3 id="sizeTitle"></h3><div class="row">
+   <button class="icon" id="prevTile" aria-label="上一屏"><svg><use href="#back"/></svg></button>
+   <button class="icon" id="nextTile" aria-label="下一屏"><svg><use href="#forward"/></svg></button>
+   <button class="icon" id="return" aria-label="关闭原图"><svg><use href="#cross"/></svg></button>
+ </div></div>
+ <div id="stage" tabindex="0"><canvas id="native"></canvas></div>
+ <div class="row readouts"><div><small>RGB565 整帧</small><b id="bytes"></b></div><div><small>24 行单缓冲</small><b id="rows"></b></div><button id="zoom" aria-pressed="false">原大 1:1</button></div>
+ <div class="row actions">
+   <div class="row"><button id="png">下载 PNG</button><select id="endian" aria-label="RGB565 字节顺序"><option value="be">高字节优先</option><option value="le">低字节优先</option></select><button id="binary">下载 BIN</button></div>
+   <button id="use" class="primary" hidden></button>
+ </div>
+ <p id="detailNote"></p>
+</dialog>
+<dialog id="license" aria-label="开源许可"><div class="row top"><h3>开源许可</h3><button id="done">关闭</button></div><pre></pre></dialog>
+<script>
+'use strict';
+@@DEVICE@@
+@@SCRIPT@@
+</script>
+</body></html>

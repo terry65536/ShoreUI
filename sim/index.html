@@ -62,6 +62,12 @@ h2,label{font-size:13px;letter-spacing:.4px;margin:0;font-weight:600}
 .shape button:last-child i:after{inset:1px 3px;border-radius:50%}
 select{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23536e78' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;display:block;border:1px solid #d9e2e4;width:100%;padding:9px 36px 9px 13px;min-height:42px;font-size:14px;font-weight:500}
 #resolution{font-family:var(--mono)}
+.resLine{display:flex;align-items:stretch;gap:7px;margin-top:10px}
+.resLine #resolution{flex:1;min-width:0;margin:0}
+#atlasOpen,#labAtlas{white-space:nowrap;font-size:13px;font-weight:600;padding:9px 11px;color:#086a5c;background:#e4f5ef}
+#atlas{width:100vw;height:100svh;margin:0;max-width:none;max-height:none;border:none;border-radius:0;padding:0;background:#0d1c28;overflow:hidden}
+#atlasFrame{width:100%;height:100%;border:0;display:block}
+@media(max-width:510px){#labAtlas{padding:8px}#labAtlas span{display:none}}
 #bay{width:115px;font-size:13px;min-height:33px;padding:5px 25px 5px 11px}
 #times{margin:15px 0 0}
 #times button{padding:3px 3px 6px;gap:5px;background:transparent}
@@ -445,7 +451,8 @@ aside{padding-top:22px}
 <div class="four shape" id="shapes">
 <button><i></i>横屏</button><button><i></i>竖屏</button><button><i></i>方屏</button><button><i></i>圆屏</button>
 </div>
-<select id="resolution" aria-label="屏幕分辨率"></select>
+<div class="resLine"><select id="resolution" aria-label="屏幕分辨率"></select>
+<button id="atlasOpen" title="查看所有预设与自定义屏幕">屏型总览</button></div>
 <div class="line" id="activePalette" hidden>
  <button id="editPalette" aria-label="编辑方案配色"><span class="colorSet" id="swatches"></span>方案配色</button>
  <button id="restorePalette">恢复内置</button>
@@ -509,7 +516,7 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 <p><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>长按倍速调时，上下滑动选时分</p>
 </div>
-<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.22.0 · 许可</button></div>
+<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.23.0 · 许可</button></div>
 </aside>
 </main>
 <dialog id="repairDialog" aria-labelledby="repairTitle"><form id="repairForm">
@@ -620,10 +627,12 @@ aside{padding-top:22px}
  </div>
  <div id="deskStatus" role="status"></div>
 </dialog>
+<dialog id="atlas" aria-label="屏型总览"><iframe id="atlasFrame" title="屏型总览" sandbox="allow-scripts allow-downloads"></iframe></dialog>
 <dialog id="lab" aria-labelledby="labTitle">
 <div class="line labHead">
  <h1 id="labTitle">多屏预览</h1>
  <div class="line">
+  <button id="labAtlas" title="屏型总览" aria-label="屏型总览"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>屏型总览</span></button>
   <button id="labExport" class="solid"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></svg>导出对照图</button>
   <button id="labClose" aria-label="关闭多屏预览"><svg><use href="#i-close"/></svg></button>
  </div>
@@ -737,6 +746,8 @@ const playerSource=@@PLAYER@@;
 const rulerSource=@@RULER@@;
 const pickerSource=@@PICKER@@;
 const paletteSource=@@PALETTE@@;
+const atlasSource=@@ATLAS_TEMPLATE@@;
+@@ATLAS_LINK@@
 @@DESK@@
 @@PROJECT@@
 function thumbnails(bay){
@@ -973,6 +984,7 @@ function showComparison(speed){
 function init(){
  panelAccess=initPanel();
  initProjects();
+ initAtlas();
  initMeter();
  initLight();
  initMultiscreen();
@@ -1129,7 +1141,7 @@ function init(){
    if(dt>=25){
      last+=dt;
      if(!document.hidden){
-       if(lab&&$('lab').open&&!$('snapshot').open)labTick(Math.min(dt,250));
+       if(lab&&$('lab').open&&!$('snapshot').open&&!$('atlas').open)labTick(Math.min(dt,250));
        else if(!document.querySelector('dialog[open]'))render(Math.min(dt,250));
      }
    }

@@ -14,6 +14,11 @@ function setDevicePalette(api,colors){
 function bootDevice(module,scene,coast=null){
  const api=new WebAssembly.Instance(module,{}).exports;
  api._initialize();
+ return mountDevice(api,scene,coast);
+}
+// The atlas owns one private module instance. Each size must create a new
+// LVGL layout. Copy pixels before the next mount reuses its framebuffer.
+function mountDevice(api,scene,coast=null){
  const {screen:{w,h,round},view,state:s}=scene;
  const address=api.boot(w,h,round);
  if(!address)throw Error('无法创建指定尺寸的屏幕。');

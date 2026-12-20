@@ -46,6 +46,16 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.23.0 屏型总览验证
+
+运行 `sim/build.py` 时会在模拟器旁生成独立的 `atlas.html`。构建脚本使用随库的 `examples/projects/themed.shore.json` 作为仪表演示数据。测试需要 Python 的 Playwright、Chromium 和 Pillow。在仓库根目录执行以下命令，输出目录可省略。
+
+```sh
+python tests/atlas.py build/ShoreUI.html build/atlas-samples
+```
+
+测试离线打开两个页面，读取浏览器实际下载的 ZIP，逐屏用独立的 WASM 实例核对像素和清单。另检查圆屏的两种 RGB565 字节序、切换主题与停止导出、74 种规格分页、主屏及三屏换屏和窄屏布局。详见[屏型总览](ATLAS.md)。
+
 ## 0.22.0 时分滚轮验证
 
 构建模拟器后，在仓库根目录运行以下命令。
