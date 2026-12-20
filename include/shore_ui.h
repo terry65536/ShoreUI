@@ -15,6 +15,7 @@ typedef struct shore_scene shore_scene_t;
 typedef struct shore_timeline shore_timeline_t;
 
 typedef enum { SHORE_RECT, SHORE_ROUND } shore_shape_t;
+typedef enum { SHORE_DEEP, SHORE_SAND, SHORE_OLED } shore_theme_t;
 typedef enum {
     SHORE_TOGGLE,
     SHORE_FASTER,
@@ -22,7 +23,9 @@ typedef enum {
     SHORE_NEXT,
     SHORE_BAY,
     SHORE_BACK_15,
-    SHORE_FORWARD_15
+    SHORE_FORWARD_15,
+    SHORE_CHANGE_VIEW,
+    SHORE_CHANGE_THEME
 } shore_action_t;
 typedef struct {
     uint16_t minute; /* 0..1439 */
@@ -30,14 +33,21 @@ typedef struct {
     uint8_t bay;     /* 0..2 */
     bool playing;
     shore_shape_t shape; /* round requires a square LVGL viewport */
+    shore_theme_t theme; /* color of the instrument panel */
+    bool panorama;       /* fill the display with the seascape and clock */
+    bool still;          /* no ambient motion, time and touches still work */
 } shore_config_t;
-#define SHORE_DEFAULT {1062, 60, 0, true, SHORE_RECT}
+#define SHORE_DEFAULT {1062, 60, 0, true, SHORE_RECT, SHORE_DEEP, false, false}
 
 shore_ui_t *shore_create(lv_obj_t *parent, const shore_config_t *config);
 lv_obj_t *shore_object(shore_ui_t *s);
 void shore_action(shore_ui_t *s, shore_action_t action);
 void shore_set(shore_ui_t *s, shore_config_t config);
 shore_config_t shore_get(const shore_ui_t *s);
+/* Cancel an interrupted touch sequence. No new action on release. */
+void shore_cancel_touch(shore_ui_t *s);
+/* Current texture storage, excluding LVGL buffers and application state. */
+uint32_t shore_texture_bytes(const shore_ui_t *s);
 
 /* Standalone illustration. Height is normalized to 0..1000.
  * phase is an animation frame. No internal timer for this component. */
@@ -55,6 +65,8 @@ bool shore_timeline_data(shore_timeline_t *t, const uint16_t *samples, unsigned 
 void shore_timeline_seek(shore_timeline_t *t, unsigned cursor);
 unsigned shore_timeline_cursor(const shore_timeline_t *t);
 void shore_timeline_ticks(shore_timeline_t *t, bool show);
+/* Presets also set the timeline's background. colors() overrides the line & marker. */
+void shore_timeline_theme(shore_timeline_t *t, shore_theme_t theme);
 void shore_timeline_colors(shore_timeline_t *t, uint32_t line_rgb, uint32_t cursor_rgb);
 
 /* Fictional, exactly periodic day. These are not tide predictions. */

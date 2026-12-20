@@ -43,7 +43,7 @@ static void scene_event(lv_event_t *e)
             sw = (w + k - 1) / k;
             sh = (h + k - 1) / k;
         }
-        if (im->header.w == sw && im->header.h == sh && s->scale == k)
+        if (im->data && im->header.w == sw && im->header.h == sh && s->scale == k)
             break;
         free((void *)im->data);
         // Try a smaller texture automatically if the heap is fragmented.
@@ -69,7 +69,7 @@ static void scene_event(lv_event_t *e)
     case LV_EVENT_DRAW_MAIN: {
         paint_t p = shore_paint(e);
         if (!im->data) {
-            box(p, 0, 0, p.w, p.h, 0, 0x384e71, 255);
+            shore_box(p, 0, 0, p.w, p.h, 0, 0x384e71, 255);
             break;
         }
         lv_draw_image_dsc_t d;
@@ -93,6 +93,10 @@ shore_scene_t *shore_scene_create(lv_obj_t *parent)
         return NULL;
     s->minute = 1062;
     s->obj = shore_base(parent);
+    if (!s->obj) {
+        free(s);
+        return NULL;
+    }
     lv_obj_set_clickable(s->obj, false);
     lv_obj_add_event_cb(s->obj, scene_event, LV_EVENT_ALL, s);
     return s;
@@ -100,6 +104,10 @@ shore_scene_t *shore_scene_create(lv_obj_t *parent)
 lv_obj_t *shore_scene_object(shore_scene_t *s)
 {
     return s->obj;
+}
+uint32_t shore_scene_bytes(const shore_scene_t *s)
+{
+    return s->image.data ? s->image.data_size : 0;
 }
 void shore_scene_round(shore_scene_t *s, bool round)
 {

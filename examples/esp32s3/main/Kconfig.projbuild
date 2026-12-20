@@ -44,3 +44,24 @@ config SHORE_FLIP_Y
     default n
 endif
 endmenu
+
+menu "ShoreUI startup"
+config SHORE_BAY
+    int "Bay (0 lighthouse, 1 windmill, 2 pavilion)"
+    range 0 2
+    default 0
+config SHORE_THEME
+    int "Panel (0 deep, 1 sand, 2 black)"
+    range 0 2
+    default 0
+config SHORE_SPEED
+    int "Simulated seconds per second"
+    range 1 1800
+    default 60
+config SHORE_PANORAMA
+    bool "Start in panoramic clock view"
+    default n
+config SHORE_STILL
+    bool "Reduce motion and only update on minute changes or interaction"
+    default n
+endmenu

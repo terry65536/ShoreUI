@@ -4,9 +4,11 @@
 #include <stdio.h>
 
 typedef struct {
-    int w, h, sw, sh, px, py, pw, ph, margin, font, top, play, stats;
-    bool round, split, compact;
+    int w, h, sw, sh, px, py, pw, ph, margin, font, top, stats;
+    bool round, split, compact, tiny;
+    int tx, ty, tw, tf, divider, bayx, bayw, clock_size;
 } layout_t;
+typedef enum { HIT_NONE, HIT_BAY, HIT_PLAY, HIT_SPEED, HIT_SCENE, HIT_STATS } hit_t;
 struct shore_ui {
     lv_obj_t *root;
     shore_scene_t *scene;
@@ -16,6 +18,8 @@ struct shore_ui {
     layout_t l;
     unsigned phase, last_tick, fraction;
     int start_x, start_y;
+    hit_t pressed;
+    bool moved;
 };
 static unsigned normalized(unsigned t, unsigned b)
 {
@@ -40,25 +44,77 @@ static void place(shore_ui_t *s)
     if (w < 1 || h < 1)
         return;
     bool round = s->cfg.shape == SHORE_ROUND;
-    bool split = !round && w * 10 >= h * 19;
-    int sw = split ? w * 51 / 100 : w, sh = split ? h : h * (round ? 56 : w < h ? 55 : 54) / 100;
+    bool split = !round && w >= 256 && w * 10 >= h * 19;
+    if (s->cfg.panorama)
+        split = false;
+    int scene_percent = round ? (h < 160 ? 51 : 56) : (w < h ? 55 : 54);
+    int sw = split ? w * 51 / 100 : w;
+    int sh = (split || s->cfg.panorama) ? h : h * scene_percent / 100;
     int px = split ? sw : 0, py = split ? 0 : sh, pw = w - px, ph = h - py;
     int f = bound(smin(sw / 22, sh / 8), 12, 26);
     if (round)
         f = bound(w / 19, 12, 26);
-    int margin = smax(9, sw / 20), top = round ? h * 12 / 100 : smax(f * 3 / 2, sh / 6);
-    bool compact = pw < 218;
-    int row = round ? ph * 31 / 100 : compact ? ph * 41 / 100 : ph * 39 / 100;
-    int pad = round ? w * 18 / 100 : smax(pw / 70, 3);
-    s->l =
-        (layout_t){w,   h,     sw,    sh,     px, py, pw, ph, margin, f, top, sw - smax(35, sw / 8),
-                   row, round, split, compact};
+    int margin = smax(7, sw / 20), top = round ? smax(15, h * 12 / 100) : smax(14, sh / 6);
+    if (s->cfg.panorama && !round)
+        top = bound(sh / 9, 17, f * 2);
+    bool compact = pw < 218, tiny = (compact && ph < 110);
+    int row = round     ? smax(21, ph * 31 / 100)
+              : tiny    ? smax(24, ph * 37 / 100)
+              : compact ? ph * 41 / 100
+                        : ph * 39 / 100;
+    int pad = round ? w * 17 / 100 : smax(pw / 70, 3);
+    layout_t *l = &s->l;
+    *l = (layout_t){.w = w,
+                    .h = h,
+                    .sw = sw,
+                    .sh = sh,
+                    .px = px,
+                    .py = py,
+                    .pw = pw,
+                    .ph = ph,
+                    .margin = margin,
+                    .font = f,
+                    .top = top,
+                    .stats = row,
+                    .round = round,
+                    .split = split,
+                    .compact = compact,
+                    .tiny = tiny};
+    int size = round ? w / 7 : smin(sw * (w < h ? 14 : 12) / 100, sh * 33 / 100);
+    if (s->cfg.panorama)
+        size = round ? w / 5 : smin(sw * 15 / 100, sh * 25 / 100);
+    // Measure only on resize. LVGL may draw a single frame in many horizontal strips.
+    int available = sw * (round ? 41 : 36) / 100;
+    while (size > 12 && shore_twidth(size, "00:00") > available)
+        size--;
+    l->clock_size = size;
+    l->tf = bound(f - 2, 12, 22);
+    l->tw = smax(52, l->tf * 5);
+    l->tx = round ? (w - l->tw) / 2 : sw - margin - l->tw;
+    l->ty = round ? h - smax(16, h / 10) : top;
+    l->divider = l->tx + l->tw * 2 / 5;
+    l->bayw = 5 * f + f / 2;
+    l->bayx = round ? (w - l->bayw) / 2 : margin;
+    if (!round && l->bayx + l->bayw >= l->tx) {
+        l->bayx = 4;
+        l->bayw = l->tx - 6;
+    }
+    s->pressed = HIT_NONE;
     lv_obj_set_size(shore_scene_object(s->scene), sw, sh);
     shore_scene_round(s->scene, round);
     lv_obj_t *g = shore_timeline_object(s->chart);
-    lv_obj_set_pos(g, px + pad, py + row);
-    lv_obj_set_size(g, pw - 2 * pad, ph - row - (round ? h * 13 / 100 : smax(6, ph / 12)));
-    shore_timeline_ticks(s->chart, !round);
+    lv_obj_set_hidden(g, s->cfg.panorama);
+    if (!s->cfg.panorama) {
+        int gap = round ? h - l->ty + smax(10, l->tf * 4 / 5) + 2 : smax(4, ph / 12);
+        int height = ph - row - gap;
+        if (round && height < 18) {
+            l->stats = row = smax(17, row - (18 - height));
+            height = ph - row - gap;
+        }
+        lv_obj_set_pos(g, px + pad, py + row);
+        lv_obj_set_size(g, pw - 2 * pad, smax(12, height));
+        shore_timeline_ticks(s->chart, !round && height >= 39);
+    }
 }
 static void update(lv_timer_t *timer)
 {
@@ -67,7 +123,8 @@ static void update(lv_timer_t *timer)
     s->last_tick = now;
     if (!s->cfg.playing)
         return;
-    s->phase++;
+    if (!s->cfg.still)
+        s->phase++;
     uint64_t elapsed = s->fraction + (uint64_t)dt * s->cfg.speed;
     s->fraction = elapsed % 60000;
     unsigned m = (s->cfg.minute + elapsed / 60000) % 1440;
@@ -75,7 +132,8 @@ static void update(lv_timer_t *timer)
         s->cfg.minute = m;
         sync_widgets(s, false);
     } else {
-        shore_scene_set(s->scene, m, normalized(m, s->cfg.bay), s->cfg.bay, s->phase);
+        if (!s->cfg.still)
+            shore_scene_set(s->scene, m, normalized(m, s->cfg.bay), s->cfg.bay, s->phase);
     }
 }
 static void clock_text(char *text, int m)
@@ -87,59 +145,75 @@ static void arrow(paint_t p, int x, int y, int r, uint32_t color, bool down)
 {
     int a = smax(2, r / 2), b = smax(2, r / 4);
     if (down) {
-        stroke(p, x - a, y - b, x, y + b, 2, color, 255);
-        stroke(p, x, y + b, x + a, y - b, 2, color, 255);
+        shore_stroke(p, x - a, y - b, x, y + b, 2, color, 255);
+        shore_stroke(p, x, y + b, x + a, y - b, 2, color, 255);
     } else {
-        stroke(p, x - b, y - a, x + b, y, 2, color, 255);
-        stroke(p, x + b, y, x - b, y + a, 2, color, 255);
+        shore_stroke(p, x - b, y - a, x + b, y, 2, color, 255);
+        shore_stroke(p, x + b, y, x - b, y + a, 2, color, 255);
     }
 }
-static void transport(paint_t p, shore_config_t c, int x, int y, int f, bool dark)
+static void transport(paint_t p, const shore_ui_t *s)
 {
-    char speed[12];
-    snprintf(speed, sizeof speed, "%u×", (unsigned)c.speed);
-    int tw = twidth(f, speed), a = f / 2, b = smax(2, f / 5);
-    int width = tw + f * 2 + f / 2;
-    x = bound(x, width / 2 + 4, p.w - width / 2 - 4);
-    box(p, x - width / 2, y - f * 4 / 5, width, f * 8 / 5, 2 * f, dark ? 0x101932 : 0x23435b,
-        dark ? 165 : 250);
-    int ix = x - tw / 2 - f / 4;
-    if (c.playing) {
-        box(p, ix - b - 1, y - a, b, f, 1, PAPER, 255);
-        box(p, ix + 1, y - a, b, f, 1, PAPER, 255);
+    const layout_t *l = &s->l;
+    const shore_colors_t *c = shore_colors(s->cfg.theme);
+    int f = l->tf, x = l->tx, y = l->ty, w = l->tw, r = smax(10, f * 4 / 5);
+    int cx = (l->divider + x) / 2, a = f * 2 / 5, b = smax(2, f / 5);
+    bool on_panel = l->round && !s->cfg.panorama;
+    shore_box(p, x, y - r, w, 2 * r, 2 * r, on_panel ? c->control : 0x101932, on_panel ? 255 : 195);
+    if (s->pressed == HIT_PLAY || s->pressed == HIT_SPEED) {
+        int left = s->pressed == HIT_PLAY ? x : l->divider;
+        int right = s->pressed == HIT_PLAY ? l->divider : x + w;
+        shore_box(p, left + 1, y - r + 1, right - left - 2, 2 * r - 2, r, SURF, 95);
+    }
+    shore_box(p, l->divider, y - r / 2, 1, r, 0, PAPER, 100);
+    if (s->cfg.playing) {
+        shore_box(p, cx - b - 1, y - a, b, a * 2, 1, PAPER, 255);
+        shore_box(p, cx + 1, y - a, b, a * 2, 1, PAPER, 255);
     } else {
         for (int i = -a; i <= a; i++)
-            box(p, ix - a / 2, y + i, (a - abs(i)) * 3 / 2 + 1, 1, 0, SURF, 255);
+            shore_box(p, cx - a / 2, y + i, (a - abs(i)) * 3 / 2 + 1, 1, 0, SURF, 255);
     }
-    label(p, x + f * 2 / 3, y, f, 0, PAPER, speed);
+    char speed[12];
+    snprintf(speed, sizeof speed, "%u×", (unsigned)s->cfg.speed);
+    shore_label(p, (l->divider + x + w) / 2, y, f, 0, PAPER, speed);
 }
+
 static void hero(paint_t p, const shore_ui_t *s)
 {
     static const char *names[] = {"白屿湾", "松岬港", "月牙岛"};
-    layout_t l = s->l;
-    int f = l.font, x = l.round ? l.w / 2 - 2 * f : l.margin + f / 2, y = l.top, r = smax(3, f / 3);
-    disc(p, x, y - 2, r, PAPER, 255);
-    for (int j = 0; j <= r; j++)
-        box(p, x - r + j, y - 1 + j, 2 * (r - j) + 1, 1, 0, PAPER, 255);
-    box(p, x, y + r, 1, 2, 0, PAPER, 255);
-    disc(p, x, y - 2, smax(1, r / 2), 0x4e5274, 255);
-    int nx = x + f;
-    label(p, nx, y, f, -1, PAPER, names[s->cfg.bay]);
-    arrow(p, nx + twidth(f, names[s->cfg.bay]) + f * 2 / 3, y, f / 2, PAPER, true);
+    const layout_t l = s->l;
+    bool short_name = l.bayw < 5 * l.font + 4 || (!l.round && l.sw < 146);
+    int f = l.font, x = l.bayx + f / 2, y = l.top, r = smax(3, f / 3);
+    if (s->pressed == HIT_BAY)
+        shore_box(p, l.bayx - 3, y - f, l.bayw + 5, 2 * f, f, INK, 170);
+    if (!short_name) {
+        shore_disc(p, x, y - 2, r, PAPER, 255);
+        for (int j = 0; j <= r; j++)
+            shore_box(p, x - r + j, y - 1 + j, 2 * (r - j) + 1, 1, 0, PAPER, 255);
+        shore_box(p, x, y + r, 1, 2, 0, PAPER, 255);
+        shore_disc(p, x, y - 2, smax(1, r / 2), 0x4e5274, 255);
+    }
+    int nx = short_name ? l.bayx + 2 : x + f;
+    shore_label(p, nx, y, f, -1, PAPER, names[s->cfg.bay]);
+    arrow(p, nx + shore_twidth(f, names[s->cfg.bay]) + f * 2 / 3, y, f / 2, PAPER, true);
     char clock[8];
     clock_text(clock, s->cfg.minute);
-    int size = l.round ? l.w / 7 : smin(l.sw * (l.w < l.h ? 14 : 12) / 100, l.sh * 33 / 100);
+    int size = l.clock_size;
     int cy = l.round ? l.h * 24 / 100 : l.top + (l.sh - l.top) * 30 / 100;
     int cx = l.round ? l.w / 2 : l.margin - 2;
-    label(p, cx, cy, size, l.round ? 0 : -1, 0xfff9ee, clock);
-    if (!l.round)
-        transport(p, s->cfg, l.play, l.top, bound(f - 2, 12, 22), true);
-    else
-        transport(p, s->cfg, l.w / 2, l.h * 90 / 100, bound(f - 2, 12, 22), false);
+    if (s->cfg.panorama)
+        cy = l.round ? l.h * 28 / 100 : l.top + (l.sh - l.top) * 22 / 100;
+    cy = smax(cy, l.top + (f + size) / 2 + 2);
+    shore_label(p, cx + 1, cy + 1, size, l.round ? 0 : -1, 0x263558, clock);
+    shore_label(p, cx, cy, size, l.round ? 0 : -1, 0xfff9ee, clock);
+    transport(p, s);
 }
 static void readout(paint_t p, const shore_ui_t *s)
 {
     layout_t l = s->l;
+    const shore_colors_t *colors = shore_colors(s->cfg.theme);
+    if (s->pressed == HIT_STATS)
+        shore_box(p, l.px, l.py, l.pw, l.stats, 0, colors->line, 35);
     int pw = l.pw, x = l.px + smax(10, pw / 20), y = l.py + l.stats * 55 / 100;
     int f = bound(smin(pw / 24, l.stats / 3), 12, 26), size = smin(pw / 11, l.stats * 7 / 10);
     if (l.compact) {
@@ -152,6 +226,10 @@ static void readout(paint_t p, const shore_ui_t *s)
         size = pw / 10;
         y = l.py + l.stats / 2;
     }
+    if (l.tiny && !l.round) {
+        y = l.py + l.stats / 2;
+        size = smin(22, l.stats * 7 / 10);
+    }
     int t = s->cfg.minute, b = s->cfg.bay, cm = shore_level_cm(t, b);
     int next = shore_extreme(t, b, 1);
     bool peak = (int)shore_extreme((t + 1439) % 1440, b, 1) == t;
@@ -159,23 +237,23 @@ static void readout(paint_t p, const shore_ui_t *s)
     char value[16], when[8];
     snprintf(value, sizeof value, "%d.%02d", cm / 100, cm % 100);
     clock_text(when, next);
-    int number = twidth(size, value), unit = twidth(f, "m");
+    int number = shore_twidth(size, value), unit = shore_twidth(f, "m");
     int space = smax(6, f * 3 / 4), chip = f * 4;
-    if (l.round)
-        x = (pw - number - unit - chip - space) / 2;
-    label(p, x, y, size, -1, PAPER, value);
+    if (l.round || l.tiny)
+        x = (pw - number - unit - chip - space - f / 4) / 2;
+    shore_label(p, x, y, size, -1, colors->text, value);
     x += number + f / 4;
-    label(p, x, y + size / 5, f, -1, SOFT, "m");
+    shore_label(p, x, y + size / 5, f, -1, colors->secondary, "m");
     x += unit + space;
-    uint32_t tone = rising ? SURF : 0x90baff;
-    box(p, x, y - f * 4 / 5, chip, f * 8 / 5, f, tone, 34);
+    uint32_t tone = rising ? colors->line : colors->falling;
+    shore_box(p, x, y - f * 4 / 5, chip, f * 8 / 5, f, tone, 34);
     int ax = x + f * 3 / 4, d = rising ? 1 : -1, a = f / 3;
-    stroke(p, ax - a, y + a * d, ax + a, y - a * d, 2, tone, 255);
-    stroke(p, ax - a / 2, y - a * d, ax + a, y - a * d, 2, tone, 255);
-    stroke(p, ax + a, y + a * d / 2, ax + a, y - a * d, 2, tone, 255);
+    shore_stroke(p, ax - a, y + a * d, ax + a, y - a * d, 2, tone, 255);
+    shore_stroke(p, ax - a / 2, y - a * d, ax + a, y - a * d, 2, tone, 255);
+    shore_stroke(p, ax + a, y + a * d / 2, ax + a, y - a * d, 2, tone, 255);
     const char *state = peak ? (cm > 161 ? "高潮" : "低潮") : (rising ? "涨潮" : "退潮");
-    label(p, x + f * 5 / 2, y, f, 0, tone, state);
-    if (l.round)
+    shore_label(p, x + f * 5 / 2, y, f, 0, tone, state);
+    if (l.round || l.tiny)
         return;
     int edge = l.px + pw - smax(9, pw / 20);
     if (l.compact)
@@ -183,26 +261,118 @@ static void readout(paint_t p, const shore_ui_t *s)
     int remaining = edge - (x + chip) - f;
     const char *brief = rising ? "高潮" : "低潮";
     const char *full = rising ? "下次高潮" : "下次低潮";
-    int sz = bound(f + 2, 12, 26), ww = twidth(sz, when);
+    int sz = bound(f + 2, 12, 26), ww = shore_twidth(sz, when);
     bool long_text = l.compact || remaining >= ww + 6 * f;
     int tx = edge - f - ww;
     if (!l.compact && remaining < ww + 4 * f) {
-        label(p, edge - f, y - f * 2 / 3, f, 1, SOFT, brief);
-        label(p, edge - f, y + f * 2 / 3, sz, 1, PAPER, when);
+        shore_label(p, edge - f, y - f * 2 / 3, f, 1, colors->secondary, brief);
+        shore_label(p, edge - f, y + f * 2 / 3, sz, 1, colors->text, when);
     } else {
-        label(p, l.compact ? l.px + 10 : tx - f / 2, y, f, l.compact ? -1 : 1, SOFT,
-              long_text ? full : brief);
-        label(p, tx, y, sz, -1, PAPER, when);
+        shore_label(p, l.compact ? l.px + 10 : tx - f / 2, y, f, l.compact ? -1 : 1,
+                    colors->secondary, long_text ? full : brief);
+        shore_label(p, tx, y, sz, -1, colors->text, when);
     }
-    arrow(p, edge - f / 4, y, f / 2, SOFT, false);
+    arrow(p, edge - f / 4, y, f / 2, colors->secondary, false);
 }
 static void scrub(lv_event_t *e)
 {
     shore_ui_t *s = lv_event_get_user_data(e);
     s->cfg.playing = false;
+    lv_timer_pause(s->timer);
     s->cfg.minute = (shore_timeline_cursor(s->chart) * 1439 + 500) / 1000;
     s->fraction = 0;
     sync_widgets(s, false);
+}
+/* Coordinates and hits use the same layout, including the split between
+ * playback and speed. Empty margins are intentionally inert. */
+static hit_t hit(const shore_ui_t *s, int x, int y)
+{
+    const layout_t *l = &s->l;
+    if (x < 0 || x >= l->w || y < 0 || y >= l->h)
+        return HIT_NONE;
+    if (l->round) {
+        int dx = x - l->w / 2, dy = y - l->h / 2;
+        if (dx * dx + dy * dy > l->w * l->w / 4)
+            return HIT_NONE;
+    }
+    int rr = bound(smax(l->font, l->sh / 12), 14, 32);
+    int slop = bound(l->sw / 36, 3, 10);
+    if (abs(y - l->ty) <= rr && x >= l->tx - slop && x < l->tx + l->tw + slop)
+        return x < l->divider ? HIT_PLAY : HIT_SPEED;
+    if (abs(y - l->top) <= rr && x >= l->bayx - slop && x < l->bayx + l->bayw + slop)
+        return HIT_BAY;
+    if (x < l->sw && y < l->sh) {
+        if (!l->round && y < l->top + rr / 2)
+            return HIT_NONE;
+        return HIT_SCENE;
+    }
+    if (x >= l->px && y >= l->py && y < l->py + l->stats)
+        return HIT_STATS;
+    return HIT_NONE;
+}
+void shore_cancel_touch(shore_ui_t *s)
+{
+    if (s->pressed != HIT_NONE) {
+        s->pressed = HIT_NONE;
+        lv_obj_invalidate(s->root);
+    }
+}
+static void pointer(shore_ui_t *s, lv_event_code_t code, int x, int y)
+{
+    const layout_t *l = &s->l;
+    if (code == LV_EVENT_PRESSED) {
+        s->start_x = x;
+        s->start_y = y;
+        s->moved = false;
+        s->pressed = hit(s, x, y);
+        if (s->pressed != HIT_NONE && s->pressed != HIT_SCENE)
+            lv_obj_invalidate(s->root);
+        return;
+    }
+    hit_t start = s->pressed;
+    if (start == HIT_NONE)
+        return;
+    int dx = x - s->start_x, dy = y - s->start_y;
+    int tolerance = bound(smin(l->sw, l->sh) / 14, 6, 20);
+    if (abs(dx) > tolerance || abs(dy) > tolerance)
+        s->moved = true;
+    if (code == LV_EVENT_PRESSING) {
+        if (start != HIT_SCENE && (s->moved || start != hit(s, x, y)))
+            shore_cancel_touch(s);
+        return;
+    }
+    if (code == LV_EVENT_LONG_PRESSED) {
+        if (start == HIT_SCENE && !s->moved && hit(s, x, y) == start) {
+            shore_cancel_touch(s);
+            shore_action(s, SHORE_CHANGE_VIEW);
+        }
+        return;
+    }
+    shore_cancel_touch(s);
+    if (start == HIT_SCENE && abs(dx) >= smax(24, l->sw / 6) && abs(dx) > abs(dy) * 2 &&
+        hit(s, x, y) == HIT_SCENE) {
+        shore_action(s, dx < 0 ? SHORE_NEXT : SHORE_PREV);
+        return;
+    }
+    if (s->moved || start != hit(s, x, y))
+        return;
+    switch (start) {
+    case HIT_PLAY:
+    case HIT_SCENE:
+        shore_action(s, SHORE_TOGGLE);
+        break;
+    case HIT_BAY:
+        shore_action(s, SHORE_BAY);
+        break;
+    case HIT_SPEED:
+        shore_action(s, SHORE_FASTER);
+        break;
+    case HIT_STATS:
+        shore_action(s, SHORE_NEXT);
+        break;
+    default:
+        break;
+    }
 }
 static void root_event(lv_event_t *e)
 {
@@ -217,8 +387,12 @@ static void root_event(lv_event_t *e)
     else if (code == LV_EVENT_DRAW_POST) {
         paint_t p = shore_paint(e);
         hero(p, s);
-        readout(p, s);
-    } else if (code == LV_EVENT_PRESSED || code == LV_EVENT_RELEASED) {
+        if (!s->cfg.panorama)
+            readout(p, s);
+    } else if (code == LV_EVENT_PRESS_LOST)
+        shore_cancel_touch(s);
+    else if (code == LV_EVENT_PRESSED || code == LV_EVENT_PRESSING || code == LV_EVENT_RELEASED ||
+             code == LV_EVENT_LONG_PRESSED) {
         lv_indev_t *dev = lv_event_get_indev(e);
         if (!dev || lv_indev_get_type(dev) != LV_INDEV_TYPE_POINTER)
             return;
@@ -226,27 +400,7 @@ static void root_event(lv_event_t *e)
         lv_indev_get_point(dev, &point);
         lv_area_t a;
         lv_obj_get_coords(s->root, &a);
-        int x = point.x - a.x1, y = point.y - a.y1;
-        if (code == LV_EVENT_PRESSED) {
-            s->start_x = x;
-            s->start_y = y;
-            return;
-        }
-        layout_t l = s->l;
-        if (abs(x - s->start_x) > l.w / 6) {
-            shore_action(s, x < s->start_x ? SHORE_NEXT : SHORE_PREV);
-        } else if (abs(y - s->start_y) > l.h / 6)
-            return;
-        else if ((l.round && y < l.h * 18 / 100) ||
-                 (!l.round && x < l.sw * 55 / 100 && y < l.top + l.font)) {
-            shore_action(s, SHORE_BAY);
-        } else if ((l.round && y >= l.h * 82 / 100) ||
-                   (!l.round && x >= l.sw * 55 / 100 && x < l.sw && y < l.top + l.font)) {
-            shore_action(s, x < (l.round ? l.w / 2 : l.play) ? SHORE_TOGGLE : SHORE_FASTER);
-        } else if (x >= l.px && y >= l.py && y <= l.py + l.stats) {
-            shore_action(s, SHORE_NEXT);
-        } else
-            shore_action(s, SHORE_TOGGLE);
+        pointer(s, code, point.x - a.x1, point.y - a.y1);
     }
 }
 shore_ui_t *shore_create(lv_obj_t *parent, const shore_config_t *cfg)
@@ -255,6 +409,10 @@ shore_ui_t *shore_create(lv_obj_t *parent, const shore_config_t *cfg)
     if (!s)
         return NULL;
     s->root = shore_base(parent);
+    if (!s->root) {
+        free(s);
+        return NULL;
+    }
     lv_obj_set_style_bg_color(s->root, lv_color_hex(INK), 0);
     lv_obj_set_style_bg_opa(s->root, LV_OPA_COVER, 0);
     s->scene = shore_scene_create(s->root);
@@ -267,6 +425,10 @@ shore_ui_t *shore_create(lv_obj_t *parent, const shore_config_t *cfg)
     lv_obj_add_event_cb(s->root, root_event, LV_EVENT_ALL, s);
     lv_obj_add_event_cb(shore_timeline_object(s->chart), scrub, LV_EVENT_VALUE_CHANGED, s);
     s->timer = lv_timer_create(update, 125, s);
+    if (!s->timer) {
+        lv_obj_delete(s->root);
+        return NULL;
+    }
     shore_config_t defaults = SHORE_DEFAULT;
     s->cfg.bay = 255;
     lv_obj_update_layout(s->root);
@@ -287,7 +449,18 @@ void shore_set(shore_ui_t *s, shore_config_t c)
     c.minute %= 1440;
     c.bay %= 3;
     c.speed = bound(c.speed, 1, 1800);
-    bool resize = c.shape != s->cfg.shape, series = c.bay != s->cfg.bay;
+    if ((unsigned)c.theme > SHORE_OLED)
+        c.theme = SHORE_DEEP;
+    bool resize = c.shape != s->cfg.shape || c.panorama != s->cfg.panorama,
+         series = c.bay != s->cfg.bay;
+    if (c.theme != s->cfg.theme || s->cfg.bay == 255) {
+        lv_obj_set_style_bg_color(s->root, lv_color_hex(shore_colors(c.theme)->panel), 0);
+        shore_timeline_theme(s->chart, c.theme);
+    }
+    if (c.playing)
+        lv_timer_resume(s->timer);
+    else
+        lv_timer_pause(s->timer);
     if (c.minute != s->cfg.minute)
         s->fraction = 0;
     s->cfg = c;
@@ -296,10 +469,20 @@ void shore_set(shore_ui_t *s, shore_config_t c)
         place(s);
     sync_widgets(s, series);
 }
+uint32_t shore_texture_bytes(const shore_ui_t *s)
+{
+    return shore_scene_bytes(s->scene);
+}
 void shore_action(shore_ui_t *s, shore_action_t a)
 {
     shore_config_t c = s->cfg;
     switch (a) {
+    case SHORE_CHANGE_VIEW:
+        c.panorama = !c.panorama;
+        break;
+    case SHORE_CHANGE_THEME:
+        c.theme = (shore_theme_t)((c.theme + 1) % 3);
+        break;
     case SHORE_TOGGLE:
         c.playing = !c.playing;
         break;

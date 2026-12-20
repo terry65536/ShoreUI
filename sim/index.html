@@ -83,6 +83,8 @@ dialog{max-width:min(510px,92vw);width:100%;border:1px solid var(--line);border-
 dialog::backdrop{background:#11233166}
 dialog p{color:#50616d}
 dialog button{padding:8px 13px}
+#snapshot img{display:block;margin:18px auto;max-width:100%;max-height:53vh;object-fit:contain;image-rendering:pixelated}
+#download{display:block;text-align:center;color:white;background:var(--teal);padding:10px;border-radius:10px;text-decoration:none}
 pre{white-space:pre-wrap;word-break:break-word;padding:16px;background:#112637;border-radius:10px;color:#d7fff5;font:13px/1.7 var(--mono)}
 #legal{max-height:60vh;overflow:auto}
 #error{position:absolute;max-width:80%;background:white;color:#bd3a2c;border-radius:8px;padding:15px}
@@ -103,6 +105,55 @@ header{height:58px}main{min-height:calc(100svh - 58px)}aside{padding-top:18px;pa
 .group,.note{padding:13px 0}.stagehead,.foot{padding:15px 24px}
 .four{margin:9px 0}.four button{gap:5px;padding-top:7px}.control{margin-top:8px}
 }
+#mode{display:flex;justify-content:center;align-items:center;background:#d9e4e6;border-radius:12px;padding:4px;gap:2px;align-self:center;margin:0 0 12px}
+#mode button{font-size:13px;padding:7px 16px;color:#546878}
+#mode button[aria-pressed=true]{color:var(--ink);background:white;box-shadow:0 2px 5px #14253112;font-weight:600}
+#themes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0 0}
+#themes button{border:1px solid #dce4e6;color:#516779;font-size:13px;padding:8px 0}
+#themes button[aria-pressed=true]{border-color:#11887a;color:#096859;font-weight:600;background:#eaf7f3}
+#themes button:disabled{opacity:.52;cursor:default}
+#themes i{width:14px;height:14px;display:block;background:linear-gradient(135deg,var(--a) 0 59%,var(--b) 60%);box-shadow:inset 0 0 0 1px #3c52632b;border-radius:50%}
+#custom{font-size:12px;color:#067467;padding:3px 6px}
+#sizing{max-width:min(405px,94vw)}
+#sizing input[type=number]{width:100%;font:16px var(--mono);padding:10px;background:white;border:1px solid #c9d9de;border-radius:8px;color:var(--ink);margin:6px 0 12px}
+#sizing label{display:block;flex:1;min-width:0}
+#sizing input[type=checkbox],#still{accent-color:var(--teal)}
+#problem{color:#b63c28;min-height:22px}
+#memory{letter-spacing:0}
+.switchline{font-size:12px;font-weight:500;display:flex;gap:7px;align-items:center;margin-top:13px;cursor:pointer;color:#4e6675}
+.switchline input{margin:0;width:16px;height:16px}
+#stage{min-height:340px}
+#fit{inset:6% 8% 10%}
+#device{max-width:none}
+aside{padding-top:22px}
+.group{padding:15px 0}
+.note{padding:14px 0;font-size:12px}
+#lcd{user-select:none;-webkit-touch-callout:none}
+@media(max-height:820px) and (min-width:851px){
+  .group,.note{padding:10px 0}
+  .note p{margin:2px 0}
+  .stagehead,.foot{padding:13px 22px}
+  aside{padding:16px 21px 12px}
+  .four{margin:8px 0}.four button{padding-top:6px;gap:4px}
+  #times,#themes,.switchline,.control{margin-top:9px}
+  header{height:60px}main{min-height:calc(100svh - 60px)}
+}
+@media(max-height:690px) and (min-width:851px){
+   .note{display:none}
+}
+@media(max-width:850px){
+   #stage{min-height:clamp(300px,58vw,480px)}
+   #mode{margin:6px 0 0}
+   .stagehead .line{gap:7px}
+   .stagehead button{padding:7px}
+   .foot span{display:none}
+   #fit{inset:6% 8% 10%}
+}
+@media(max-width:390px){
+    .stagehead button span{display:none}
+    .brand{gap:5px;font-size:18px}
+    .brand svg{width:30px;height:30px}
+}
 </style>
 </head>
 <body>
@@ -118,7 +169,7 @@ header{height:58px}main{min-height:calc(100svh - 58px)}aside{padding-top:18px;pa
 <header>
 <div class="brand"><svg viewBox="0 0 40 40" stroke="none" style="stroke:none"><rect width="40" height="40" rx="11" fill="#102a39"/><circle cx="24" cy="14" r="7" fill="#ffae6c"/><path d="M5 22Q12 15 20 21T35 20M5 29Q12 22 20 28T35 27" stroke="#70ebd3" stroke-width="3"/></svg>ShoreUI<span>潮间模拟器</span></div>
 <nav>
-<button id="save" title="导出原始分辨率 PNG"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3Z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>保存截图</span></button>
+<button id="save" aria-label="保存截图" title="导出原始分辨率 PNG"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3Z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>保存截图</span></button>
 <button class="solid" id="code"><svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>接入代码</button>
 </nav>
 </header>
@@ -126,16 +177,19 @@ header{height:58px}main{min-height:calc(100svh - 58px)}aside{padding-top:18px;pa
 <section>
 <div class="line stagehead"><div class="line"><div class="status"><i></i>LVGL 9.6</div><span> / </span><span class="mono" id="dimensions"></span></div><button id="focus" title="切换专注模式"><svg><use href="#i-expand"/></svg><span>放大预览</span></button></div>
 <div id="stage"><div id="fit"><div id="device"><canvas id="lcd" tabindex="0" aria-label="潮间模拟器。空格播放暂停，左右箭头调整时间"></canvas></div></div><p hidden id="error"></p></div>
-<div class="foot"><div class="line"><svg><use href="#i-touch"/></svg>可直接触摸或用鼠标操作屏幕</div><span>ESP32-S3 &nbsp; / &nbsp; RGB565</span></div>
+<div id="mode" role="group" aria-label="选择视图"><button><svg viewBox="0 0 24 24"><path d="M2 8c4-6 6 6 11 0s6 6 9 0M2 16c4-6 6 6 11 0s6 6 9 0"/></svg>潮汐仪表</button><button><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>全景时钟</button></div>
+<div class="foot"><div class="line"><svg><use href="#i-touch"/></svg>轻触海面暂停，长按切换视图</div><span id="memory"></span></div>
 </section>
 <aside>
 <div class="line"><h1>预览设置</h1><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg>重置</button></div>
 <div class="group">
-<h2>屏幕规格</h2>
+<div class="line"><h2>屏幕规格</h2><button id="custom">自定义尺寸</button></div>
 <div class="four shape" id="shapes">
 <button><i></i>横屏</button><button><i></i>竖屏</button><button><i></i>方屏</button><button><i></i>圆屏</button>
 </div>
 <select id="resolution" aria-label="屏幕分辨率"></select>
+<div id="themes" role="group" aria-label="仪表配色">
+<button><i style="--a:#0b1b2d;--b:#54e1ce"></i>深海</button><button><i style="--a:#ffefce;--b:#00776c"></i>浅沙</button><button><i style="--a:#000;--b:#b7f95b"></i>纯黑</button></div>
 </div>
 <div class="group">
 <div class="line"><h2>海岸场景</h2><select id="bay" aria-label="切换海湾"><option>白屿湾</option><option>松岬港</option><option>月牙岛</option></select></div>
@@ -148,15 +202,29 @@ header{height:58px}main{min-height:calc(100svh - 58px)}aside{padding-top:18px;pa
 <select id="rate" aria-label="播放速度"><option value="1">1×</option><option value="60">60×</option><option value="300">300×</option><option value="900">900×</option></select>
 </div>
 </div>
+<label class="switchline" title="保留时钟和潮位变化，停止海浪、风车等逐帧动画"><input type="checkbox" id="still">减少动画，仅随模拟时间更新</label>
 <div class="note">
 <h2>屏内操作</h2>
-<p><svg><use href="#i-touch"/></svg>轻触海面播放或暂停</p>
+<p><svg><use href="#i-touch"/></svg>轻触海面播放或暂停，长按切换视图</p>
 <p><svg viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4m12-8 4 4-4 4"/></svg>左右滑动海面跳到相邻潮次</p>
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 </div>
-<div class="meta">虚构潮汐 · 仅供演示<button id="about">v0.1.0 · 许可</button></div>
+<div class="meta">虚构潮汐 · 仅供演示<button id="about">v0.2.0 · 许可</button></div>
 </aside>
 </main>
+<dialog id="snapshot" aria-labelledby="shotTitle">
+<div class="line"><h1 id="shotTitle">保存截图</h1><button id="shotClose" aria-label="关闭预览"><svg><use href="#i-close"/></svg></button></div>
+<img id="shot" alt="模拟屏幕截图">
+<p>也可以右键或长按图片保存。圆屏画面保留透明边角。</p>
+<a id="download" download>下载 PNG</a>
+</dialog>
+<dialog id="sizing"><form id="sizeform">
+<div class="line"><h1>自定义屏幕</h1><button type="button" id="dismiss" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+<p>每边 128 至 1024 像素，最多 655,360 像素，长边不超过短边的 2.8 倍。</p>
+<div class="line"><label>宽度<input id="pixelsX" type="number" required min="128" max="1024"></label> × <label>高度<input id="pixelsY" type="number" required min="128" max="1024"></label></div>
+<label><input id="circle" type="checkbox"> 圆形面板</label><p id="problem" role="alert"></p>
+<div class="line"><span>根据尺寸自动匹配布局</span><button type="submit" class="solid">应用尺寸</button></div>
+</form></dialog>
 <dialog id="modal"><div class="line"><h1 id="title"></h1><button id="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
 <div id="snippet"><p>在 LVGL 显示器和触摸输入初始化后，在界面线程或持有 LVGL 锁时调用。下面的代码会沿用当前场景和播放设置。</p><pre id="sample"></pre>
 <div class="line"><span id="hint">分辨率由父容器决定</span><button class="solid" id="copy">复制代码</button></div></div>
@@ -165,9 +233,17 @@ header{height:58px}main{min-height:calc(100svh - 58px)}aside{padding-top:18px;pa
 <script>
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('lcd'),ctx=canvas.getContext('2d',{alpha:false});
-const profiles=[[[480,320],[320,240],[320,170],[536,240],[800,480],[1024,600]],[[320,480],[170,320],[240,280],[240,320],[320,536],[480,800]],[[240,240],[320,320],[480,480]],[[466,466],[240,240],[360,360],[480,480]]];
+const profiles=[[[480,320],[160,128],[240,135],[280,140],[320,170],[320,240],[480,272],[536,240],[800,480],[1024,600]],[[320,480],[128,160],[135,240],[170,320],[240,280],[240,320],[240,536],[320,536],[368,448],[410,502],[480,800]],[[240,240],[128,128],[160,160],[320,320],[360,360],[480,480]],[[466,466],[160,160],[240,240],[360,360],[412,412],[480,480]]];
 const presets=[['晨曦',365],['晴昼',740],['暮色',1062],['星夜',1320]];
 let e,ptr,w,h,img,shape=0,seq=-1,active=null,previous='',last=0;
+let lastBay=-1;
+function thumbnails(bay){
+    [...$('times').children].forEach((button,i)=>{
+       const k=button.firstChild.getContext('2d'),d=k.createImageData(128,76);
+       image565(d,e.preview(presets[i][1],bay));k.putImageData(d,0,0);
+    });
+    lastBay=bay;
+}
 const two=n=>String(n).padStart(2,'0');
 function image565(data,addr){
  const view=new Uint16Array(e.memory.buffer,addr,data.width*data.height),out=data.data;
@@ -180,9 +256,17 @@ function render(dt=0){
  const n=dt ? e.tick(dt) : e.redraw();
  if(seq===n)return;
  seq=n;image565(img,ptr);ctx.putImageData(img,0,0);
- const state=[0,1,2,3].map(i=>e.get(i)),[minute,speed,bay,playing]=state;
+ const state=[0,1,2,3,5,6,7,8].map(i=>e.get(i)),[minute,speed,bay,playing,theme,panorama,still,bytes]=state;
  if(String(state)===previous)return;
  previous=String(state);
+ if(bay!==lastBay)thumbnails(bay);
+ $('memory').textContent='RGB565  /  场景纹理 '+(bytes/1024).toFixed(1)+' KiB';
+ $('still').checked=!!still;
+ [...$('mode').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===panorama));
+ [...$('themes').children].forEach((b,i)=>{
+   b.setAttribute('aria-pressed',i===theme);b.disabled=!!panorama;
+   b.title=panorama?'切回潮汐仪表后可选配色':'切换仪表配色';
+ });
  $('clock').textContent=two(Math.floor(minute/60))+':'+two(minute%60);
  $('play').querySelector('use').setAttribute('href',playing?'#i-pause':'#i-play');
  $('play').title=playing?'暂停':'播放';
@@ -192,7 +276,8 @@ function render(dt=0){
 }
 function resize(){
  if(!w)return;
- const scale=Math.min($('fit').clientWidth/w,$('fit').clientHeight/h,3);
+ const pad=parseFloat(getComputedStyle($('device')).paddingLeft)*2+6;
+ const scale=Math.min(($('fit').clientWidth-pad)/w,($('fit').clientHeight-pad)/h,4);
  canvas.style.width=Math.max(1,Math.floor(w*scale))+'px';
  canvas.style.height=Math.max(1,Math.floor(h*scale))+'px';
 }
@@ -204,10 +289,11 @@ function display(){
  $('dimensions').textContent=w+' × '+h+' px';
  resize();seq=-1;render();
 }
-function choose(n){
+function choose(n,index=0){
  shape=n;
  [...$('shapes').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
  $('resolution').replaceChildren(...profiles[n].map(([x,y])=>new Option(x+' × '+y+' px')));
+ $('resolution').selectedIndex=index;
  display();
 }
 function set(minute=e.get(0),speed=e.get(1),bay=e.get(2),playing=e.get(3)){
@@ -227,30 +313,55 @@ function focusMode(){
 function init(){
  for(const [name,t] of presets){
    const b=document.createElement('button'),c=document.createElement('canvas');
-   c.width=128;c.height=76;const k=c.getContext('2d'),d=k.createImageData(128,76);
-   image565(d,e.preview(t));k.putImageData(d,0,0);
+   c.width=128;c.height=76;
    b.append(c,name);b.onclick=()=>set(t);$('times').append(b);
  }
  [...$('shapes').children].forEach((b,i)=>b.onclick=()=>choose(i));
  $('resolution').onchange=display;
+ [...$('mode').children].forEach((b,i)=>b.onclick=()=>{e.style(e.get(5),i,e.get(7));render()});
+ [...$('themes').children].forEach((b,i)=>b.onclick=()=>{e.style(i,e.get(6),e.get(7));render()});
+ $('still').onchange=ev=>{e.style(e.get(5),e.get(6),ev.target.checked);render()};
+ const sx=$('pixelsX'),sy=$('pixelsY');
+ function matchCircle(){sy.readOnly=$('circle').checked;if(sy.readOnly)sy.value=sx.value}
+ $('circle').onchange=matchCircle;sx.oninput=matchCircle;
+ $('custom').onclick=()=>{
+    $('problem').textContent='';sx.value=w;sy.value=h;$('circle').checked=shape===3;
+    matchCircle();$('sizing').showModal()
+ };
+ $('dismiss').onclick=()=>$('sizing').close();
+ $('sizeform').onsubmit=ev=>{
+    ev.preventDefault();
+    const x=Number(sx.value),y=Number(sy.value);
+    if(x*y>655360 || 10*Math.max(x,y)>28*Math.min(x,y)){
+       $('problem').textContent='像素总数或长宽比超出范围，请调小长边。';return;
+    }
+    const n=$('circle').checked?3:x===y?2:x>y?0:1;
+    let index=profiles[n].findIndex(([a,b])=>x===a&&y===b);
+    if(index<0)index=profiles[n].push([x,y])-1;
+    $('sizing').close();choose(n,index);
+ };
  $('rate').onchange=ev=>set(undefined,+ev.target.value);
  $('bay').onchange=ev=>set(undefined,undefined,ev.target.selectedIndex);
  $('play').onclick=()=>action(0);$('prev').onclick=()=>action(2);$('next').onclick=()=>action(3);
- $('reset').onclick=()=>{choose(0);set(1062,60,0,1)};
+ $('reset').onclick=()=>{e.style(0,0,0);choose(0);set(1062,60,0,1)};
  $('focus').onclick=focusMode;
  canvas.onpointerdown=ev=>{
     if(active!==null || ev.button!==0)return;
-    active=ev.pointerId;canvas.setPointerCapture(active);pointer(ev,1)
+    ev.preventDefault();canvas.focus({preventScroll:true});active=ev.pointerId;canvas.setPointerCapture(active);pointer(ev,1)
  };
  canvas.onpointermove=ev=>{if(active===ev.pointerId)pointer(ev,1)};
- canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=ev=>{
+ function cancelPointer(){if(active!==null){active=null;e.cancel();render()}}
+ canvas.onpointercancel=canvas.onlostpointercapture=ev=>{if(active===ev.pointerId)cancelPointer()};
+ canvas.oncontextmenu=ev=>ev.preventDefault();
+ window.addEventListener('blur',cancelPointer);
+ canvas.onpointerup=ev=>{
     if(active===ev.pointerId){active=null;pointer(ev,0)}
  };
  document.addEventListener('keydown',ev=>{
-    if($('modal').open)return;
+    if($('modal').open||$('sizing').open||$('snapshot').open)return;
     if(ev.key==='Escape'&&document.body.classList.contains('focus'))focusMode();
-    if(ev.target.closest('button,select'))return;
-    const cmd={' ':0,ArrowLeft:5,ArrowRight:6}[ev.key];
+    if(ev.target.closest('button,select,input'))return;
+    const cmd={' ':0,ArrowLeft:5,ArrowRight:6,v:7,t:8}[ev.key];
     if(cmd!==undefined){ev.preventDefault();action(cmd)}
  });
  $('save').onclick=()=>{
@@ -258,14 +369,18 @@ function init(){
     const k=c.getContext('2d');
     if(shape===3){k.beginPath();k.arc(w/2,h/2,w/2,0,Math.PI*2);k.clip()}
     k.drawImage(canvas,0,0);
-    const link=document.createElement('a');link.download='ShoreUI-'+w+'x'+h+'-'+$('clock').textContent.replace(':','')+'.png';
-    link.href=c.toDataURL();link.click()
+    const link=$('download');link.download='ShoreUI-'+w+'x'+h+'-'+$('clock').textContent.replace(':','')+'.png';
+    link.href=$('shot').src=c.toDataURL('image/png');
+    link.textContent='下载 PNG · '+w+' × '+h;
+    $('snapshot').showModal()
  };
+ $('shotClose').onclick=()=>$('snapshot').close();
+ $('snapshot').onclose=()=>{ $('shot').removeAttribute('src');$('download').removeAttribute('href') };
  function modal(legal){
     $('title').textContent=legal?'开源许可':'接入 LVGL 9.6';
     $('snippet').hidden=legal;$('licenses').hidden=!legal;
     $('hint').textContent=w+' × '+h+' · '+(shape===3?'圆屏':'矩形显示区');
-    $('sample').textContent='#include "shore_ui.h"\n\nvoid show_shore(lv_obj_t *parent)\n{\n    shore_config_t cfg = SHORE_DEFAULT;\n    cfg.minute = '+e.get(0)+';\n    cfg.speed = '+e.get(1)+';\n    cfg.playing = '+(e.get(3)?'true':'false')+';\n    cfg.bay = '+e.get(2)+';\n    cfg.shape = '+(shape===3?'SHORE_ROUND':'SHORE_RECT')+';\n    shore_create(parent, &cfg);\n}';
+    $('sample').textContent='#include "shore_ui.h"\n\nvoid show_shore(lv_obj_t *parent)\n{\n    shore_config_t cfg = SHORE_DEFAULT;\n    cfg.minute = '+e.get(0)+';\n    cfg.speed = '+e.get(1)+';\n    cfg.playing = '+(e.get(3)?'true':'false')+';\n    cfg.bay = '+e.get(2)+';\n    cfg.shape = '+(shape===3?'SHORE_ROUND':'SHORE_RECT')+';\n    cfg.theme = '+['SHORE_DEEP','SHORE_SAND','SHORE_OLED'][e.get(5)]+';\n    cfg.panorama = '+(e.get(6)?'true':'false')+';\n    cfg.still = '+(e.get(7)?'true':'false')+';\n    shore_create(parent, &cfg);\n}';
     $('copy').textContent='复制代码';$('modal').showModal()
  }
  $('code').onclick=()=>modal(false);$('about').onclick=()=>modal(true);
@@ -279,7 +394,7 @@ function init(){
  function loop(now){
    if(!last)last=now;
    const dt=Math.floor(now-last);
-   if(dt>=25){last+=dt;if(!document.hidden&&!$('modal').open)render(Math.min(dt,250))}
+   if(dt>=25){last+=dt;if(!document.hidden&&!$('modal').open&&!$('sizing').open&&!$('snapshot').open)render(Math.min(dt,250))}
    requestAnimationFrame(loop)
  }
  requestAnimationFrame(loop);

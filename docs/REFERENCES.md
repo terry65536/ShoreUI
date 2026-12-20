@@ -16,6 +16,10 @@
 
 代码、海岸几何、配色、动效与简化水位模型均为本项目编写，上述应用只用于选题比较。代码中没有接入上述服务，也不使用真实地名、坐标或潮站数据。
 
+## 界面评审
+
+0.2 版参考了 [marcusjhang/lvgl-ui 的设计技能](https://github.com/marcusjhang/lvgl-ui)，用按压反馈和配色一致性检查小屏交互。这里的按钮会在按下时高亮，移出按键则取消，主题色同时用于趋势标签、曲线和游标。该技能无需安装，也不随源码分发。
+
 ## 技术资料
 
 - [Espressif 的 esp_lvgl_port](https://components.espressif.com/components/espressif/esp_lvgl_port/versions/2.9.2) 管理 LVGL 的任务、锁和显示驱动。

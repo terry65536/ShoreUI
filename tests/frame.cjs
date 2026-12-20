@@ -36,9 +36,10 @@ module.exports={load,capture};
 if(require.main===module){
   const e=load(process.argv[2]);
   for(const spec of process.argv.slice(3)){
-    const [w,h,round=0,time=1062,bay=0,playing=0]=spec.split('x').map(Number);
+    const [w,h,round=0,time=1062,bay=0,playing=0,theme=0,panorama=0]=spec.split('x').map(Number);
     const ptr=e.boot(w,h,round);
-    e.set(time,60,bay,playing);e.redraw();
+    if(!ptr)throw new Error('Unsupported size: '+spec);
+    e.set(time,60,bay,playing);e.style(theme,panorama,0);e.redraw();
     fs.writeFileSync(spec+'.png',capture(e,ptr,w,h,round));
   }
 }

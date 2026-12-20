@@ -170,6 +170,83 @@ static void tower(surface s, int x, int y, int h, key k, bool lit, unsigned phas
         orb(s, x - 1, top - 1 - a / 2, u, 0xfff9c1);
     }
 }
+/* The three bays have recognizable silhouettes even on 128 px displays. */
+static void mill(surface s, int x, int y, int h, key k, bool lit, unsigned phase)
+{
+    int r = smax(6, h * 39 / 100), cy = y - h * 57 / 100, u = smax(1, h / 24);
+    rgb stone = lit ? 0xc7a9a1 : 0xffe6be;
+    for (int j = 0; j <= y - cy; j++) {
+        int d = (h + j) / 7;
+        fill(s, x - d - 1, cy + j, d * 2 + 3, 1, k.shade);
+        fill(s, x - d, cy + j, d * 2, 1, stone);
+        fill(s, x + 1, cy + j, d, 1, mix(stone, k.rock, 155));
+    }
+    for (int i = 0; i <= h / 5; i++) {
+        fill(s, x - i, cy - h / 5 + i, 2 * i + 1, 1, k.shade);
+        if (i > 1)
+            fill(s, x - i + 1, cy - h / 5 + i, i + 1, 1, 0xb54a35);
+    }
+    fill(s, x - u, y - h / 5, 2 * u + 1, h / 5, k.shade);
+    fill(s, x - 2 * u, cy + h / 4, 2 * u, smax(1, h / 13), lit ? 0xffd375 : k.rock);
+    // Integer step along each spar, with a tapered sail on one side.
+    float angle = (phase % 96) * 0.06544984695f + 0.60f;
+    int dx = (int)(cosf(angle) * 256), dy = (int)(sinf(angle) * 256);
+    for (int blade = 0; blade < 4; blade++) {
+        for (int i = 1; i <= r; i++) {
+            int width = i < r / 3 ? 0 : 2 + i / 6;
+            for (int j = -1; j <= width; j++) {
+                int px = x + (dx * i - dy * j) / 256, py = cy + (dy * i + dx * j) / 256;
+                fill(s, px, py, 2, 2, j < 0 || j == width || i == r ? k.shade : k.light);
+            }
+        }
+        int tmp = dx;
+        dx = -dy;
+        dy = tmp;
+    }
+    orb(s, x, cy, u + 1, k.shade);
+    orb(s, x, cy, u, k.edge);
+}
+static void pavilion(surface s, int x, int y, int h, key k, bool lit)
+{
+    int u = smax(1, h / 32);
+    rgb wood = lit ? 0xbe5140 : 0xc3472e;
+    int base = y;
+    for (int storey = 0; storey < 3; storey++) {
+        int half = h * (28 - storey * 5) / 100 + 1;
+        int rise = h * (23 - storey * 4) / 100;
+        int roof = base - rise, span = half * 3 / 4;
+        fill(s, x - span, roof, span * 2 + 1, rise, wood);
+        fill(s, x - span + u, roof, span * 2 - 2 * u + 1, rise - u, lit ? 0xffbc5e : k.haze);
+        for (int post = -1; post <= 1; post++)
+            fill(s, x + post * span / 2, roof, u, rise, k.shade);
+        fill(s, x - half + u, base - u, 2 * half - 2 * u + 1, u, k.shade);
+        for (int j = -half; j <= half; j++) {
+            int a = abs(j), curve = roof - (half - a) * (half - a) / (2 * half);
+            if (a > half * 3 / 4)
+                curve -= (a - half * 3 / 4) / 2;
+            fill(s, x + j, curve, 1, roof - curve + u * 2, k.shade);
+            dot(s, x + j, curve, mix(k.edge, k.near, 96));
+        }
+        if (lit) {
+            orb(s, x - half + u, roof + 2 * u, u, 0xff904a);
+            orb(s, x + half - u, roof + 2 * u, u, 0xff904a);
+        }
+        // A timber core joins the receding storeys below the next set of eaves.
+        if (storey < 2) {
+            int inset = half / 3;
+            fill(s, x - inset, roof - half / 2, 2 * inset + 1, half / 2 + 1, k.shade);
+            fill(s, x - inset, roof - half / 2, 1, half / 2, wood);
+        }
+        base = roof - half / 2;
+    }
+    fill(s, x, base - h / 9, 1, h / 8 + 1, k.shade);
+    dot(s, x, base - h / 9, lit ? k.light : k.edge);
+}
+static int drift(unsigned phase, int amplitude)
+{
+    int u = phase % (2 * amplitude);
+    return amplitude - abs(amplitude - u);
+}
 static int ridge(int x, int scale, unsigned seed)
 {
     int i = x / scale, f = x % scale;
@@ -179,6 +256,7 @@ static int ridge(int x, int scale, unsigned seed)
 void shore_art(uint16_t *buf, int w, int h, int t, int level, int bay, unsigned phase, bool round)
 {
     surface s = {buf, w, h};
+    t = bound(t, 0, 1439);
     key k = palette(t);
     if (w < 32 || h < 24) {
         fill(s, 0, 0, w, h, k.zenith);
@@ -188,16 +266,28 @@ void shore_art(uint16_t *buf, int w, int h, int t, int level, int bay, unsigned 
     bool night = t < 330 || t > 1140, lit = t < 390 || t >= 1030;
     int sea = h * (round ? 72 : 65) / 100 - level * h / 12000;
     int tx = w * (round ? 77 : 73) / 100, ty = h * 70 / 100;
-    int ht = smin(h * (round ? 34 : 43) / 100, w / 4);
-    int sx = w * (round ? 30 : 55) / 100 + (t % 720 - 360) * w / 5000;
-    int radius = smax(3, smin(w / 16, h / 7));
-    int noon = night ? smin(t, 1440 - t) : abs(720 - t);
-    int sy = sea - radius - (410 - bound(noon, 0, 410)) * h / (round ? 2300 : 1280);
-    if (round) {
-        sy = sea - radius / 2;
-        sx = w / 4;
-    } else
-        sy = smax(sy, radius + 4);
+    int ht = smin(h * (round ? 31 : 43) / 100, w / 4);
+    if (!round && w < 230 && h < 110)
+        ht = smin(ht, smax(20, ty - 27));
+    if (!round && w < 180 && h < 100)
+        tx = w * 68 / 100;
+    // One continuous track for the day and one across midnight. Terrain
+    // has a fixed valley, independent from the moving disk and reflection.
+    int progress = night ? (t < 330 ? t + 300 : t - 1140) : t - 330;
+    int period = night ? 630 : 810;
+    int center = w * (round ? 21 : 55) / 100;
+    int sx = center + (progress * 2 - period) * w / (period * (round ? 70 : 30));
+    int radius = smax(3, smin(w / (round ? 20 : 16), h / 7));
+    int altitude = 4 * progress * (period - progress) * 1000 / (period * period);
+    int sy = sea - radius / 3 - altitude * h / (round ? 5600 : 2080);
+    // On a narrow panel the playback pill reaches into the sky at noon.
+    // Lower the arc as a whole so the disk keeps moving through the apex.
+    if (!round && w < 210) {
+        int floor_y = sea - radius / 3;
+        int apex = smin(floor_y - 3, h / 6 + radius + 12);
+        sy = floor_y - altitude * (floor_y - apex) / 1000;
+    }
+    sy = smax(sy, radius + 3);
     // Sky, atmospheric scatter and a soft shadow under the clock.
     for (int y = 0; y < sea; y++) {
         int f = y * 256 / sea;
@@ -237,12 +327,12 @@ void shore_art(uint16_t *buf, int w, int h, int t, int level, int bay, unsigned 
             fill(s, x - n / 3, y + 2, n * 2 / 3, 1, mix(k.haze, k.light, 66));
     }
     for (int x = 0; x < w; x++) {
-        int valley = bound(abs(x - sx) * 340 / w, 12, 180);
+        int valley = bound(abs(x - center) * 340 / w, 12, 180);
         int b = seed + 11;
         int z = (ridge(x, w / 8, b) + ridge(x, w / 22, b + 33) / 2 + ridge(x, 3, b + 2) / 5);
         int dh = z * h * valley / 230000;
         fill(s, x, sea - dh, 1, dh, k.far);
-        int near = bound((abs(x - sx) * 360 / w - 76), 0, 128);
+        int near = bound((abs(x - center) * 360 / w - 76), 0, 128);
         dh = (ridge(x, w / 9, b + 51) + ridge(x, 4, b + 67) / 4) * h * near / 196000;
         fill(s, x, sea - dh, 1, dh, k.near);
     }
@@ -265,7 +355,7 @@ void shore_art(uint16_t *buf, int w, int h, int t, int level, int bay, unsigned 
         }
     }
     // Distant sailboat and gulls.
-    int bx = w * (round ? 50 : 39) / 100 + (int)(phase / 5 % (w / 10));
+    int bx = w * (round ? 46 : 37) / 100 + drift(phase / 5, w / 11);
     int by = sea + h / 9 + (int)(phase / 3 % 2);
     fill(s, bx - 5 * unit, by, 10 * unit, unit, k.shade);
     fill(s, bx - 4 * unit, by + unit, 7 * unit, unit, k.shade);
@@ -275,7 +365,7 @@ void shore_art(uint16_t *buf, int w, int h, int t, int level, int bay, unsigned 
         fill(s, bx + 1, by - 10 * unit + i, i / 3, 1, k.edge);
     }
     for (int i = 0; i < 3; i++) {
-        int x = w * (46 - i * 2) / 100 + (int)(phase / 4 % 11) - 5;
+        int x = w * (46 - i * 2) / 100 + drift(phase / 4, 10) - 5;
         int y = sea * (i == 0 ? 42 : i == 1 ? 33 : 55) / 100;
         int up = (phase / 3 + i) % 3;
         for (int n = -3; n <= 3; n++)
@@ -313,22 +403,28 @@ void shore_art(uint16_t *buf, int w, int h, int t, int level, int bay, unsigned 
         int x = tx + ht * 2 / 3 + (hash(i + seed + 49) % (w / 4));
         pine(s, x, ty + 2, ht / 4 + hash(i + seed + 4) % smax(1, ht / 2), k);
     }
-    house(s, tx + ht / 3, ty + 1, unit, k, lit);
-    if (bay == 1)
+    if (bay == 1) {
         house(s, tx - ht / 3, ty + 2, unit, k, lit);
-    if (bay == 2)
+        house(s, tx + ht / 3, ty + 1, unit, k, lit);
+        mill(s, tx, ty + 1, ht, k, lit, phase);
+    } else if (bay == 2) {
         pine(s, tx - ht / 3, ty + 2, ht / 2, k);
-    if (night) {
-        int glow = abs(24 - (int)(phase % 48));
-        int lamp = ty - ht * 3 / 4 - smax(3, ht / 9) / 2;
-        for (int dx = 0; dx < w - tx; dx++) {
-            int opening = 1 + dx / 9, cy = lamp - dx / 11;
-            for (int j = -opening; j <= opening; j++) {
-                tint(s, tx + dx, cy + j, 0xffde94, (glow * 4 + 16) * (w - tx - dx) / (w - tx));
+        pine(s, tx + ht / 3, ty + 1, ht * 3 / 4, k);
+        pavilion(s, tx, ty + 2, ht, k, lit);
+    } else {
+        house(s, tx + ht / 3, ty + 1, unit, k, lit);
+        if (night) {
+            int glow = abs(24 - (int)(phase % 48));
+            int lamp = ty - ht * 3 / 4 - smax(3, ht / 9) / 2;
+            for (int dx = 0; dx < w - tx; dx++) {
+                int opening = 1 + dx / 9, cy = lamp - dx / 11;
+                for (int j = -opening; j <= opening; j++) {
+                    tint(s, tx + dx, cy + j, 0xffde94, (glow * 4 + 16) * (w - tx - dx) / (w - tx));
+                }
             }
         }
+        tower(s, tx, ty + 1, ht, k, lit, phase);
     }
-    tower(s, tx, ty + 1, ht, k, lit, phase);
     // Foreground rocks, rim light and foam.
     for (int i = 0; i < 18; i++) {
         unsigned z = hash(i + 81 + seed);

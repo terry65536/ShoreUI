@@ -1,5 +1,14 @@
 // SPDX-License-Identifier: MIT
 #include "internal.h"
+const shore_colors_t *shore_colors(shore_theme_t preset)
+{
+    static const shore_colors_t colors[] = {
+        [SHORE_DEEP] = {INK, PAPER, 0xb3c5d6, SURF, 0x9ec6ff, SUN, 0x23435b},
+        [SHORE_SAND] = {0xfff6e6, 0x192f3e, 0x4b6171, 0x007365, 0x344e98, 0xce461d, 0x344c62},
+        [SHORE_OLED] = {0x000000, 0xffffff, 0xb9c6cd, 0xb7f95b, 0x80ddff, 0xff996e, 0x203239},
+    };
+    return &colors[(unsigned)preset <= SHORE_OLED ? preset : SHORE_DEEP];
+}
 LV_FONT_DECLARE(shore_f12);
 LV_FONT_DECLARE(shore_f14);
 LV_FONT_DECLARE(shore_f16);
@@ -14,7 +23,7 @@ LV_FONT_DECLARE(shore_f56);
 LV_FONT_DECLARE(shore_f64);
 LV_FONT_DECLARE(shore_f76);
 LV_FONT_DECLARE(shore_f92);
-const lv_font_t *sfont(int size)
+const lv_font_t *shore_sfont(int size)
 {
     static const struct {
         int size;
@@ -31,6 +40,8 @@ const lv_font_t *sfont(int size)
 lv_obj_t *shore_base(lv_obj_t *parent)
 {
     lv_obj_t *o = lv_obj_create(parent);
+    if (!o)
+        return NULL;
     lv_obj_remove_style_all(o);
     lv_obj_set_scrollable(o, false);
     lv_obj_set_scroll_chain(o, false);
@@ -47,16 +58,16 @@ paint_t shore_paint(lv_event_t *e)
     lv_obj_get_coords(o, &a);
     return (paint_t){lv_event_get_layer(e), a.x1, a.y1, lv_obj_get_width(o), lv_obj_get_height(o)};
 }
-int twidth(int size, const char *s)
+int shore_twidth(int size, const char *s)
 {
     lv_point_t sz;
-    lv_text_get_size(&sz, s, sfont(size), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    lv_text_get_size(&sz, s, shore_sfont(size), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
     return sz.x;
 }
-void label(paint_t p, int x, int y, int size, int align, uint32_t color, const char *s)
+void shore_label(paint_t p, int x, int y, int size, int align, uint32_t color, const char *s)
 {
-    const lv_font_t *f = sfont(size);
-    int w = twidth(size, s);
+    const lv_font_t *f = shore_sfont(size);
+    int w = shore_twidth(size, s);
     x += p.x - (align > 0 ? w : align == 0 ? w / 2 : 0);
     y += p.y - f->line_height / 2;
     lv_draw_label_dsc_t d;
@@ -68,7 +79,7 @@ void label(paint_t p, int x, int y, int size, int align, uint32_t color, const c
     lv_area_t a = {x, y, x + w + 2, y + f->line_height + 1};
     lv_draw_label(p.layer, &d, &a);
 }
-void box(paint_t p, int x, int y, int w, int h, int r, uint32_t rgb, int opa)
+void shore_box(paint_t p, int x, int y, int w, int h, int r, uint32_t rgb, int opa)
 {
     if (w <= 0 || h <= 0)
         return;
@@ -80,7 +91,7 @@ void box(paint_t p, int x, int y, int w, int h, int r, uint32_t rgb, int opa)
     lv_area_t a = {p.x + x, p.y + y, p.x + x + w - 1, p.y + y + h - 1};
     lv_draw_rect(p.layer, &d, &a);
 }
-void stroke(paint_t p, int x, int y, int xx, int yy, int width, uint32_t rgb, int opa)
+void shore_stroke(paint_t p, int x, int y, int xx, int yy, int width, uint32_t rgb, int opa)
 {
     lv_draw_line_dsc_t d;
     lv_draw_line_dsc_init(&d);
@@ -95,7 +106,7 @@ void stroke(paint_t p, int x, int y, int xx, int yy, int width, uint32_t rgb, in
     d.round_end = 1;
     lv_draw_line(p.layer, &d);
 }
-void disc(paint_t p, int x, int y, int r, uint32_t rgb, int opa)
+void shore_disc(paint_t p, int x, int y, int r, uint32_t rgb, int opa)
 {
-    box(p, x - r, y - r, 2 * r + 1, 2 * r + 1, LV_RADIUS_CIRCLE, rgb, opa);
+    shore_box(p, x - r, y - r, 2 * r + 1, 2 * r + 1, LV_RADIUS_CIRCLE, rgb, opa);
 }

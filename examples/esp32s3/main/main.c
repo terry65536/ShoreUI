@@ -26,12 +26,23 @@ static const char *TAG = "ShoreUI";
 static i2c_master_dev_handle_t ft;
 static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
 {
-    (void)dev;
+    // Ignore the rest of a contact after a bus fault or an invalid sample.
+    // A read error must never activate the previously pressed button.
+    static bool reject;
     static lv_point_t last;
     uint8_t reg = 2, data[5];
     out->state = LV_INDEV_STATE_RELEASED;
     out->point = last;
-    if (i2c_master_transmit_receive(ft, &reg, 1, data, 5, 10) != ESP_OK || !(data[0] & 15))
+    if (i2c_master_transmit_receive(ft, &reg, 1, data, 5, 10) != ESP_OK) {
+        shore_cancel_touch(lv_indev_get_user_data(dev));
+        reject = true;
+        return;
+    }
+    if (!(data[0] & 15)) {
+        reject = false;
+        return;
+    }
+    if (reject)
         return;
     int x = ((data[1] & 15) << 8) | data[2], y = ((data[3] & 15) << 8) | data[4];
 #ifdef CONFIG_SHORE_SWAP
@@ -45,13 +56,16 @@ static void pointer_read(lv_indev_t *dev, lv_indev_data_t *out)
 #ifdef CONFIG_SHORE_FLIP_Y
     y = HEIGHT - 1 - y;
 #endif
-    if ((unsigned)x >= WIDTH || (unsigned)y >= HEIGHT)
+    if ((unsigned)x >= WIDTH || (unsigned)y >= HEIGHT) {
+        shore_cancel_touch(lv_indev_get_user_data(dev));
+        reject = true;
         return;
+    }
     last = (lv_point_t){x, y};
     out->point = last;
     out->state = LV_INDEV_STATE_PRESSED;
 }
-static void add_touch(lv_display_t *display)
+static void add_touch(lv_display_t *display, shore_ui_t *ui)
 {
     i2c_master_bus_handle_t bus;
     i2c_master_bus_config_t cfg = {.i2c_port = I2C_NUM_0,
@@ -63,12 +77,15 @@ static void add_touch(lv_display_t *display)
     ESP_ERROR_CHECK(i2c_new_master_bus(&cfg, &bus));
     if (i2c_master_probe(bus, 0x38, 30) != ESP_OK) {
         ESP_LOGW(TAG, "No touch response at 0x38. Running automatic playback.");
+        ESP_ERROR_CHECK(i2c_del_master_bus(bus));
         return;
     }
     i2c_device_config_t chip = {
         .device_address = 0x38, .dev_addr_length = I2C_ADDR_BIT_LEN_7, .scl_speed_hz = 100000};
     ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &chip, &ft));
     lv_indev_t *pointer = lv_indev_create();
+    ESP_ERROR_CHECK(pointer ? ESP_OK : ESP_ERR_NO_MEM);
+    lv_indev_set_user_data(pointer, ui);
     lv_indev_set_type(pointer, LV_INDEV_TYPE_POINTER);
     lv_indev_set_display(pointer, display);
     lv_indev_set_read_cb(pointer, pointer_read);
@@ -121,11 +138,21 @@ void app_main(void)
     ESP_ERROR_CHECK(display ? ESP_OK : ESP_ERR_NO_MEM);
     if (!lvgl_port_lock(0))
         return;
-#ifdef CONFIG_SHORE_TOUCH
-    add_touch(display);
+    shore_config_t start = SHORE_DEFAULT;
+    start.theme = (shore_theme_t)CONFIG_SHORE_THEME;
+    start.bay = CONFIG_SHORE_BAY;
+    start.speed = CONFIG_SHORE_SPEED;
+#ifdef CONFIG_SHORE_STILL
+    start.still = true;
 #endif
-    shore_ui_t *ui = shore_create(lv_display_get_screen_active(display), NULL);
+#ifdef CONFIG_SHORE_PANORAMA
+    start.panorama = true;
+#endif
+    shore_ui_t *ui = shore_create(lv_display_get_screen_active(display), &start);
     ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
+#ifdef CONFIG_SHORE_TOUCH
+    add_touch(display, ui);
+#endif
     lvgl_port_unlock();
 #if CONFIG_SHORE_BL >= 0
     ESP_ERROR_CHECK(gpio_set_direction(CONFIG_SHORE_BL, GPIO_MODE_OUTPUT));
