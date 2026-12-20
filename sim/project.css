@@ -42,6 +42,8 @@
 #projectExports #projectDesk:hover{background:#ffedcd}
 #projectExports #projectRuler{background:#e3f6ef;color:#085343;border-color:#bde6d6}
 #projectExports #projectRuler:hover{background:#d4f1e6}
+#projectExports #projectCountdown{background:#e5f5fc;color:#124765;border-color:#bfdfef}
+#projectExports #projectCountdown:hover{background:#d8eff9}
 #projectExports #projectPicker{background:#f2ecff;color:#52387c;border-color:#ded0ff}
 #projectExports #projectPicker:hover{background:#e8ddff}
 #projectExports #projectPalette{background:#edf1ff;color:#3c438f;border-color:#d7dfff}

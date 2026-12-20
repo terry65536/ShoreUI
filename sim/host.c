@@ -7,6 +7,7 @@
 #include "shore_ruler.h"
 #include "shore_keypad.h"
 #include "shore_picker.h"
+#include "shore_countdown.h"
 #include "shore_testcard.h"
 #include "shore_desk.h"
 #include "shore_feed.h"
@@ -25,6 +26,8 @@ static shore_touch_map_t mapping;
 static bool calibrated, rejected;
 static uint16_t frame[MAX_PIXELS], buffer[MAX_SIDE * 24];
 static shore_ui_t *ui;
+static shore_countdown_t *countdown;
+static unsigned finishes, edits;
 static shore_desk_t *desk;
 static shore_feed_t feed;
 static unsigned page_events;
@@ -522,6 +525,10 @@ EXPORT(boot) uint16_t *boot(int w, int h, int round)
         lv_indev_set_mode(mouse, LV_INDEV_MODE_EVENT);
     } else {
         remove_wizard();
+        if (countdown) {
+            lv_obj_delete(shore_countdown_object(countdown));
+            countdown = NULL;
+        }
         if (picker) {
             shore_picker_cancel_touch(picker);
             lv_obj_delete(shore_picker_object(picker));
@@ -566,6 +573,63 @@ EXPORT(boot) uint16_t *boot(int w, int h, int round)
     shore_set_partial(ui, !whole_scene);
     lv_refr_now(display);
     return frame;
+}
+static void count_event(lv_event_t *e)
+{
+    if (lv_event_get_code(e) == LV_EVENT_READY)
+        ++finishes;
+    else
+        ++edits;
+}
+EXPORT(countdown_boot) uint16_t *countdown_boot(int w, int h, int round, int theme, int seconds)
+{
+    if ((unsigned)theme > SHORE_OLED || seconds < 1 || seconds > 3600)
+        return NULL;
+    uint16_t *ptr = boot(w, h, round);
+    if (!ptr)
+        return NULL;
+    shore_config_t c = shore_get(ui);
+    c.playing = false;
+    shore_set(ui, c);
+    lv_obj_set_hidden(shore_object(ui), true);
+    shore_countdown_config_t cfg = {c.shape, (shore_theme_t)theme, seconds};
+    countdown = shore_countdown_create(lv_screen_active(), &cfg);
+    if (!countdown)
+        return NULL;
+    edits = finishes = 0;
+    lv_obj_t *obj = shore_countdown_object(countdown);
+    lv_obj_add_event_cb(obj, count_event, LV_EVENT_READY, NULL);
+    lv_obj_add_event_cb(obj, count_event, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_refr_now(display);
+    return ptr;
+}
+EXPORT(countdown_info) int countdown_info(int field)
+{
+    shore_countdown_state_t s;
+    if (!shore_countdown_read(countdown, &s))
+        return -1;
+    if ((unsigned)field < 6) {
+        int info[] = {s.seconds, s.remaining_ms, s.phase, s.preview, finishes, edits};
+        return info[field];
+    }
+    shore_countdown_geometry_t g;
+    if (!shore_countdown_geometry(countdown, &g))
+        return -1;
+    int geo[] = {g.center.x, g.center.y, g.radius, g.start, g.span, g.buttons[0].x,
+                 g.buttons[0].y, g.buttons[1].x, g.buttons[1].y, g.buttons[2].x, g.buttons[2].y};
+    return field >= 6 && field <= 16 ? geo[field - 6] : -1;
+}
+EXPORT(countdown_set) int countdown_set(int seconds)
+{
+    return shore_countdown_set(countdown, seconds);
+}
+EXPORT(countdown_key) int countdown_key(int action)
+{
+    return shore_countdown_action(countdown, (shore_countdown_action_t)action);
+}
+EXPORT(countdown_theme) void countdown_theme(int theme)
+{
+    shore_countdown_theme(countdown, (shore_theme_t)theme);
 }
 // Run in a separate instance so the live sensor history and screen stay put.
 EXPORT(card_boot) uint16_t *card_boot(int w, int h, int round, int rows)
@@ -744,6 +808,7 @@ EXPORT(touch) void touch(int x, int y, int pressed)
 }
 EXPORT(cancel) void cancel(void)
 {
+    shore_countdown_cancel_touch(countdown);
     shore_picker_cancel_touch(picker);
     shore_ruler_cancel_touch(ruler);
     shore_desk_cancel_touch(desk);
@@ -954,6 +1019,8 @@ int palette(int enabled, uint32_t panel, uint32_t text, uint32_t accent, uint32_
     const shore_palette_t *p = enabled ? &colors : NULL;
     if (!ui || down || wizard || card || (unsigned)enabled > 1)
         return 0;
+    if (countdown)
+        return shore_countdown_palette(countdown, p);
     if (desk)
         return shore_desk_palette(desk, p);
     if (light)

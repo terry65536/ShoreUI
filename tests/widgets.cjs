@@ -17,6 +17,11 @@ function pixels(first,last){
     e.redraw();
     return new Uint16Array(e.memory.buffer,addr,320*240).slice(first*320,last*320);
 }
+check(e.countdown_pair(0));e.redraw();
+e.touch(235,51,1);check(e.countdown_pair(1));
+e.touch(235,51,0);check(e.countdown_pair(2));
+e.tick(1500);check(e.countdown_pair(3));e.tick(1500);check(e.countdown_pair(4));
+console.log('Offset countdown pair, draft resize, independent timers and deletion on READY passed.');
 check(e.check_targets());
 console.log('Target rows, offsets, empty meter, large touch, edit guard and resize passed.');
 check(e.check_palette());

@@ -9,6 +9,7 @@
 #include "shore_keypad.h"
 #include "shore_picker.h"
 #include "shore_palette.h"
+#include "shore_countdown.h"
 #include "../examples/timewheel/clock_form.h"
 #include <string.h>
 #include "shore_desk.h"
@@ -22,6 +23,64 @@
         if (!(condition))                                                                          \
             return __LINE__;                                                                       \
     } while (0)
+
+static shore_countdown_t *cd_first, *cd_second;
+static lv_obj_t *cd_parent;
+static unsigned cd_count;
+static void delete_on_ready(lv_event_t *event)
+{
+    ++cd_count;
+    lv_obj_delete(lv_event_get_current_target(event));
+    cd_first = NULL;
+}
+EXPORT(countdown_pair) int countdown_pair(int phase)
+{
+    shore_countdown_state_t left, right;
+    if (!phase) {
+        cd_count = 0;
+        cd_parent = lv_obj_create(lv_screen_active());
+        lv_obj_remove_style_all(cd_parent);
+        lv_obj_set_size(cd_parent, 300, 160);
+        lv_obj_set_pos(cd_parent, 10, 40);
+        shore_countdown_config_t c = SHORE_COUNTDOWN_DEFAULT;
+        CHECK(!shore_countdown_create(NULL, &c));
+        c.seconds = 0;
+        CHECK(!shore_countdown_create(cd_parent, &c));
+        c.seconds = 1;
+        cd_first = shore_countdown_create(cd_parent, &c);
+        cd_second = shore_countdown_create(cd_parent, NULL);
+        CHECK(cd_first && cd_second);
+        lv_obj_t *one = shore_countdown_object(cd_first);
+        lv_obj_t *two = shore_countdown_object(cd_second);
+        lv_obj_set_size(one, 140, 140);
+        lv_obj_set_size(two, 140, 140);
+        lv_obj_set_pos(two, 155, 0);
+        lv_obj_add_event_cb(one, delete_on_ready, LV_EVENT_READY, NULL);
+        shore_palette_t p = SHORE_PALETTE_DEFAULT;
+        CHECK(shore_countdown_palette(cd_first, &p));
+        p.marker |= 0x1000000;
+        CHECK(!shore_countdown_palette(cd_first, &p));
+        CHECK(lv_color_to_u32(lv_obj_get_style_bg_color(one, 0)) % 0x1000000 == p.panel);
+        CHECK(shore_countdown_action(cd_first, SHORE_CD_TOGGLE));
+        lv_obj_update_layout(cd_parent);
+    } else if (phase == 1) {
+        CHECK(shore_countdown_read(cd_first, &left) && left.phase == SHORE_CD_RUNNING);
+        CHECK(shore_countdown_read(cd_second, &right) && right.preview == 1800);
+        lv_obj_set_height(shore_countdown_object(cd_second), 135);
+        lv_obj_update_layout(cd_parent);
+        CHECK(shore_countdown_read(cd_second, &right) && !right.preview);
+    } else if (phase == 2) {
+        CHECK(shore_countdown_read(cd_second, &right) && right.seconds == 1500);
+        CHECK(shore_countdown_action(cd_second, SHORE_CD_TOGGLE));
+    } else if (phase == 3) {
+        CHECK(cd_count == 1 && !cd_first);
+        CHECK(shore_countdown_read(cd_second, &right) && right.remaining_ms == 1498500);
+        lv_obj_delete(cd_parent);
+    } else {
+        CHECK(cd_count == 1);
+    }
+    return 0;
+}
 
 EXPORT(check_targets) int check_targets(void)
 {

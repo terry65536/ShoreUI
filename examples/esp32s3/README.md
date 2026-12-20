@@ -2,6 +2,12 @@
 
 这是一个可修改的 ST7789 SPI 起点。示例使用 240×320 原生面板，默认旋转到横屏 320×240。FT6x36 触摸使用独立的 I²C 读回调。实际引脚、颜色顺序、偏移、背光电路及触摸方向请按你的模组原理图核对。尚未在实体模组上验证。
 
+## 选用专注倒计时
+
+在 `menuconfig` 关闭其他独立演示和屏幕测试，启用 `SHORE_COUNTDOWN_DEMO` 及触摸。默认待机 25 分钟，点中间播放键才开始。到时会输出一次 `Countdown finished`。示例仅显示画面和写日志，不连接蜂鸣器。
+
+使用[模拟器](../demos/countdown.html)的「导出 C 头文件」，把下载的 `shore_countdown_local.h` 放到本例的 `main/`，再启用 `SHORE_COUNTDOWN_LOCAL`。也可以将[默认头文件](../profiles/countdown.h)复制为同名文件。板级配置决定屏幕尺寸、形状与方向。若同时启用 `SHORE_PALETTE_LOCAL`，板级配色覆盖导出的配色。详见[倒计时接入指南](../../docs/COUNTDOWN.md)。
+
 ## 选用海岸大触区
 
 灯光或桌面示例可单独开启 `CONFIG_SHORE_LIGHT_LARGE_TOUCH`，放大电源键和色温条的触区。关闭该选项时沿用控件或本地头文件指定的布局。[琥珀头文件](../profiles/amber.h)已在两个页面上开启大触区。[双屏对照与 C 接入](../../docs/LIGHT_TOUCH.md)

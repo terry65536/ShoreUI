@@ -1,4 +1,4 @@
-version: "0.28.0"
+version: "0.29.0"
 description: "ShoreUI responsive LVGL components with per-instance palettes, sensors and touch controls"
 license: "MIT"
 dependencies:

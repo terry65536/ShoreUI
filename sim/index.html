@@ -546,7 +546,7 @@ aside{padding-top:22px}
 <p><svg viewBox="0 0 24 24"><path d="m2 17 5-7 5 4 5-8 5 4"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>拖动潮汐曲线定位到指定时刻</p>
 <p><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>长按倍速调时，上下滑动选时分</p>
 </div>
-<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.28.0 · 许可</button></div>
+<div class="meta"><span id="sourceLabel">虚构潮汐 · 仅供演示</span><button id="about">v0.29.0 · 许可</button></div>
 </aside>
 </main>
 <dialog id="repairDialog" aria-labelledby="repairTitle"><form id="repairForm">
@@ -621,6 +621,7 @@ aside{padding-top:22px}
    <button id="projectSave"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></svg><span>保存可编辑方案<small>JSON · 包含三类传感器的全部记录</small></span></button>
    <button id="projectDemo"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg><span>导出互动演示<small id="projectScope"></small></span></button>
    <button id="projectDesk"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 12h20M12 12v9"/></svg><span>体验触屏桌面<small id="deskScope"></small></span></button>
+   <button id="projectCountdown"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M9 2h6M12 2v4m0 8 3-4m3-2 2-2"/></svg><span>专注倒计时<small>拖动表盘设时 · 单次到时提醒</small></span></button>
    <button id="projectRuler"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 5v5m4-5v3m4-3v5m4-5v3"/></svg><span>触摸刻度尺<small>沿用当前屏幕 · 独立设置范围与步长</small></span></button>
    <button id="projectPicker"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="8" cy="10" r="2"/><circle cx="15" cy="7" r="1"/><path d="m5 17 6-3 6 5M11 14l7-3"/></svg><span>触摸取色盘<small>选色、保存色板 · 查看 RGB565</small></span></button>
    <button id="projectPalette"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 12h20M12 12v9"/></svg><span>主题工坊<small>试配色 · 应用到方案和导出文件</small></span></button>
@@ -774,6 +775,7 @@ let coastPlaying=true,projectBytes,panelAccess;
 @@DEVICE@@
 const playerSource=@@PLAYER@@;
 const rulerSource=@@RULER@@;
+const countdownSource=@@COUNTDOWN@@;
 const pickerSource=@@PICKER@@;
 const paletteSource=@@PALETTE@@;
 const atlasSource=@@ATLAS_TEMPLATE@@;

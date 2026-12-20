@@ -153,6 +153,16 @@ config SHORE_METER_DETAIL
     help
         Start with the most recent readings enlarged. Long press the chart
         to switch views. The arrow buttons step by one sample at a time.
+config SHORE_COUNTDOWN_DEMO
+    bool "Show the one-shot focus countdown"
+    depends on !SHORE_METER_DEMO && !SHORE_LIGHT_DEMO && !SHORE_DESK_DEMO && !SHORE_RULER_DEMO && !SHORE_PICKER_DEMO
+    default n
+    help
+        Set minutes on the dial and tap play to start. Logs completion once.
+config SHORE_COUNTDOWN_LOCAL
+    bool "Load shore_countdown_local.h from the simulator"
+    depends on SHORE_COUNTDOWN_DEMO
+    default n
 config SHORE_BAY
     int "Bay (0 lighthouse, 1 windmill, 2 pavilion)"
     range 0 2

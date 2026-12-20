@@ -1,0 +1,22 @@
+/* SPDX-License-Identifier: MIT */
+#screen{cursor:pointer}
+#live{font:600 25px/1.2 Consolas,monospace;letter-spacing:1px}
+#exactTime,#actions{display:grid;grid-template-columns:1fr 1fr minmax(72px,1fr);gap:10px;align-items:end}
+#exactTime label{min-width:0}
+#applyTime{background:#ffffff0b;color:var(--a);padding:9px 0}
+#actions{grid-template-columns:1fr 1.38fr 1fr}
+#actions button{padding:11px 4px}
+#notice{min-height:38px;margin:3px 0;display:flex;align-items:center;font-size:12px;color:var(--soft)}
+#notice.warn,#tip.done{color:#ffbd89}
+#tip{font-size:14px}
+#rates{width:60%;margin:0}
+#rates button{padding:7px 0}
+.speed{display:flex;align-items:center;justify-content:space-between;color:var(--soft);font-size:13px;margin:18px 0}
+.note{font-size:12px;line-height:1.7;color:#a8bfcc;margin:16px 0 0}
+aside .line{margin:18px 0}
+aside button:disabled,aside select:disabled,aside input:disabled{opacity:.52}
+#themes button{min-width:0;padding-inline:4px}
+#themes:has(button:nth-child(4)){gap:5px}
+#themes:has(button:nth-child(4)) button{gap:5px;padding-inline:0}
+@media(max-width:595px){.brand h1{display:block;border:0;margin:0;padding:0;font-size:14px}#tip{font-size:12px}}
+@media(max-width:360px){.brand svg{display:none}.actions button{padding:8px 6px}}

@@ -46,6 +46,19 @@ npm install lv_font_conv@1.5.3
 python /path/to/ShoreUI/tools/fonts.py
 ```
 
+## 0.29.0 专注倒计时验证
+
+在项目根目录运行下列命令。第一条直接检查随库模拟器。其他命令使用前面构建的 `build/`。浏览器测试需要已安装 Python Playwright 及 Chromium，执行期间离线运行。最后一条仅对自己刚生成的可信 C 文件执行。
+
+```sh
+node tests/countdown.cjs sim/ShoreUI.html
+node tests/widgets.cjs build
+python tests/countdown.py build/ShoreUI.html build/countdown-samples
+node tests/countdown_export.cjs build build/countdown-samples
+```
+
+覆盖 33 个预设和 8 个边界尺寸、三个主题、分块刷新、指针取消、计时回绕、回调内删除、多实例和浏览器导出重放。省略最后一条的第二个参数时，只对比自带的默认头文件和演示。详细操作见[专注倒计时](COUNTDOWN.md)。
+
 ## 0.28.0 灯光触区验证
 
 从项目根目录执行。编译测试只使用本地已知的导出源码。

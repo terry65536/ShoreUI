@@ -117,6 +117,17 @@ static shore_desk_t *default_desk(lv_obj_t *parent)
     return desk;
 }
 #endif
+#elif defined(CONFIG_SHORE_COUNTDOWN_DEMO)
+#include "shore_countdown.h"
+#ifdef CONFIG_SHORE_COUNTDOWN_LOCAL
+#include "shore_countdown_local.h"
+#endif
+typedef shore_countdown_t app_view_t;
+static void countdown_finished(lv_event_t *e)
+{
+    (void)e;
+    ESP_LOGI(TAG, "Countdown finished");
+}
 #elif defined(CONFIG_SHORE_PICKER_DEMO)
 #include "shore_picker.h"
 #ifdef CONFIG_SHORE_PICKER_LOCAL
@@ -193,6 +204,8 @@ static void cancel_view(lv_indev_t *dev)
     shore_testcard_cancel_touch(lv_indev_get_user_data(dev));
 #elif defined(CONFIG_SHORE_DESK_DEMO)
     shore_desk_cancel_touch(lv_indev_get_user_data(dev));
+#elif defined(CONFIG_SHORE_COUNTDOWN_DEMO)
+    shore_countdown_cancel_touch(lv_indev_get_user_data(dev));
 #elif defined(CONFIG_SHORE_PICKER_DEMO)
     shore_picker_cancel_touch(lv_indev_get_user_data(dev));
 #elif defined(CONFIG_SHORE_RULER_DEMO)
@@ -210,7 +223,7 @@ static i2c_master_dev_handle_t ft;
 static shore_calibration_t *wizard;
 static shore_touch_map_t map;
 #if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO) &&   \
-    !defined(CONFIG_SHORE_RULER_DEMO) && !defined(CONFIG_SHORE_PICKER_DEMO)
+    !defined(CONFIG_SHORE_RULER_DEMO) && !defined(CONFIG_SHORE_PICKER_DEMO) && !defined(CONFIG_SHORE_COUNTDOWN_DEMO)
 static shore_config_t before;
 static shore_ui_t *clock_view(app_view_t *view)
 {
@@ -231,7 +244,7 @@ static void read_calibration(lv_indev_t *dev, bool down, shore_xy_t raw)
     lv_obj_delete(shore_calibration_object(wizard));
     wizard = NULL;
 #if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO) &&   \
-    !defined(CONFIG_SHORE_RULER_DEMO) && !defined(CONFIG_SHORE_PICKER_DEMO)
+    !defined(CONFIG_SHORE_RULER_DEMO) && !defined(CONFIG_SHORE_PICKER_DEMO) && !defined(CONFIG_SHORE_COUNTDOWN_DEMO)
     shore_set(clock_view(lv_indev_get_user_data(dev)), before);
 #else
     (void)dev;
@@ -350,7 +363,7 @@ static void add_touch(lv_display_t *display, app_view_t *ui)
                                           SHORE_LCD_ROUND);
         ESP_ERROR_CHECK(wizard ? ESP_OK : ESP_ERR_NO_MEM);
 #if !SHORE_LCD_TEST && !defined(CONFIG_SHORE_METER_DEMO) && !defined(CONFIG_SHORE_LIGHT_DEMO) &&   \
-    !defined(CONFIG_SHORE_RULER_DEMO) && !defined(CONFIG_SHORE_PICKER_DEMO)
+    !defined(CONFIG_SHORE_RULER_DEMO) && !defined(CONFIG_SHORE_PICKER_DEMO) && !defined(CONFIG_SHORE_COUNTDOWN_DEMO)
         before = shore_get(clock_view(ui));
         shore_config_t paused = before;
         paused.playing = false;
@@ -437,6 +450,17 @@ void app_main(void)
 #ifdef CONFIG_SHORE_FEED_DEMO
     prepare_samples(ui);
 #endif
+#elif defined(CONFIG_SHORE_COUNTDOWN_DEMO)
+#ifdef CONFIG_SHORE_COUNTDOWN_LOCAL
+    app_view_t *ui = shore_countdown_from_project(lv_display_get_screen_active(display), FACE);
+#else
+    shore_countdown_config_t countdown = SHORE_COUNTDOWN_DEFAULT;
+    countdown.shape = FACE;
+    countdown.theme = (shore_theme_t)CONFIG_SHORE_THEME;
+    app_view_t *ui = shore_countdown_create(lv_display_get_screen_active(display), &countdown);
+#endif
+    ESP_ERROR_CHECK(ui ? ESP_OK : ESP_ERR_NO_MEM);
+    lv_obj_add_event_cb(shore_countdown_object(ui), countdown_finished, LV_EVENT_READY, NULL);
 #elif defined(CONFIG_SHORE_PICKER_DEMO)
 #ifdef CONFIG_SHORE_PICKER_LOCAL
     app_view_t *ui = shore_picker_from_project(lv_display_get_screen_active(display), FACE);
@@ -518,6 +542,8 @@ void app_main(void)
 #if defined(CONFIG_SHORE_PALETTE_LOCAL) && !SHORE_LCD_TEST
 #if defined(CONFIG_SHORE_DESK_DEMO)
     bool themed = shore_desk_palette(ui, &shore_project_palette);
+#elif defined(CONFIG_SHORE_COUNTDOWN_DEMO)
+    bool themed = shore_countdown_palette(ui, &shore_project_palette);
 #elif defined(CONFIG_SHORE_PICKER_DEMO)
     bool themed = shore_picker_palette(ui, &shore_project_palette);
 #elif defined(CONFIG_SHORE_RULER_DEMO)
